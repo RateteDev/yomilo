@@ -12,9 +12,6 @@
   <a href="https://github.com/RateteDev/yomilo/releases/latest"><img src="https://img.shields.io/github/v/release/RateteDev/yomilo?label=release&color=0969DA" alt="最新のリリース"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2EA44F" alt="ライセンス: MIT"></a>
 </p>
-<p align="center">
-  日本語 ・ <a href="docs/readme/README.en.md">English</a>
-</p>
 <br/>
 
 # Yomilo

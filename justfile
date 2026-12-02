@@ -52,3 +52,12 @@ ci-local:
 [group('Release')]
 pack: wasm-build
     bun tools/pack.ts
+
+# Publish the tarballs of the pushed tag v{version} as a GitHub Release
+[group('Release')]
+release:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tag="v$(jq -r .version package.json)"
+    YOMILO_RELEASE_TAG="$tag" just pack
+    gh release create "$tag" dist/*.tgz --verify-tag --title "$tag" --notes-from-tag
