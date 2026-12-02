@@ -19,9 +19,12 @@
 AIエージェントの出力や記事を、読みやすいHTMLにする部品です。
 書きかけの原稿でも、確定した要素から順に描けます。
 
+> [!NOTE]
+> 自分のプロジェクトから使うために公開しています。APIは予告なく変わります。
+
 - 🧱 乱れた要素だけを取り分け、残りは描き続ける
 - ⚡ 生成途中の原稿を、確定した要素から順に表示する
-- 🧩 吹き出し・コードの切替・図・画像・動画・リンクカードを記法で書ける
+- 🧩 記法と規則をプラグインとして選び、自分で足せる
 - 🎨 本文のHTMLとテーマを分けて配る
 - 🦀 Rustの中核をWASMで、Node・Bun・Workers・ブラウザへ
 
@@ -51,9 +54,11 @@ AIエージェントの出力や記事を、読みやすいHTMLにする部品�
 
 ```sh
 # 中核のWASM・入口・記法・HTMLの描画部を導入する（版はReleasesの最新に合わせる。例はv0.1.0）
-bun add https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-wasm-0.1.0.tgz https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-core-0.1.0.tgz https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-directives-0.1.0.tgz https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-html-0.1.0.tgz
+base=https://github.com/RateteDev/yomilo/releases/download/v0.1.0
+bun add $base/yomilo-wasm-0.1.0.tgz $base/yomilo-core-0.1.0.tgz \
+  $base/yomilo-directives-0.1.0.tgz $base/yomilo-html-0.1.0.tgz
 # 最小テーマのCSSを使うときに導入する
-bun add https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-theme-0.1.0.tgz
+bun add $base/yomilo-theme-0.1.0.tgz
 ```
 
 ## 使い方
@@ -77,11 +82,45 @@ const inputs = engine.defaultPreparationInputs();
 const { html, title, diagnostics } = toHtml(segments.map((s) => engine.prepareSegment(s, inputs)));
 ```
 
-記法は`@yomilo/directives`の`callout`・`code-group`・`svg`・`image`・`video`・`url-card`・`tweet-card`から選びます。
-`defineDirective`と`defineRule`で、利用側の記法と規則も同じように足せます。
+記法は`@yomilo/directives`の`callout`・`code-group`・`svg`・`image`・`video`・`url-card`・`tweet-card`から、使うものだけを選びます。
 
 `@yomilo/html`はTypeScriptのソースで配るため、BunやバンドラーなどTypeScriptを扱える環境で使います。
 WorkersとブラウザでのWASMの読み込みは[別の文書](docs/WorkersとブラウザでのWASM.md)にあります。
+
+## 記法と規則を足す
+
+同梱の記法と同じ形で、自分の記法と規則を書けます。
+
+```ts
+import { defineDirective, defineRule } from "@yomilo/core";
+
+const youtube = defineDirective({
+  name: "youtube",
+  content: "none",
+  attributes: {
+    id: { type: "string", required: true },
+    title: { type: "string", required: true },
+  },
+  check: ({ attributes }, report) => {
+    if (!/^[\w-]{11}$/.test(attributes.id)) report("id", "id must be 11 characters");
+  },
+});
+
+const singleTitle = defineRule({
+  name: "single-title",
+  body: ({ segments }, report) => {
+    const titles = segments.filter(
+      (s) => s.content.kind === "block" && s.content.value.kind === "heading" && s.content.value.value.level === "h1",
+    );
+    for (const extra of titles.slice(1)) report(extra, "A body can have only one # title");
+  },
+});
+
+const yomilo = createYomilo({ engine, directives: [callout, youtube], rules: [singleTitle] });
+```
+
+`check`や規則が報告したセグメントは、拒否されたセグメントとして原文のまま描かれ、`problems`に行と列が返ります。
+HTMLの描画は`createHtmlRenderer`へ記法ごとに渡し、並べた記法の描画が欠けると型の誤りになります。
 
 ## テーマ
 
@@ -90,7 +129,7 @@ WorkersとブラウザでのWASMの読み込みは[別の文書](docs/Workersと
 ## 記法
 
 - 厳格なMarkdown（見出し・段落・リスト・引用・表・コードなど）を使えます。
-- 吹き出し・コードの切替・図・画像・動画・リンクカードは、ディレクティブで書きます。
+- 吹き出し・コードの切替・図・画像・動画・リンクカードなどは、並べたプラグインのディレクティブで書きます。
 - 脚注・取り消し線・タスクリスト・生のHTMLを含む要素は、拒否されたセグメントとして原文と診断が返ります。
 
 ## ライセンス
