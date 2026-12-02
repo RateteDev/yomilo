@@ -55,9 +55,10 @@ function buildArticleTree(
     nodes.flatMap((node) => {
       switch (node.kind) {
         case "title": {
-          if (seenTitle) throw new Error("A render document must not have multiple titles");
+          const content = inlineNodes(node.value.content);
+          if (seenTitle) return [element("h1", {}, content)];
           seenTitle = true;
-          title = inlineNodes(node.value.content).map(extractHeadingText).join("");
+          title = content.map(extractHeadingText).join("");
           return [];
         }
         case "section-heading": {

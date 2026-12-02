@@ -54,12 +54,12 @@ AIエージェントの出力や記事を、読みやすく描ける文書にす
 パッケージは[GitHub Releases](https://github.com/RateteDev/yomilo/releases)のtarballで配っています。
 
 ```sh
-# 中核のWASM・入口・記法・HTMLの描画部を導入する（版はReleasesの最新に合わせる。例はv0.1.0）
-base=https://github.com/RateteDev/yomilo/releases/download/v0.1.0
-bun add $base/yomilo-wasm-0.1.0.tgz $base/yomilo-core-0.1.0.tgz \
-  $base/yomilo-directives-0.1.0.tgz $base/yomilo-html-0.1.0.tgz
+# 中核のWASM・入口・記法・HTMLの描画部を導入する（版はReleasesの最新に合わせる。例はv0.2.0）
+base=https://github.com/RateteDev/yomilo/releases/download/v0.2.0
+bun add $base/yomilo-wasm-0.2.0.tgz $base/yomilo-core-0.2.0.tgz \
+  $base/yomilo-directives-0.2.0.tgz $base/yomilo-html-0.2.0.tgz
 # 最小テーマのCSSを使うときに導入する
-bun add $base/yomilo-theme-0.1.0.tgz
+bun add $base/yomilo-theme-0.2.0.tgz
 ```
 
 ## 使い方

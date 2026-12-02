@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { defaultPreparationInputs } from "@yomilo/wasm";
+import { defaultPreparationInputs, prepareSegment, segment } from "@yomilo/wasm";
 import { fromHtmlIsomorphic } from "hast-util-from-html-isomorphic";
-import { prepareSource, renderHtml } from "../utils/prepare.js";
+import { prepareSource, renderHtml, yomilo } from "../utils/prepare.js";
 
 const SOURCE = `---
 description: 要約
@@ -95,4 +95,23 @@ test("a rejected segment is shown as its raw source while the surrounding segmen
   expect(html).toContain("<h2>節</h2>");
   expect(html).toContain('<p data-rejected="">これは**重要。**次の&#x3C;b>文&#x3C;/b>。</p>');
   expect(html).toContain("<li>後の項目</li>");
+});
+
+test("a second title stays in the body as an h1 and only the first becomes the title", () => {
+  const result = renderHtml(
+    prepareSource("# 回答\n\n本文\n\n# まとめ\n", defaultPreparationInputs()),
+  );
+  expect(result.title).toBe("回答");
+  expect(result.html).toContain("<h1>まとめ</h1>");
+});
+
+test("a callout type outside note, warning and caution is not drawn even when the check is bypassed", () => {
+  const inputs = defaultPreparationInputs();
+  const segments = segment(
+    ':::callout{type="tip x"}\n本文\n:::\n',
+    null,
+    "complete",
+    yomilo.syntax,
+  ).segments.map((item) => prepareSegment(item, inputs));
+  expect(() => renderHtml(segments)).toThrow('Callout type "tip x"');
 });

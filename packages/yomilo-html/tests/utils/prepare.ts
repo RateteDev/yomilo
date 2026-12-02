@@ -34,7 +34,5 @@ export const renderHtml = createHtmlRenderer(yomilo, {
 });
 
 export function prepareSource(source: string, inputs: PreparationInputs): RenderSegment[] {
-  return engine
-    .segment(source, null, "complete", yomilo.syntax)
-    .segments.map((item) => engine.prepareSegment(item, inputs));
+  return yomilo.check(source).segments.map((item) => engine.prepareSegment(item, inputs));
 }

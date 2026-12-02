@@ -55,9 +55,13 @@ pack: wasm-build
 
 # Publish the tarballs of the pushed tag v{version} as a GitHub Release
 [group('Release')]
-release:
+release: ci-local
     #!/usr/bin/env bash
     set -euo pipefail
     tag="v$(jq -r .version package.json)"
+    test -z "$(git status --porcelain)" || { echo "The working tree is not clean" >&2; exit 1; }
+    test "$(git rev-parse "$tag^{commit}")" = "$(git rev-parse HEAD)" || { echo "HEAD is not $tag" >&2; exit 1; }
+    test "$(git cat-file -t "$tag")" = tag || { echo "$tag is not an annotated tag" >&2; exit 1; }
+    git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null || { echo "$tag is not pushed" >&2; exit 1; }
     YOMILO_RELEASE_TAG="$tag" just pack
     gh release create "$tag" dist/*.tgz --verify-tag --title "$tag" --notes-from-tag

@@ -15,8 +15,7 @@
     "src"
   ],
   "peerDependencies": {
-    "@yomilo/core": "workspace:*",
-    "@yomilo/wasm": "workspace:*"
+    "@yomilo/core": "workspace:*"
   },
   "devDependencies": {
     "@yomilo/core": "workspace:*"
