@@ -48,8 +48,6 @@ It renders a draft that is still being written, one confirmed element at a time.
   </picture>
 </p>
 
-The vocabulary is defined in the [glossary](../用語集.md) (Japanese).
-
 ## Installation
 
 Packages are distributed as tarballs on [GitHub Releases](https://github.com/RateteDev/yomilo/releases).

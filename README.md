@@ -48,8 +48,6 @@ AIエージェントの出力や記事を、読みやすいHTMLにする部品�
   </picture>
 </p>
 
-語彙の定義は[用語集](docs/用語集.md)にあります。
-
 ## インストール
 
 パッケージは[GitHub Releases](https://github.com/RateteDev/yomilo/releases)のtarballで配っています。
