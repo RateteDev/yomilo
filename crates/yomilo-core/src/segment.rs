@@ -3,6 +3,7 @@ use crate::directive::scan::{Frontmatter, SourcePart, frontmatter, scan};
 use crate::ids::IdCounters;
 use crate::markdown::{self, Context};
 use crate::source::Source;
+use crate::syntax::Syntax;
 use crate::{
     BlockNode, Diagnostic, DiagnosticClass, DiagnosticCode, Located, ModelVersion, SourceSpan,
     StructureError, SyntaxVersion,
@@ -102,13 +103,16 @@ pub struct SegmentBatch {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum SegmentError {
     InvalidCursor { message: String },
+    InvalidSyntax { message: String },
     Structure(StructureError),
 }
 
 impl fmt::Display for SegmentError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InvalidCursor { message } => f.write_str(message),
+            Self::InvalidCursor { message } | Self::InvalidSyntax { message } => {
+                f.write_str(message)
+            }
             Self::Structure(error) => error.fmt(f),
         }
     }
@@ -138,7 +142,11 @@ pub fn segment(
     source: &str,
     cursor: Option<&Cursor>,
     input: InputState,
+    syntax: &Syntax,
 ) -> Result<SegmentBatch, SegmentError> {
+    syntax
+        .validate()
+        .map_err(|message| SegmentError::InvalidSyntax { message })?;
     let mut cursor = cursor.cloned().unwrap_or_else(Cursor::start);
     if cursor.versions != StructureVersions::current() {
         return Err(SegmentError::InvalidCursor {
@@ -189,7 +197,7 @@ pub fn segment(
         });
     }
     let mut diagnostics = DiagnosticBag::default();
-    let elements = elements(&text, start, &mut diagnostics)?;
+    let elements = elements(&text, start, syntax, &mut diagnostics)?;
     let mut grouped = vec![Vec::new(); elements.len()];
     for diagnostic in diagnostics.into_values().map_err(SegmentError::Structure)? {
         let index = elements
@@ -275,10 +283,11 @@ fn terminated_len(source: &str) -> usize {
 fn elements(
     text: &Source<'_>,
     start: usize,
+    syntax: &Syntax,
     diagnostics: &mut DiagnosticBag,
 ) -> Result<Vec<Element>, SegmentError> {
     let mut elements = Vec::new();
-    for part in scan(text, start, diagnostics) {
+    for part in scan(text, start, syntax, diagnostics) {
         match part {
             SourcePart::Markdown(range) => {
                 let (nodes, mapper) = match markdown::tree(text, range.clone(), range.start == 0) {
@@ -311,7 +320,7 @@ fn elements(
             SourcePart::Directive { range, directive } => {
                 let content = directive
                     .and_then(|raw| {
-                        let block = crate::directive::structure(text, raw, diagnostics);
+                        let block = crate::directive::structure(text, raw, syntax, diagnostics);
                         diagnostics.capture(block).flatten()
                     })
                     .map(Content::Block);

@@ -76,7 +76,7 @@ pnpm add package
 "#;
 
 fn accepted(input: &str) -> StructuredDocument {
-    structure(input).unwrap_or_else(|error| {
+    structure(input, &yomilo_core::Syntax::default()).unwrap_or_else(|error| {
         panic!(
             "Expected valid strict Markdown.\nInput:\n{input}\nActual error: {error:?}\nDiagnostics: {:#?}",
             error.diagnostics()
@@ -126,7 +126,8 @@ fn paragraph_soft_breaks_keep_newlines_in_japanese_and_ascii_text() {
         let after = accepted(&canonical);
         assert!(after.same_meaning(&before));
         assert_eq!(format(&after), canonical);
-        check_canonical(&canonical).expect("Soft breaks must remain canonical");
+        check_canonical(&canonical, &yomilo_core::Syntax::default())
+            .expect("Soft breaks must remain canonical");
     }
 }
 
@@ -171,7 +172,8 @@ fn paragraph_soft_breaks_survive_inline_boundaries_and_link_labels() {
     let after = accepted(&canonical);
     assert!(after.same_meaning(&before));
     assert_eq!(format(&after), canonical);
-    check_canonical(&canonical).expect("Inline soft breaks must remain canonical");
+    check_canonical(&canonical, &yomilo_core::Syntax::default())
+        .expect("Inline soft breaks must remain canonical");
 }
 
 fn assert_rejected_cases(
@@ -180,7 +182,7 @@ fn assert_rejected_cases(
 ) {
     let mut failures = Vec::new();
     for (name, input, expected_class) in cases {
-        match structure(input) {
+        match structure(input, &yomilo_core::Syntax::default()) {
             Ok(document) => failures.push(format!(
                 "Case: {name}\nInput:\n{input}\nExpected rejection ({expected_class:?}, alternatives: {alternative_classes:?}).\nActual success: {document:#?}"
             )),
@@ -211,15 +213,15 @@ fn canonical_format_is_idempotent() {
     ];
     let mut failures = Vec::new();
     for (name, input) in cases {
-        let result = structure(input).and_then(|document| {
+        let result = structure(input, &yomilo_core::Syntax::default()).and_then(|document| {
             let once = format(&document);
-            let twice = format(&structure(&once)?);
+            let twice = format(&structure(&once, &yomilo_core::Syntax::default())?);
             if once != twice {
                 failures.push(format!(
                     "Case: {name}\nInput:\n{input}\nF(x):\n{once}\nF(F(x)):\n{twice}"
                 ));
             }
-            if let Err(error) = check_canonical(&once) {
+            if let Err(error) = check_canonical(&once, &yomilo_core::Syntax::default()) {
                 failures.push(format!(
                     "Case: {name}\nExpected F(x) to be canonical.\nF(x):\n{once}\nActual error: {error:#?}"
                 ));
@@ -576,7 +578,8 @@ fn unclosed_directives_point_to_the_opening_marker() {
             "前置き\n\n:::svg\n<svg viewBox=\"0 0 10 10\"></svg>\n",
         ),
     ] {
-        let error = structure(input).expect_err("Unclosed directive was accepted");
+        let error = structure(input, &yomilo_core::Syntax::default())
+            .expect_err("Unclosed directive was accepted");
         assert!(matches!(error, StructureError::Rejected(_)), "{error:?}");
         let diagnostic = error.diagnostics().first().expect("Missing diagnostic");
         assert_eq!(
@@ -888,9 +891,11 @@ fn quoted_attributes_and_boolean_flags_have_one_canonical_form() {
         assert!(!image.zoom);
         assert!(!video.loop_playback);
     }
-    let error = check_canonical(single_quotes).expect_err("Noncanonical attributes accepted");
+    let error = check_canonical(single_quotes, &yomilo_core::Syntax::default())
+        .expect_err("Noncanonical attributes accepted");
     assert_eq!(error.diagnostics()[0].class, DiagnosticClass::NonCanonical);
-    check_canonical(&canonical).expect("Canonical attributes rejected");
+    check_canonical(&canonical, &yomilo_core::Syntax::default())
+        .expect("Canonical attributes rejected");
 }
 
 #[test]

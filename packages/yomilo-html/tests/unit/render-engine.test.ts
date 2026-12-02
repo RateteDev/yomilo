@@ -28,7 +28,7 @@ test("rendering preserves Unicode and authored whitespace in highlighted, plain 
   const plain = "\tプレーン🙂  \n\n  末尾\t";
   const source = `# Code\n\n\`\`\`typescript\n${code}\n\`\`\`\n\n:::code-group\n\n\`\`\`typescript TS\n${code}\n\`\`\`\n\n\`\`\`text Text\n${plain}\n\`\`\`\n\n:::\n`;
   const document = prepareSource(source, defaultPreparationInputs());
-  const article = renderArticleBody(document);
+  const article = renderArticleBody(document, {});
   const root = fromHtmlIsomorphic(article.html, { fragment: true });
   expect(article.html).toContain('data-code-role="comment"');
   expect(article.html).toContain('data-code-role="keyword"');
@@ -77,7 +77,7 @@ ${"line\n".repeat(20)}\`\`\`
 <svg viewBox="0 0 10 10"><rect width="8" height="6" fill="currentColor" /></svg>
 :::
 `;
-  const result = renderArticleBody(prepareSource(source, inputs));
+  const result = renderArticleBody(prepareSource(source, inputs), {});
   expect(result.title).toBe("Title");
   expect(result.html).not.toMatch(/<(?:button|script|style|link)\b|\shidden\b|\sstyle=/);
   expect(result.html.match(/<svg\b/g)).toHaveLength(1);
@@ -92,7 +92,7 @@ ${"line\n".repeat(20)}\`\`\`
 
 test("a rejected segment is shown as its raw source while the surrounding segments still render", () => {
   const source = "## 節\n\nこれは**重要。**次の<b>文</b>。\n\n- 後の項目\n";
-  const html = renderArticleBody(prepareSource(source, defaultPreparationInputs())).html;
+  const html = renderArticleBody(prepareSource(source, defaultPreparationInputs()), {}).html;
   expect(html).toContain("<h2>節</h2>");
   expect(html).toContain('<p data-rejected="">これは**重要。**次の&#x3C;b>文&#x3C;/b>。</p>');
   expect(html).toContain("<li>後の項目</li>");

@@ -12,5 +12,11 @@ export {
   type UrlCardFetch,
 } from "../engine-card-inputs.js";
 export { formatEngineError, formatRejectedSegments } from "../format-engine-error.js";
-export { type RenderArticleBodyResult, renderArticleBody } from "../render-engine-article.js";
+export {
+  createHtmlRenderer,
+  type DirectiveHtml,
+  type DirectiveHtmlRenderers,
+  type RenderArticleBodyResult,
+  renderArticleBody,
+} from "../render-engine-article.js";
 export type { Diagnostic, Frontmatter, Heading } from "../types.js";

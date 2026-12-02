@@ -43,7 +43,7 @@ test("real engine softbreaks leave no gap beside Japanese text or punctuation bu
   const document = prepareSource(source, defaultPreparationInputs());
   const original = JSON.stringify(document);
   expect(original).toContain("\\n");
-  const article = renderArticleBody(document);
+  const article = renderArticleBody(document, {});
   expect(elements(article.html, "p").map(textContent)).toEqual(
     cases.map(([, expected]) => expected),
   );
@@ -69,6 +69,7 @@ test("softbreak decisions use visible characters across strong, emphasis, code a
   ];
   const article = renderArticleBody(
     prepareSource(`# 題\n\n${paragraphs.join("\n\n")}\n`, defaultPreparationInputs()),
+    {},
   );
   expect(elements(article.html, "p").map(textContent)).toEqual([
     "前。強調後。",
@@ -121,7 +122,7 @@ English
 words
 :::
 `;
-  const article = renderArticleBody(prepareSource(source, defaultPreparationInputs()));
+  const article = renderArticleBody(prepareSource(source, defaultPreparationInputs()), {});
   expect(elements(article.html, "blockquote").map(textContent)).toEqual(["引用。続き。"]);
   expect(elements(article.html, "li").map(textContent)).toEqual(["項目。続き。", "次。"]);
   expect(elements(article.html, "p").map(textContent)).toEqual([
@@ -144,7 +145,7 @@ test("titles, headings, TOC and each table cell normalize their own inline text 
 | --- | ---: |
 | 語&#10;次 | one&#10;two |
 `;
-  const article = renderArticleBody(prepareSource(source, defaultPreparationInputs()));
+  const article = renderArticleBody(prepareSource(source, defaultPreparationInputs()), {});
   expect(article.title).toBe("題名");
   expect(article.headings.map((heading) => heading.text)).toEqual([
     "節次",
@@ -182,7 +183,7 @@ test("the renderer applies the same policy to all caption inputs without changin
     }
   }
   const original = JSON.stringify(document);
-  const article = renderArticleBody(document);
+  const article = renderArticleBody(document, {});
   expect(elements(article.html, "figcaption").map(textContent)).toEqual([
     "日本語。English次。続き。 語間 空白",
     "日本語。English次。続き。 語間 空白",

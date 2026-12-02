@@ -104,6 +104,7 @@ pub enum BlockNode {
     Video(Video),
     UrlCard(UrlCard),
     TweetCard(TweetCard),
+    Directive(Directive),
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -381,6 +382,41 @@ pub struct TweetCard {
     pub href: String,
 }
 
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
+pub struct Directive {
+    pub name: String,
+    pub attributes: Vec<DirectiveAttribute>,
+    pub content: DirectiveContent,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
+pub struct DirectiveAttribute {
+    pub name: String,
+    pub value: AttributeValue,
+    pub span: SourceSpan,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(tag = "kind", content = "value", rename_all = "kebab-case")]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
+pub enum AttributeValue {
+    String(String),
+    Boolean(bool),
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(tag = "kind", content = "value", rename_all = "kebab-case")]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
+pub enum DirectiveContent {
+    None,
+    Blocks(Vec<Located<BlockNode>>),
+    Text(String),
+}
+
 fn slices_equal<T>(a: &[Located<T>], b: &[Located<T>], eq: impl Fn(&T, &T) -> bool) -> bool {
     a.len() == b.len() && a.iter().zip(b).all(|(a, b)| eq(&a.value, &b.value))
 }
@@ -444,6 +480,20 @@ fn blocks_equal(a: &[Located<BlockNode>], b: &[Located<BlockNode>]) -> bool {
         (BlockNode::Video(a), BlockNode::Video(b)) => a == b,
         (BlockNode::UrlCard(a), BlockNode::UrlCard(b)) => a == b,
         (BlockNode::TweetCard(a), BlockNode::TweetCard(b)) => a == b,
+        (BlockNode::Directive(a), BlockNode::Directive(b)) => {
+            a.name == b.name
+                && a.attributes.len() == b.attributes.len()
+                && a.attributes
+                    .iter()
+                    .zip(&b.attributes)
+                    .all(|(a, b)| a.name == b.name && a.value == b.value)
+                && match (&a.content, &b.content) {
+                    (DirectiveContent::Blocks(a), DirectiveContent::Blocks(b)) => {
+                        blocks_equal(a, b)
+                    }
+                    (a, b) => a == b,
+                }
+        }
         _ => false,
     })
 }

@@ -7,11 +7,20 @@ import type { RenderSegment } from "./types/RenderSegment.js";
 import type { RequiredInputs } from "./types/RequiredInputs.js";
 import type { Segment } from "./types/Segment.js";
 import type { SegmentBatch } from "./types/SegmentBatch.js";
+import type { Syntax } from "./types/Syntax.js";
 import type { TweetState } from "./types/TweetState.js";
 
 export type { Diagnostic } from "./types/Diagnostic.js";
 export type { MediaDelivery } from "./types/MediaDelivery.js";
+export type { AttributeValue } from "./types/AttributeValue.js";
+export type { BlockNode } from "./types/BlockNode.js";
+export type { ContentKind } from "./types/ContentKind.js";
+export type { Directive } from "./types/Directive.js";
+export type { DirectiveContent } from "./types/DirectiveContent.js";
+export type { DirectiveSyntax } from "./types/DirectiveSyntax.js";
 export type { RenderBlockNode } from "./types/RenderBlockNode.js";
+export type { RenderDirective } from "./types/RenderDirective.js";
+export type { SourceSpan } from "./types/SourceSpan.js";
 export type { TweetData } from "./types/TweetData.js";
 export type {
   CanonicalCheckResult,
@@ -23,6 +32,7 @@ export type {
   RequiredInputs,
   Segment,
   SegmentBatch,
+  Syntax,
   TweetState,
 };
 
@@ -40,6 +50,7 @@ export function segment(
   source: string,
   cursor: Cursor | null,
   input: InputState,
+  syntax: Syntax,
 ): SegmentBatch;
 /** セグメントが描画準備に求める画像・動画・カードを返す。取得も読み込みもしない。 */
 export function requiredInputs(segment: Segment): RequiredInputs;
@@ -52,6 +63,6 @@ export function prepareSegment(
 export function interpretUrlCardPage(html: string): string | null;
 /** Xの`tweet-result`の応答を読む。画像は参照で返す。 */
 export function interpretTweetResult(id: string, json: string): TweetState;
-export function formatSource(source: string): string;
-export function checkCanonical(source: string): CanonicalCheckResult;
+export function formatSource(source: string, syntax: Syntax): string;
+export function checkCanonical(source: string, syntax: Syntax): CanonicalCheckResult;
 export function defaultPreparationInputs(): PreparationInputs;

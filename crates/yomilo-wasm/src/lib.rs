@@ -2,8 +2,13 @@ use wasm_bindgen::prelude::*;
 use yomilo_core::json::{self, JsonApiError};
 
 #[wasm_bindgen(js_name = segment)]
-pub fn segment(source: &str, cursor_json: &str, input: &str) -> Result<String, JsError> {
-    json::segment_json(source, cursor_json, input).map_err(js_error)
+pub fn segment(
+    source: &str,
+    cursor_json: &str,
+    input: &str,
+    syntax_json: &str,
+) -> Result<String, JsError> {
+    json::segment_json(source, cursor_json, input, syntax_json).map_err(js_error)
 }
 
 #[wasm_bindgen(js_name = requiredInputs)]
@@ -27,13 +32,13 @@ pub fn interpret_tweet_result(id: &str, json: &str) -> Result<String, JsError> {
 }
 
 #[wasm_bindgen(js_name = formatSource)]
-pub fn format_source(source: &str) -> Result<String, JsError> {
-    json::format_source(source).map_err(js_error)
+pub fn format_source(source: &str, syntax_json: &str) -> Result<String, JsError> {
+    json::format_source(source, syntax_json).map_err(js_error)
 }
 
 #[wasm_bindgen(js_name = checkCanonical)]
-pub fn check_canonical(source: &str) -> Result<String, JsError> {
-    json::check_canonical_json(source).map_err(js_error)
+pub fn check_canonical(source: &str, syntax_json: &str) -> Result<String, JsError> {
+    json::check_canonical_json(source, syntax_json).map_err(js_error)
 }
 
 #[wasm_bindgen(js_name = defaultPreparationInputs)]

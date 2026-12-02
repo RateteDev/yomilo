@@ -2,6 +2,7 @@ use super::attributes::{self, Attributes};
 use super::{DirectiveKind, RawDirective};
 use crate::diagnostic::DiagnosticBag;
 use crate::source::{Line, Source};
+use crate::syntax::{ContentKind, Syntax};
 use crate::{Diagnostic, DiagnosticClass, DiagnosticCode};
 use std::ops::Range;
 
@@ -146,6 +147,7 @@ fn blank(line: Line<'_>) -> bool {
 fn header(
     source: &Source<'_>,
     line: Line<'_>,
+    syntax: &Syntax,
     diagnostics: &mut DiagnosticBag,
 ) -> Result<RawDirective, Diagnostic> {
     let text = line.text.trim_end_matches([' ', '\t']);
@@ -173,16 +175,33 @@ fn header(
         "video" => DirectiveKind::Video,
         "url-card" => DirectiveKind::UrlCard,
         "tweet-card" => DirectiveKind::TweetCard,
-        _ => {
-            return Err(Diagnostic::new(
-                DiagnosticClass::Unsupported,
-                DiagnosticCode::UnknownDirective,
-                span,
-                format!("Unknown directive '{name}'"),
-            ));
-        }
+        _ => match syntax
+            .directives
+            .iter()
+            .position(|directive| directive.name == name)
+        {
+            Some(index) => DirectiveKind::Declared(index),
+            None => {
+                return Err(Diagnostic::new(
+                    DiagnosticClass::Unsupported,
+                    DiagnosticCode::UnknownDirective,
+                    span,
+                    format!("Unknown directive '{name}'"),
+                ));
+            }
+        },
     };
-    if colons != if kind.is_block() { 3 } else { 2 } {
+    let content = match kind {
+        DirectiveKind::Declared(index) => syntax.directives[index].content,
+        DirectiveKind::Callout | DirectiveKind::CodeGroup => ContentKind::Markdown,
+        DirectiveKind::Svg => ContentKind::Text,
+        DirectiveKind::Image
+        | DirectiveKind::Video
+        | DirectiveKind::UrlCard
+        | DirectiveKind::TweetCard => ContentKind::None,
+    };
+    let block = content != ContentKind::None;
+    if colons != if block { 3 } else { 2 } {
         return Err(Diagnostic::new(
             DiagnosticClass::Unsupported,
             DiagnosticCode::DirectiveForm,
@@ -191,13 +210,14 @@ fn header(
         ));
     }
     let remaining = &text[name_end..];
-    let attributes = if remaining.is_empty() && kind.is_block() {
+    let attributes = if remaining.is_empty() && block {
         Attributes::empty()
     } else {
         attributes::parse(source, line.start + name_end, remaining, diagnostics)?
     };
     Ok(RawDirective {
         kind,
+        content,
         header: span,
         attributes,
         body: None,
@@ -294,6 +314,7 @@ pub(crate) fn frontmatter(lines: &[Line<'_>]) -> Frontmatter {
 pub(crate) fn scan(
     source: &Source<'_>,
     start: usize,
+    syntax: &Syntax,
     diagnostics: &mut DiagnosticBag,
 ) -> Vec<SourcePart> {
     let lines = source.lines(0..source.text.len());
@@ -320,18 +341,18 @@ pub(crate) fn scan(
             if i > 0 && !blank(lines[i - 1]) && reported_boundary != Some(i) {
                 diagnostics.push(placement(source, line));
             }
-            let parsed_header = header(source, line, diagnostics);
+            let parsed_header = header(source, line, syntax, diagnostics);
             let mut directive = diagnostics.capture(parsed_header);
             let header_end = diagnostics.len();
             let structural_clean = directive.is_some() && (i == 0 || blank(lines[i - 1]));
             let block = directive.as_ref().map_or_else(
                 || line.text.starts_with(":::") && line.text.trim_end_matches([' ', '\t']) != ":::",
-                |raw| raw.kind.is_block(),
+                |raw| raw.content != ContentKind::None,
             );
             let end_index = if block {
                 let svg = directive
                     .as_ref()
-                    .is_some_and(|raw| raw.kind == DirectiveKind::Svg);
+                    .is_some_and(|raw| raw.content == ContentKind::Text);
                 let Some(end) =
                     block_end(source, &lines, i, svg, diagnostics, structural_clean, false)
                 else {

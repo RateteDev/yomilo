@@ -32,7 +32,7 @@ test("rendering preserves media and alignment information without enforcing pres
 <svg viewBox="0 0 10 10"><rect width="8" height="6" fill="currentColor" /></svg>
 :::
 `;
-  const html = renderArticleBody(prepareSource(source, inputs)).html;
+  const html = renderArticleBody(prepareSource(source, inputs), {}).html;
   expect(html).not.toMatch(/<(?:img|video|th|td)\b[^>]*\s(?:width|height|style|align)=/);
   expect(html).toContain('data-ratio-width="11" data-ratio-height="8"');
   expect(html).toContain('data-ratio-width="16" data-ratio-height="9"');

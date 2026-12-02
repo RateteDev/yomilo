@@ -14,6 +14,12 @@
     "crates/yomilo-wasm": {
       "name": "@yomilo/wasm",
     },
+    "packages/yomilo": {
+      "name": "@yomilo/core",
+      "peerDependencies": {
+        "@yomilo/wasm": "workspace:*",
+      },
+    },
     "packages/yomilo-html": {
       "name": "@yomilo/html",
       "dependencies": {
@@ -24,6 +30,7 @@
         "yaml": "^2.9.0",
       },
       "devDependencies": {
+        "@yomilo/core": "workspace:*",
         "unist-util-visit": "^5.0.0",
       },
       "peerDependencies": {
@@ -64,6 +71,8 @@
     "@types/unist": ["@types/unist@3.0.3", "", {}, "sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q=="],
 
     "@ungap/structured-clone": ["@ungap/structured-clone@1.4.0", "", {}, "sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ=="],
+
+    "@yomilo/core": ["@yomilo/core@workspace:packages/yomilo"],
 
     "@yomilo/html": ["@yomilo/html@workspace:packages/yomilo-html"],
 

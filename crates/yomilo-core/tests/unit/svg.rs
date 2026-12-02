@@ -15,7 +15,7 @@ fn svg_source(body: &str) -> String {
 }
 
 fn accepted(input: &str) -> StructuredDocument {
-    structure(input).unwrap_or_else(|error| {
+    structure(input, &yomilo_core::Syntax::default()).unwrap_or_else(|error| {
         panic!(
             "Expected safe SVG to be accepted.\nInput:\n{input}\nActual: {error:#?}\nDiagnostics: {:#?}",
             error.diagnostics()
@@ -36,7 +36,7 @@ fn round_trip(input: &str) -> (StructuredDocument, StructuredDocument) {
         after.same_meaning(&before),
         "SVG round trip changed meaning.\nInput:\n{input}\nCanonical:\n{canonical}\nBefore: {before:#?}\nAfter: {after:#?}"
     );
-    check_canonical(&canonical).unwrap_or_else(|error| {
+    check_canonical(&canonical, &yomilo_core::Syntax::default()).unwrap_or_else(|error| {
         panic!(
             "Formatted SVG was rejected as noncanonical.\nInput:\n{input}\nCanonical:\n{canonical}\nDiagnostics: {:#?}",
             error.diagnostics()
@@ -323,23 +323,26 @@ fn svg_author_ids_survive_round_trip_and_only_prepared_ids_are_scoped() {
         }
 
         let source = yomilo_core::format(document);
-        let rendered: Vec<_> = segment(&source, None, InputState::Complete)
-            .unwrap_or_else(|error| panic!("Valid SVG was rejected.\nInput:\n{input}\n{error:#?}"))
-            .segments
-            .iter()
-            .map(|segment| {
-                let prepared = prepare_segment(segment, &PreparationInputs::default())
-                    .unwrap_or_else(|error| {
-                        panic!(
-                            "Preparation rejected valid SVG.\nInput:\n{input}\nActual: {error:#?}"
-                        )
-                    });
-                let RenderSegmentContent::Block(block) = prepared.content else {
-                    panic!("Expected a prepared block.\nInput:\n{input}\nActual: {prepared:#?}");
-                };
-                block
-            })
-            .collect();
+        let rendered: Vec<_> = segment(
+            &source,
+            None,
+            InputState::Complete,
+            &yomilo_core::Syntax::default(),
+        )
+        .unwrap_or_else(|error| panic!("Valid SVG was rejected.\nInput:\n{input}\n{error:#?}"))
+        .segments
+        .iter()
+        .map(|segment| {
+            let prepared =
+                prepare_segment(segment, &PreparationInputs::default()).unwrap_or_else(|error| {
+                    panic!("Preparation rejected valid SVG.\nInput:\n{input}\nActual: {error:#?}")
+                });
+            let RenderSegmentContent::Block(block) = prepared.content else {
+                panic!("Expected a prepared block.\nInput:\n{input}\nActual: {prepared:#?}");
+            };
+            block
+        })
+        .collect();
         let RenderBlockNode::SectionHeading(rendered_heading) = &rendered[0].value else {
             panic!("Prepared heading was lost: {rendered:#?}");
         };
@@ -503,7 +506,7 @@ fn unsafe_svg_capability_categories_are_rejected() {
     let mut failures = Vec::new();
     for (category, body) in cases {
         let input = svg_source(body);
-        match structure(&input) {
+        match structure(&input, &yomilo_core::Syntax::default()) {
             Ok(document) => failures.push(format!(
                 "Unsafe SVG was accepted.\nCategory: {category}\nInput:\n{input}\nExpected rejection.\nActual: {document:#?}"
             )),

@@ -23,7 +23,7 @@ fn increment(counts: &mut BTreeMap<&'static str, usize>, kind: &'static str) {
 }
 
 fn accepted(input: &str) -> StructuredDocument {
-    structure(input).unwrap_or_else(|error| {
+    structure(input, &yomilo_core::Syntax::default()).unwrap_or_else(|error| {
         panic!(
             "Conformance input rejected.\nInput:\n{input}\nActual error: {error:#?}\nDiagnostics: {:#?}",
             error.diagnostics()
@@ -159,6 +159,7 @@ fn observe_blocks(blocks: &[Located<BlockNode>], coverage: &mut Coverage) {
                 increment(&mut coverage.directives, "tweet-card");
                 "tweet-card"
             }
+            BlockNode::Directive(_) => "directive",
         };
         coverage.blocks.insert(kind);
     }
@@ -380,7 +381,7 @@ fn catalog_structures_and_covers_the_supported_vocabulary_and_attributes() {
 #[test]
 fn catalog_is_canonical() {
     let document = accepted(CATALOG);
-    check_canonical(CATALOG).unwrap_or_else(|error| {
+    check_canonical(CATALOG, &yomilo_core::Syntax::default()).unwrap_or_else(|error| {
         panic!(
             "Conformance catalog is not canonical.\nExpected input:\n{CATALOG}\nActual canonical form:\n{}\nDiagnostics: {:#?}",
             format(&document),
@@ -404,7 +405,8 @@ fn catalog_format_is_idempotent_and_round_trip_preserves_meaning() {
         after.same_meaning(&before),
         "Conformance round trip changed meaning.\nBefore: {before:#?}\nAfter: {after:#?}"
     );
-    check_canonical(&canonical).expect("Formatted catalog was rejected as noncanonical");
+    check_canonical(&canonical, &yomilo_core::Syntax::default())
+        .expect("Formatted catalog was rejected as noncanonical");
 }
 
 fn assert_callout_normalization(
@@ -428,7 +430,7 @@ fn assert_callout_normalization(
 
     let canonical = format(&before);
     assert_eq!(canonical, expected_canonical, "Input:\n{input}");
-    check_canonical(&canonical).unwrap_or_else(|error| {
+    check_canonical(&canonical, &yomilo_core::Syntax::default()).unwrap_or_else(|error| {
         panic!(
             "Explicit defaults were rejected as noncanonical.\nInput:\n{input}\nExpected:\n{expected_canonical}\nActual:\n{canonical}\nDiagnostics: {:#?}",
             error.diagnostics()

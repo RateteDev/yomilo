@@ -11,7 +11,7 @@ function render(source: string) {
     inputs.images[name] = { kind: "reference", value: { reference: name } };
   }
   inputs.videos["a.mp4"] = { kind: "reference", value: { reference: "a.mp4" } };
-  return renderArticleBody(prepareSource(source, inputs));
+  return renderArticleBody(prepareSource(source, inputs), {});
 }
 
 function elements(node: Root | Element): Element[] {

@@ -24,7 +24,13 @@ impl Prepared {
 }
 
 fn segments(input: &str) -> Vec<Segment> {
-    let batch = segment(input, None, InputState::Complete).unwrap_or_else(|error| {
+    let batch = segment(
+        input,
+        None,
+        InputState::Complete,
+        &yomilo_core::Syntax::default(),
+    )
+    .unwrap_or_else(|error| {
         panic!("Preparation fixture was rejected by Core.\nInput:\n{input}\nActual: {error:#?}")
     });
     for segment in &batch.segments {

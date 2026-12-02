@@ -16,8 +16,8 @@ const path = process.argv[2];
 if (!path) throw new Error("Usage: node smoke.mjs <markdown-file>");
 const source = await readFile(path, "utf8");
 
-const batch = segment(source, null, "complete");
-assert.deepEqual(batch, JSON.parse(raw.segment(source, "null", "complete")));
+const batch = segment(source, null, "complete", { directives: [] });
+assert.deepEqual(batch, JSON.parse(raw.segment(source, "null", "complete", '{"directives":[]}')));
 assert.equal(batch.pending, "");
 for (const item of batch.segments) assert.notEqual(item.content.kind, "rejected");
 
@@ -51,9 +51,9 @@ const json = JSON.stringify(
   ),
 );
 assert.deepEqual(ready, JSON.parse(json));
-const canonical = formatSource(source);
-assert.equal(formatSource(canonical), canonical);
-assert.equal(checkCanonical(canonical).canonical, true);
+const canonical = formatSource(source, { directives: [] });
+assert.equal(formatSource(canonical, { directives: [] }), canonical);
+assert.equal(checkCanonical(canonical, { directives: [] }).canonical, true);
 
 function visit(blocks, callback) {
   for (const block of blocks) {
@@ -79,11 +79,11 @@ function noSpans(value) {
 }
 noSpans(ready);
 
-const unsupported = segment("#### Unsupported heading\n", null, "complete").segments;
+const unsupported = segment("#### Unsupported heading\n", null, "complete", { directives: [] }).segments;
 assert.equal(unsupported[0].content.kind, "rejected");
 assert.equal(unsupported[0].content.value.diagnostics[0].span.start.line, 1);
 try {
-  segment("", { ...batch.cursor, offset: 1 }, "partial");
+  segment("", { ...batch.cursor, offset: 1 }, "partial", { directives: [] });
   throw new Error("A cursor outside the source was accepted");
 } catch (error) {
   assert.ok(error instanceof YomiloError);

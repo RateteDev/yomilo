@@ -5,9 +5,14 @@ use yomilo_core::{
 const CONFORMANCE: &str = include_str!("../fixtures/conformance.md");
 
 fn complete(source: &str) -> Vec<Segment> {
-    segment(source, None, InputState::Complete)
-        .unwrap_or_else(|error| panic!("Segmentation failed.\nInput:\n{source}\n{error:#?}"))
-        .segments
+    segment(
+        source,
+        None,
+        InputState::Complete,
+        &yomilo_core::Syntax::default(),
+    )
+    .unwrap_or_else(|error| panic!("Segmentation failed.\nInput:\n{source}\n{error:#?}"))
+    .segments
 }
 
 fn kinds(segments: &[Segment]) -> Vec<&'static str> {
@@ -39,13 +44,23 @@ fn streamed(source: &str, step: usize) -> Vec<Segment> {
         while !source.is_char_boundary(end) {
             end += 1;
         }
-        let batch = segment(&source[..end], cursor.as_ref(), InputState::Partial)
-            .unwrap_or_else(|error| panic!("Partial input failed at {end}.\n{error:#?}"));
+        let batch = segment(
+            &source[..end],
+            cursor.as_ref(),
+            InputState::Partial,
+            &yomilo_core::Syntax::default(),
+        )
+        .unwrap_or_else(|error| panic!("Partial input failed at {end}.\n{error:#?}"));
         segments.extend(batch.segments);
         cursor = Some(batch.cursor);
     }
-    let batch = segment(source, cursor.as_ref(), InputState::Complete)
-        .unwrap_or_else(|error| panic!("Completing the stream failed.\n{error:#?}"));
+    let batch = segment(
+        source,
+        cursor.as_ref(),
+        InputState::Complete,
+        &yomilo_core::Syntax::default(),
+    )
+    .unwrap_or_else(|error| panic!("Completing the stream failed.\n{error:#?}"));
     segments.extend(batch.segments);
     segments
 }
@@ -89,22 +104,43 @@ fn a_violation_rejects_only_its_own_segment_with_its_source_and_position() {
 #[test]
 fn partial_input_leaves_the_growing_tail_pending_until_completed() {
     let source = "前の段落。\n\n```rust\nfn main() {\n";
-    let batch = segment(source, None, InputState::Partial).expect("Partial input failed");
+    let batch = segment(
+        source,
+        None,
+        InputState::Partial,
+        &yomilo_core::Syntax::default(),
+    )
+    .expect("Partial input failed");
     assert_eq!(kinds(&batch.segments), ["paragraph"]);
     assert_eq!(batch.pending, "```rust\nfn main() {\n");
 
-    let batch = segment(source, Some(&batch.cursor), InputState::Complete)
-        .expect("Completing the input failed");
+    let batch = segment(
+        source,
+        Some(&batch.cursor),
+        InputState::Complete,
+        &yomilo_core::Syntax::default(),
+    )
+    .expect("Completing the input failed");
     assert_eq!(kinds(&batch.segments), ["rejected"]);
     assert_eq!(batch.pending, "");
 }
 
 #[test]
 fn a_cursor_from_another_source_is_refused_instead_of_misreading() {
-    let batch = segment("一つ目の段落。\n\n二つ目\n", None, InputState::Partial)
-        .expect("Partial input failed");
-    let error = segment("短い", Some(&batch.cursor), InputState::Partial)
-        .expect_err("A cursor beyond the source was accepted");
+    let batch = segment(
+        "一つ目の段落。\n\n二つ目\n",
+        None,
+        InputState::Partial,
+        &yomilo_core::Syntax::default(),
+    )
+    .expect("Partial input failed");
+    let error = segment(
+        "短い",
+        Some(&batch.cursor),
+        InputState::Partial,
+        &yomilo_core::Syntax::default(),
+    )
+    .expect_err("A cursor beyond the source was accepted");
     assert!(
         matches!(error, SegmentError::InvalidCursor { .. }),
         "{error:#?}"

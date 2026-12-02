@@ -1,6 +1,6 @@
 use crate::{
     Cursor, DiagnosticClass, InputState, PreparationError, PreparationInputs, RelatedLocation,
-    Segment, SegmentError, SourceSpan, StructureError,
+    Segment, SegmentError, SourceSpan, StructureError, Syntax,
 };
 use serde::{Deserialize, Serialize};
 use std::{error::Error, fmt};
@@ -63,8 +63,14 @@ pub struct CanonicalCheckResult {
     pub error: Option<JsonApiError>,
 }
 
-pub fn segment_json(source: &str, cursor_json: &str, input: &str) -> Result<String, JsonApiError> {
+pub fn segment_json(
+    source: &str,
+    cursor_json: &str,
+    input: &str,
+    syntax_json: &str,
+) -> Result<String, JsonApiError> {
     let cursor: Option<Cursor> = parse_input(cursor_json)?;
+    let syntax: Syntax = parse_input(syntax_json)?;
     let input: InputState = serde_json::from_value(serde_json::Value::String(input.to_owned()))
         .map_err(|error| {
             simple_error(
@@ -73,12 +79,16 @@ pub fn segment_json(source: &str, cursor_json: &str, input: &str) -> Result<Stri
                 error.to_string(),
             )
         })?;
-    let batch = crate::segment(source, cursor.as_ref(), input).map_err(|error| match error {
-        SegmentError::InvalidCursor { message } => {
-            simple_error(JsonApiErrorKind::InvalidInput, "invalid-cursor", message)
-        }
-        SegmentError::Structure(error) => structure_error(error),
-    })?;
+    let batch =
+        crate::segment(source, cursor.as_ref(), input, &syntax).map_err(|error| match error {
+            SegmentError::InvalidCursor { message } => {
+                simple_error(JsonApiErrorKind::InvalidInput, "invalid-cursor", message)
+            }
+            SegmentError::InvalidSyntax { message } => {
+                simple_error(JsonApiErrorKind::InvalidInput, "invalid-syntax", message)
+            }
+            SegmentError::Structure(error) => structure_error(error),
+        })?;
     serialize(&batch)
 }
 
@@ -124,14 +134,18 @@ pub fn interpret_tweet_result_json(id: &str, json: &str) -> Result<String, JsonA
     serialize(&crate::interpret_tweet_result(id, json))
 }
 
-pub fn format_source(source: &str) -> Result<String, JsonApiError> {
-    crate::structure(source)
+pub fn format_source(source: &str, syntax_json: &str) -> Result<String, JsonApiError> {
+    let syntax: Syntax = parse_input(syntax_json)?;
+    crate::structure(source, &syntax)
         .map(|document| crate::format(&document))
         .map_err(structure_error)
 }
 
-pub fn check_canonical_json(source: &str) -> Result<String, JsonApiError> {
-    let error = crate::check_canonical(source).err().map(structure_error);
+pub fn check_canonical_json(source: &str, syntax_json: &str) -> Result<String, JsonApiError> {
+    let syntax: Syntax = parse_input(syntax_json)?;
+    let error = crate::check_canonical(source, &syntax)
+        .err()
+        .map(structure_error);
     serialize(&CanonicalCheckResult {
         canonical: error.is_none(),
         error,

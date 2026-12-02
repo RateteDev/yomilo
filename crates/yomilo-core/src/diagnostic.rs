@@ -54,6 +54,8 @@ pub enum DiagnosticCode {
     MissingPosition,
     RoundTripMismatch,
     ResourceLimit,
+    InvalidSyntaxDeclaration,
+    Plugin,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]

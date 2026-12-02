@@ -1,0 +1,132 @@
+import type { Diagnostic, Segment, SourceSpan, Syntax } from "@yomilo/wasm";
+import type { Yomilo as Engine } from "@yomilo/wasm/web";
+import type { DirectivePlugin } from "./directive.js";
+import type { RulePlugin } from "./rule.js";
+
+export interface Problem {
+  readonly plugin: string | null;
+  readonly message: string;
+  readonly span: SourceSpan | null;
+}
+
+export interface CheckResult {
+  readonly segments: Segment[];
+  readonly problems: Problem[];
+}
+
+export interface Yomilo<N extends string> {
+  readonly engine: Engine;
+  readonly syntax: Syntax;
+  readonly directiveNames: readonly N[];
+  check(source: string): CheckResult;
+}
+
+export interface YomiloOptions<D extends readonly DirectivePlugin[]> {
+  readonly engine: Engine;
+  readonly directives: D;
+  readonly rules: readonly RulePlugin[];
+}
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+function unique(kind: string, names: readonly string[]): void {
+  const seen = new Set<string>();
+  for (const name of names) {
+    if (seen.has(name)) throw new Error(`The ${kind} "${name}" is given twice`);
+    seen.add(name);
+  }
+}
+
+function reject(source: Uint8Array, segment: Segment, diagnostics: Diagnostic[]): Segment {
+  return {
+    ...segment,
+    content: {
+      kind: "rejected",
+      value: {
+        source: decoder.decode(
+          source.slice(segment.span.start.byteOffset, segment.span.end.byteOffset),
+        ),
+        diagnostics,
+      },
+    },
+  };
+}
+
+export function createYomilo<const D extends readonly DirectivePlugin[]>(
+  options: YomiloOptions<D>,
+): Yomilo<D[number]["name"]> {
+  unique(
+    "directive",
+    options.directives.map((directive) => directive.name),
+  );
+  unique(
+    "rule",
+    options.rules.map((rule) => rule.name),
+  );
+  const syntax: Syntax = { directives: options.directives.map((directive) => directive.syntax) };
+  const directives = new Map(options.directives.map((directive) => [directive.name, directive]));
+  return {
+    engine: options.engine,
+    syntax,
+    directiveNames: options.directives.map((directive) => directive.name),
+    check(source) {
+      const batch = options.engine.segment(source, null, "complete", syntax);
+      const reports = new Map<number, Diagnostic[]>();
+      const problems: Problem[] = [];
+      const record = (
+        plugin: string,
+        segment: Segment | null,
+        span: SourceSpan | null,
+        message: string,
+      ) => {
+        problems.push({ plugin, message, span });
+        if (segment === null || span === null) return;
+        const list = reports.get(segment.index) ?? [];
+        list.push({
+          class: "semantic",
+          code: "plugin",
+          message: `${plugin}: ${message}`,
+          span,
+          related: [],
+        });
+        reports.set(segment.index, list);
+      };
+      for (const segment of batch.segments) {
+        const content = segment.content;
+        if (content.kind === "rejected") {
+          for (const diagnostic of content.value.diagnostics) {
+            problems.push({ plugin: null, message: diagnostic.message, span: diagnostic.span });
+          }
+          continue;
+        }
+        if (content.kind === "block" && content.value.kind === "directive") {
+          const directive = content.value.value;
+          const plugin = directives.get(directive.name);
+          if (plugin === undefined) {
+            throw new Error(`The engine returned the undeclared directive "${directive.name}"`);
+          }
+          plugin.check(directive, segment.span, (span, message) =>
+            record(plugin.name, segment, span, message),
+          );
+        }
+        for (const rule of options.rules) {
+          rule.segment?.(segment, (message) => record(rule.name, segment, segment.span, message));
+        }
+      }
+      for (const rule of options.rules) {
+        rule.body?.({ segments: batch.segments, complete: true }, (segment, message) =>
+          record(rule.name, segment, segment?.span ?? null, message),
+        );
+      }
+      const bytes = encoder.encode(source);
+      return {
+        segments: batch.segments.map((segment) => {
+          const diagnostics = reports.get(segment.index);
+          return diagnostics === undefined ? segment : reject(bytes, segment, diagnostics);
+        }),
+        problems,
+      };
+    },
+  };
+}

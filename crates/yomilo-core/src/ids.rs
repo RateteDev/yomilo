@@ -89,6 +89,11 @@ fn visit(blocks: &mut [Located<BlockNode>], counters: &mut IdCounters) -> Result
             BlockNode::Svg(svg) => {
                 svg.id = next(&mut counters.svg, "svg", 3, block.span)?;
             }
+            BlockNode::Directive(directive) => {
+                if let DirectiveContent::Blocks(blocks) = &mut directive.content {
+                    visit(blocks, counters)?;
+                }
+            }
             BlockNode::Paragraph(_)
             | BlockNode::ThematicBreak
             | BlockNode::Image(_)

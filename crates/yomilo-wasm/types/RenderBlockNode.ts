@@ -3,6 +3,7 @@ import type { Paragraph } from "./Paragraph.js";
 import type { RenderCallout } from "./RenderCallout.js";
 import type { RenderCodeBlock } from "./RenderCodeBlock.js";
 import type { RenderCodeGroup } from "./RenderCodeGroup.js";
+import type { RenderDirective } from "./RenderDirective.js";
 import type { RenderImage } from "./RenderImage.js";
 import type { RenderList } from "./RenderList.js";
 import type { RenderQuote } from "./RenderQuote.js";
@@ -14,4 +15,4 @@ import type { RenderVideo } from "./RenderVideo.js";
 import type { Svg } from "./Svg.js";
 import type { Table } from "./Table.js";
 
-export type RenderBlockNode = { "kind": "title", "value": RenderTitle } | { "kind": "section-heading", "value": RenderSectionHeading } | { "kind": "paragraph", "value": Paragraph } | { "kind": "list", "value": RenderList } | { "kind": "quote", "value": RenderQuote } | { "kind": "code", "value": RenderCodeBlock } | { "kind": "table", "value": Table } | { "kind": "thematic-break" } | { "kind": "callout", "value": RenderCallout } | { "kind": "code-group", "value": RenderCodeGroup } | { "kind": "svg", "value": Svg } | { "kind": "image", "value": RenderImage } | { "kind": "video", "value": RenderVideo } | { "kind": "url-card", "value": RenderUrlCard } | { "kind": "tweet-card", "value": RenderTweetCard };
+export type RenderBlockNode = { "kind": "title", "value": RenderTitle } | { "kind": "section-heading", "value": RenderSectionHeading } | { "kind": "paragraph", "value": Paragraph } | { "kind": "list", "value": RenderList } | { "kind": "quote", "value": RenderQuote } | { "kind": "code", "value": RenderCodeBlock } | { "kind": "table", "value": Table } | { "kind": "thematic-break" } | { "kind": "callout", "value": RenderCallout } | { "kind": "code-group", "value": RenderCodeGroup } | { "kind": "svg", "value": Svg } | { "kind": "image", "value": RenderImage } | { "kind": "video", "value": RenderVideo } | { "kind": "url-card", "value": RenderUrlCard } | { "kind": "tweet-card", "value": RenderTweetCard } | { "kind": "directive", "value": RenderDirective };

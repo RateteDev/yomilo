@@ -2,6 +2,7 @@
 import type { Callout } from "./Callout.js";
 import type { CodeBlock } from "./CodeBlock.js";
 import type { CodeGroup } from "./CodeGroup.js";
+import type { Directive } from "./Directive.js";
 import type { Heading } from "./Heading.js";
 import type { Image } from "./Image.js";
 import type { List } from "./List.js";
@@ -13,4 +14,4 @@ import type { TweetCard } from "./TweetCard.js";
 import type { UrlCard } from "./UrlCard.js";
 import type { Video } from "./Video.js";
 
-export type BlockNode = { "kind": "heading", "value": Heading } | { "kind": "paragraph", "value": Paragraph } | { "kind": "list", "value": List } | { "kind": "quote", "value": Quote } | { "kind": "code", "value": CodeBlock } | { "kind": "table", "value": Table } | { "kind": "thematic-break" } | { "kind": "callout", "value": Callout } | { "kind": "code-group", "value": CodeGroup } | { "kind": "svg", "value": Svg } | { "kind": "image", "value": Image } | { "kind": "video", "value": Video } | { "kind": "url-card", "value": UrlCard } | { "kind": "tweet-card", "value": TweetCard };
+export type BlockNode = { "kind": "heading", "value": Heading } | { "kind": "paragraph", "value": Paragraph } | { "kind": "list", "value": List } | { "kind": "quote", "value": Quote } | { "kind": "code", "value": CodeBlock } | { "kind": "table", "value": Table } | { "kind": "thematic-break" } | { "kind": "callout", "value": Callout } | { "kind": "code-group", "value": CodeGroup } | { "kind": "svg", "value": Svg } | { "kind": "image", "value": Image } | { "kind": "video", "value": Video } | { "kind": "url-card", "value": UrlCard } | { "kind": "tweet-card", "value": TweetCard } | { "kind": "directive", "value": Directive };

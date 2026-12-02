@@ -1,14 +1,14 @@
 use crate::{
     Diagnostic, DiagnosticClass, DiagnosticCode, Diagnostics, InputState, Located, ModelVersion,
     SegmentContent, SegmentError, StructureError, StructuredDocument, SyntaxVersion,
-    source::Source,
+    source::Source, syntax::Syntax,
 };
 
 /// 原稿全体を1つの文書として構造化する。セグメントが1つでも規約に反すれば全体を拒否する。
-pub fn structure(source: &str) -> Result<StructuredDocument, StructureError> {
-    let document = structure_once(source)?;
+pub fn structure(source: &str, syntax: &Syntax) -> Result<StructuredDocument, StructureError> {
+    let document = structure_once(source, syntax)?;
     let canonical = crate::format(&document);
-    let roundtrip = structure_once(&canonical).map_err(|error| {
+    let roundtrip = structure_once(&canonical, syntax).map_err(|error| {
         StructureError::InvariantViolation(Diagnostic::new(
             DiagnosticClass::Semantic,
             DiagnosticCode::RoundTripMismatch,
@@ -27,13 +27,22 @@ pub fn structure(source: &str) -> Result<StructuredDocument, StructureError> {
     Ok(document)
 }
 
-fn structure_once(text: &str) -> Result<StructuredDocument, StructureError> {
-    let batch = crate::segment(text, None, InputState::Complete).map_err(|error| match error {
-        SegmentError::Structure(error) => error,
-        SegmentError::InvalidCursor { message } => {
-            unreachable!("the initial cursor is always valid: {message}")
-        }
-    })?;
+fn structure_once(text: &str, syntax: &Syntax) -> Result<StructuredDocument, StructureError> {
+    let batch =
+        crate::segment(text, None, InputState::Complete, syntax).map_err(|error| match error {
+            SegmentError::Structure(error) => error,
+            SegmentError::InvalidCursor { message } => {
+                unreachable!("the initial cursor is always valid: {message}")
+            }
+            SegmentError::InvalidSyntax { message } => {
+                StructureError::InvariantViolation(Diagnostic::new(
+                    DiagnosticClass::Semantic,
+                    DiagnosticCode::InvalidSyntaxDeclaration,
+                    Source::new(text).whole_span(),
+                    message,
+                ))
+            }
+        })?;
     let mut document = StructuredDocument {
         syntax_version: SyntaxVersion::V0,
         model_version: ModelVersion::V0,
@@ -58,8 +67,8 @@ fn structure_once(text: &str) -> Result<StructuredDocument, StructureError> {
     }
 }
 
-pub fn check_canonical(source: &str) -> Result<(), StructureError> {
-    let document = structure(source)?;
+pub fn check_canonical(source: &str, syntax: &Syntax) -> Result<(), StructureError> {
+    let document = structure(source, syntax)?;
     if crate::format(&document) == source {
         return Ok(());
     }

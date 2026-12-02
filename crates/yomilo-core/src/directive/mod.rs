@@ -4,10 +4,12 @@ pub(crate) mod scan;
 use self::attributes::Attributes;
 use crate::diagnostic::DiagnosticBag;
 use crate::markdown::{self, Context};
-use crate::source::Source;
+use crate::source::{Source, normalize_line_endings};
+use crate::syntax::{AttributeKind, ContentKind, Syntax};
 use crate::{
-    BlockNode, Callout, CalloutType, CodeGroup, CodeGroupEntry, Diagnostic, DiagnosticClass,
-    DiagnosticCode, Image, Located, Ratio, ReferenceId, SourceSpan, Svg, TweetCard, UrlCard, Video,
+    AttributeValue, BlockNode, Callout, CalloutType, CodeGroup, CodeGroupEntry, Diagnostic,
+    DiagnosticClass, DiagnosticCode, Directive, DirectiveAttribute, DirectiveContent, Image,
+    Located, Ratio, ReferenceId, SourceSpan, Svg, TweetCard, UrlCard, Video,
 };
 use std::{collections::BTreeMap, ops::Range};
 
@@ -20,16 +22,12 @@ pub(crate) enum DirectiveKind {
     Video,
     UrlCard,
     TweetCard,
-}
-
-impl DirectiveKind {
-    fn is_block(self) -> bool {
-        matches!(self, Self::Callout | Self::CodeGroup | Self::Svg)
-    }
+    Declared(usize),
 }
 
 pub(crate) struct RawDirective {
     kind: DirectiveKind,
+    content: ContentKind,
     header: SourceSpan,
     attributes: Attributes,
     body: Option<Range<usize>>,
@@ -70,8 +68,16 @@ fn ratio(attributes: &Attributes, header: SourceSpan) -> Result<Option<Ratio>, D
 pub(crate) fn structure(
     source: &Source<'_>,
     raw: RawDirective,
+    syntax: &Syntax,
     diagnostics: &mut DiagnosticBag,
 ) -> Result<Option<Located<BlockNode>>, Diagnostic> {
+    if let DirectiveKind::Declared(index) = raw.kind {
+        let value = declared(source, &raw, &syntax.directives[index], diagnostics)?;
+        return Ok(value.map(|value| Located {
+            value,
+            span: raw.span,
+        }));
+    }
     let attributes = raw.attributes;
     let header = raw.header;
     let value = match raw.kind {
@@ -187,11 +193,99 @@ pub(crate) fn structure(
                     }
                 })
         }
+        DirectiveKind::Declared(_) => unreachable!("declared directives return early"),
     };
     Ok(value.map(|value| Located {
         value,
         span: raw.span,
     }))
+}
+
+fn declared(
+    source: &Source<'_>,
+    raw: &RawDirective,
+    declaration: &crate::syntax::DirectiveSyntax,
+    diagnostics: &mut DiagnosticBag,
+) -> Result<Option<BlockNode>, Diagnostic> {
+    let attributes = &raw.attributes;
+    let header = raw.header;
+    let names: Vec<&str> = declaration
+        .attributes
+        .iter()
+        .map(|attribute| attribute.name.as_str())
+        .collect();
+    attributes.check_names(&names, diagnostics);
+    let mut values = Vec::new();
+    let mut complete = true;
+    for attribute in &declaration.attributes {
+        let name = attribute.name.as_str();
+        let value = match attribute.kind {
+            AttributeKind::Boolean => attributes
+                .boolean(name)
+                .map(|value| Some(AttributeValue::Boolean(value))),
+            AttributeKind::String => if attribute.required {
+                attributes.required(name, header).map(Some)
+            } else {
+                attributes.string(name)
+            }
+            .map(|value| value.map(AttributeValue::String)),
+            AttributeKind::Reference | AttributeKind::Url => {
+                let absolute = attribute.kind == AttributeKind::Url;
+                if attribute.required {
+                    reference_attribute(attributes, name, header, absolute).map(Some)
+                } else {
+                    optional_reference(attributes, name, header, absolute)
+                }
+                .map(|value| value.map(AttributeValue::String))
+            }
+        };
+        match diagnostics.capture(value) {
+            Some(Some(value)) => values.push(DirectiveAttribute {
+                name: name.to_owned(),
+                value,
+                span: attributes.value_span(name, header),
+            }),
+            Some(None) => {}
+            None => complete = false,
+        }
+    }
+    let content = match raw.content {
+        ContentKind::None => DirectiveContent::None,
+        ContentKind::Markdown => DirectiveContent::Blocks(
+            markdown::parse(
+                source,
+                raw.body.clone().expect("block body was scanned"),
+                Context::callout(),
+                diagnostics,
+            )?
+            .blocks,
+        ),
+        ContentKind::Text => DirectiveContent::Text(
+            normalize_line_endings(&source.text[raw.body.clone().expect("block body was scanned")])
+                .trim_matches('\n')
+                .to_owned(),
+        ),
+    };
+    Ok(complete.then(|| {
+        BlockNode::Directive(Directive {
+            name: declaration.name.clone(),
+            attributes: values,
+            content,
+        })
+    }))
+}
+
+fn optional_reference(
+    attributes: &Attributes,
+    name: &str,
+    header: SourceSpan,
+    absolute: bool,
+) -> Result<Option<String>, Diagnostic> {
+    let Some(value) = attributes.string(name)? else {
+        return Ok(None);
+    };
+    crate::validate::reference(&value, attributes.value_span(name, header), false, absolute)?;
+    Ok(Some(value))
 }
 
 fn callout_type(attributes: &Attributes, header: SourceSpan) -> Result<CalloutType, Diagnostic> {

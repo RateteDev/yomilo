@@ -4,7 +4,7 @@ use yomilo_core::{
 };
 
 fn accepted(input: &str) -> StructuredDocument {
-    structure(input).unwrap_or_else(|error| {
+    structure(input, &yomilo_core::Syntax::default()).unwrap_or_else(|error| {
         panic!(
             "Explicit link with a URL label was rejected.\nInput:\n{input}\nActual: {error:#?}\nDiagnostics: {:#?}",
             error.diagnostics()
@@ -53,7 +53,7 @@ fn url_label_survives_canonical_formatting_and_meaning_preserving_round_trip() {
     assert_url_label(&before, 1);
 
     let canonical = format(&before);
-    check_canonical(&canonical).unwrap_or_else(|error| {
+    check_canonical(&canonical, &yomilo_core::Syntax::default()).unwrap_or_else(|error| {
         panic!(
             "Formatted explicit URL label is not canonical.\nInput:\n{input}\nActual canonical form:\n{canonical}\nDiagnostics: {:#?}",
             error.diagnostics()
@@ -79,7 +79,7 @@ fn bare_urls_and_autolinks_remain_rejected() {
         "参照\n<https://astro.build/>\n",
         "参照\nwww.example.com\n",
     ] {
-        match structure(input) {
+        match structure(input, &yomilo_core::Syntax::default()) {
             Ok(document) => failures.push(format!(
                 "Expected rejection of a URL outside an explicit link.\nInput:\n{input}\nActual success: {document:#?}"
             )),

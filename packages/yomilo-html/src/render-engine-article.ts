@@ -1,7 +1,13 @@
 // hastのrawノードの型拡張は、このファイルから読む。利用側が配布物のTSソースを型検査するとき、
 // 利用側のtsconfigからnode_modulesの別名経由で拡張だけを読むと、hastの解決先がずれて拡張が効かないため。
 /// <reference path="./hast-raw.d.ts" />
-import type { MediaDelivery, RenderBlockNode, RenderSegment, TweetData } from "@yomilo/wasm";
+import type {
+  MediaDelivery,
+  RenderBlockNode,
+  RenderDirective,
+  RenderSegment,
+  TweetData,
+} from "@yomilo/wasm";
 import type { Element, ElementContent, Root, Text } from "hast";
 import { toHtml } from "hast-util-to-html";
 import { buildCallout } from "./article-blocks.js";
@@ -28,6 +34,13 @@ type CodeRole = Extract<
   Code["highlighting"],
   { kind: "highlighted" }
 >["value"]["tokens"][number]["role"];
+
+export type DirectiveHtml = (
+  directive: RenderDirective,
+  children: ElementContent[],
+) => ElementContent[];
+
+export type DirectiveHtmlRenderers = Readonly<Record<string, DirectiveHtml>>;
 
 const element = (
   tagName: string,
@@ -278,7 +291,10 @@ interface ArticleTree {
  * 操作子・装飾アイコン・本文を隠す指定を出さない。
  * 書き手の意図と取得の状態は属性へ残し、見せ方と操作は利用側のCSSとJSへ委ねる。
  */
-function buildArticleTree(segments: RenderSegment[]): ArticleTree {
+function buildArticleTree(
+  segments: RenderSegment[],
+  directives: DirectiveHtmlRenderers,
+): ArticleTree {
   const headingId = createHeadingIdGenerator();
   const headings: Heading[] = [];
   const diagnostics: Diagnostic[] = [];
@@ -439,6 +455,14 @@ function buildArticleTree(segments: RenderSegment[]): ArticleTree {
           card.properties.dataIconState = "missing";
           return [card];
         }
+        case "directive": {
+          const render = directives[node.value.name];
+          if (render === undefined) {
+            throw new Error(`No HTML renderer is given for the directive "${node.value.name}"`);
+          }
+          const content = node.value.content;
+          return render(node.value, content.kind === "blocks" ? blocks(content.value) : []);
+        }
         default:
           return unreachable(node);
       }
@@ -467,8 +491,11 @@ function buildArticleTree(segments: RenderSegment[]): ArticleTree {
 }
 
 /** 本文のHTMLとフックだけを返す。CSS・JS・テーマを受け取らず、ページの枠も作らない。 */
-export function renderArticleBody(segments: RenderSegment[]): RenderArticleBodyResult {
-  const { root, title, headings, diagnostics } = buildArticleTree(segments);
+export function renderArticleBody(
+  segments: RenderSegment[],
+  directives: DirectiveHtmlRenderers,
+): RenderArticleBodyResult {
+  const { root, title, headings, diagnostics } = buildArticleTree(segments, directives);
   return {
     html: toHtml(root, { allowDangerousHtml: true }),
     title,
@@ -476,4 +503,17 @@ export function renderArticleBody(segments: RenderSegment[]): RenderArticleBodyR
     frontmatter: readEngineFrontmatter(segments),
     diagnostics,
   };
+}
+
+export function createHtmlRenderer<N extends string>(
+  yomilo: { readonly directiveNames: readonly N[] },
+  directives: { readonly [K in N]: DirectiveHtml },
+): (segments: RenderSegment[]) => RenderArticleBodyResult {
+  const renderers: DirectiveHtmlRenderers = directives;
+  for (const name of yomilo.directiveNames) {
+    if (renderers[name] === undefined) {
+      throw new Error(`No HTML renderer is given for the directive "${name}"`);
+    }
+  }
+  return (segments) => renderArticleBody(segments, renderers);
 }

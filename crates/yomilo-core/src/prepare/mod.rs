@@ -12,7 +12,8 @@ pub use inputs::{
 pub use model::*;
 
 use crate::{
-    BlockNode, CodeGroup, FoldIntent, HeadingLevel, Located, Segment, SegmentContent, SourceSpan,
+    BlockNode, CodeGroup, DirectiveContent, FoldIntent, HeadingLevel, Located, Segment,
+    SegmentContent, SourceSpan,
 };
 use std::collections::BTreeSet;
 
@@ -208,6 +209,17 @@ impl Builder<'_> {
                     state,
                 })
             }
+            BlockNode::Directive(directive) => RenderBlockNode::Directive(RenderDirective {
+                name: directive.name.clone(),
+                attributes: directive.attributes.clone(),
+                content: match &directive.content {
+                    DirectiveContent::None => RenderDirectiveContent::None,
+                    DirectiveContent::Blocks(blocks) => {
+                        RenderDirectiveContent::Blocks(self.blocks(blocks)?)
+                    }
+                    DirectiveContent::Text(text) => RenderDirectiveContent::Text(text.clone()),
+                },
+            }),
         })
     }
 

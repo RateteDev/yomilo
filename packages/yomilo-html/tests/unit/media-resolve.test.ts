@@ -10,7 +10,7 @@ import { toHtml } from "hast-util-to-html";
 import { prepareSource } from "../utils/prepare.js";
 
 async function render(source: string, media: MediaResolveOptions, inputs: PreparationInputs) {
-  const article = renderArticleBody(prepareSource(source, inputs));
+  const article = renderArticleBody(prepareSource(source, inputs), {});
   const tree = fromHtmlIsomorphic(article.html, { fragment: true });
   await resolveMedia(tree, media);
   return { html: toHtml(tree) };

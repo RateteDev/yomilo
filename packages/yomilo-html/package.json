@@ -26,6 +26,7 @@
     "yaml": "^2.9.0"
   },
   "devDependencies": {
+    "@yomilo/core": "workspace:*",
     "unist-util-visit": "^5.0.0"
   }
 }

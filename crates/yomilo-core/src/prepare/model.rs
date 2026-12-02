@@ -1,6 +1,7 @@
 use crate::{
-    CalloutType, Frontmatter, HeadingLevel, InlineNode, ListKind, Located, ModelVersion, Paragraph,
-    Ratio, ReferenceId, RejectedSegment, SourceSpan, Svg, SyntaxVersion, Table,
+    CalloutType, DirectiveAttribute, Frontmatter, HeadingLevel, InlineNode, ListKind, Located,
+    ModelVersion, Paragraph, Ratio, ReferenceId, RejectedSegment, SourceSpan, Svg, SyntaxVersion,
+    Table,
 };
 use std::{collections::BTreeMap, error::Error, fmt};
 
@@ -319,6 +320,25 @@ pub enum RenderBlockNode {
     Video(RenderVideo),
     UrlCard(RenderUrlCard),
     TweetCard(RenderTweetCard),
+    Directive(RenderDirective),
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
+pub struct RenderDirective {
+    pub name: String,
+    pub attributes: Vec<DirectiveAttribute>,
+    pub content: RenderDirectiveContent,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(tag = "kind", content = "value", rename_all = "kebab-case")]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
+pub enum RenderDirectiveContent {
+    None,
+    Blocks(Vec<Located<RenderBlockNode>>),
+    Text(String),
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]

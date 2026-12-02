@@ -28,8 +28,10 @@ function invoke(call) {
 export function createYomilo(module) {
   raw.initSync({ module });
   return {
-    segment: (source, cursor, input) =>
-      invoke(() => JSON.parse(raw.segment(source, JSON.stringify(cursor), input))),
+    segment: (source, cursor, input, syntax) =>
+      invoke(() =>
+        JSON.parse(raw.segment(source, JSON.stringify(cursor), input, JSON.stringify(syntax))),
+      ),
     requiredInputs: (segment) =>
       invoke(() => JSON.parse(raw.requiredInputs(JSON.stringify(segment)))),
     prepareSegment: (segment, inputs) =>
@@ -39,8 +41,9 @@ export function createYomilo(module) {
     interpretUrlCardPage: (html) => invoke(() => JSON.parse(raw.interpretUrlCardPage(html))),
     interpretTweetResult: (id, json) =>
       invoke(() => JSON.parse(raw.interpretTweetResult(id, json))),
-    formatSource: (source) => invoke(() => raw.formatSource(source)),
-    checkCanonical: (source) => invoke(() => JSON.parse(raw.checkCanonical(source))),
+    formatSource: (source, syntax) => invoke(() => raw.formatSource(source, JSON.stringify(syntax))),
+    checkCanonical: (source, syntax) =>
+      invoke(() => JSON.parse(raw.checkCanonical(source, JSON.stringify(syntax)))),
     defaultPreparationInputs: () => invoke(() => JSON.parse(raw.defaultPreparationInputs())),
   };
 }

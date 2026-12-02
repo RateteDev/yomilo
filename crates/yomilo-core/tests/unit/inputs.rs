@@ -20,8 +20,13 @@ fn required_inputs_are_listed_per_segment_and_ignore_code() {
 <img src="not-media.png">
 ```
 "#;
-    let batch =
-        segment(source, None, InputState::Complete).unwrap_or_else(|error| panic!("{error:#?}"));
+    let batch = segment(
+        source,
+        None,
+        InputState::Complete,
+        &yomilo_core::Syntax::default(),
+    )
+    .unwrap_or_else(|error| panic!("{error:#?}"));
     let listed: Vec<_> = batch.segments.iter().map(required_inputs).collect();
     let none = RequiredInputs::default();
     assert_eq!(

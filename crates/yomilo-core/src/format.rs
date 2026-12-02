@@ -135,6 +135,26 @@ fn block_text(block: &BlockNode) -> String {
         BlockNode::TweetCard(card) => {
             format!("::tweet-card{{{}}}", string_attribute("href", &card.href))
         }
+        BlockNode::Directive(directive) => {
+            let attributes = directive
+                .attributes
+                .iter()
+                .filter_map(|attribute| match &attribute.value {
+                    AttributeValue::String(value) => Some(string_attribute(&attribute.name, value)),
+                    AttributeValue::Boolean(true) => Some(attribute.name.clone()),
+                    AttributeValue::Boolean(false) => None,
+                })
+                .collect();
+            match &directive.content {
+                DirectiveContent::None => {
+                    format!("::{}{}", directive.name, attribute_block(attributes))
+                }
+                DirectiveContent::Blocks(blocks) => {
+                    block_directive(&directive.name, attributes, &blocks_text(blocks))
+                }
+                DirectiveContent::Text(text) => block_directive(&directive.name, attributes, text),
+            }
+        }
     }
 }
 

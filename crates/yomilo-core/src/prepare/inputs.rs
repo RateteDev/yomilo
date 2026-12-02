@@ -2,7 +2,7 @@ use super::model::{
     MediaDelivery, MediaDimensions, MediaKind, TweetAuthor, TweetCounts, TweetData, TweetDateTime,
     TweetMedia, TweetState, TweetUnavailableReason,
 };
-use crate::{BlockNode, Located, Segment, SegmentContent};
+use crate::{BlockNode, DirectiveContent, Located, Segment, SegmentContent};
 use regex::Regex;
 use serde_json::Value;
 use std::{collections::BTreeSet, sync::LazyLock};
@@ -61,6 +61,11 @@ fn collect(blocks: &[Located<BlockNode>], collected: &mut Collected) {
             }
             BlockNode::Quote(quote) => collect(&quote.blocks, collected),
             BlockNode::Callout(callout) => collect(&callout.blocks, collected),
+            BlockNode::Directive(directive) => {
+                if let DirectiveContent::Blocks(blocks) = &directive.content {
+                    collect(blocks, collected);
+                }
+            }
             BlockNode::Heading(_)
             | BlockNode::Paragraph(_)
             | BlockNode::CodeBlock(_)

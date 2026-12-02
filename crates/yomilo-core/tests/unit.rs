@@ -13,6 +13,9 @@ mod link;
 #[path = "unit/svg.rs"]
 mod svg;
 
+#[path = "unit/syntax.rs"]
+mod syntax;
+
 #[path = "unit/prepare.rs"]
 mod prepare;
 
