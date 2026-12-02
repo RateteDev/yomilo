@@ -1,0 +1,24 @@
+{
+  "name": "@yomilo/directives",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./callout": "./src/callout.ts",
+    "./code-group": "./src/code-group.ts",
+    "./svg": "./src/svg.ts",
+    "./image": "./src/image.ts",
+    "./video": "./src/video.ts",
+    "./url-card": "./src/url-card.ts",
+    "./tweet-card": "./src/tweet-card.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "peerDependencies": {
+    "@yomilo/core": "workspace:*",
+    "@yomilo/wasm": "workspace:*"
+  },
+  "devDependencies": {
+    "@yomilo/core": "workspace:*"
+  }
+}

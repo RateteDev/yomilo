@@ -1,8 +1,9 @@
+use crate::directive::{attribute, blocks, directive, flag, ratio, string};
 use std::collections::HashSet;
 use yomilo_core::{
-    BlockNode, CalloutType, ColumnAlignment, DiagnosticClass, FoldIntent, FrontmatterFormat,
-    HeadingLevel, InlineNode, ListKind, Located, ModelVersion, StructureError, StructuredDocument,
-    SyntaxVersion, check_canonical, format, structure,
+    AttributeValue, BlockNode, ColumnAlignment, DiagnosticClass, DirectiveContent, FoldIntent,
+    FrontmatterFormat, HeadingLevel, InlineNode, ListKind, Located, ModelVersion, StructureError,
+    StructuredDocument, SyntaxVersion, check_canonical, format, structure,
 };
 
 const MARKDOWN: &str = r#"---
@@ -76,7 +77,7 @@ pnpm add package
 "#;
 
 fn accepted(input: &str) -> StructuredDocument {
-    structure(input, &yomilo_core::Syntax::default()).unwrap_or_else(|error| {
+    structure(input, &crate::utils::standard()).unwrap_or_else(|error| {
         panic!(
             "Expected valid strict Markdown.\nInput:\n{input}\nActual error: {error:?}\nDiagnostics: {:#?}",
             error.diagnostics()
@@ -126,7 +127,7 @@ fn paragraph_soft_breaks_keep_newlines_in_japanese_and_ascii_text() {
         let after = accepted(&canonical);
         assert!(after.same_meaning(&before));
         assert_eq!(format(&after), canonical);
-        check_canonical(&canonical, &yomilo_core::Syntax::default())
+        check_canonical(&canonical, &crate::utils::standard())
             .expect("Soft breaks must remain canonical");
     }
 }
@@ -172,7 +173,7 @@ fn paragraph_soft_breaks_survive_inline_boundaries_and_link_labels() {
     let after = accepted(&canonical);
     assert!(after.same_meaning(&before));
     assert_eq!(format(&after), canonical);
-    check_canonical(&canonical, &yomilo_core::Syntax::default())
+    check_canonical(&canonical, &crate::utils::standard())
         .expect("Inline soft breaks must remain canonical");
 }
 
@@ -182,7 +183,7 @@ fn assert_rejected_cases(
 ) {
     let mut failures = Vec::new();
     for (name, input, expected_class) in cases {
-        match structure(input, &yomilo_core::Syntax::default()) {
+        match structure(input, &crate::utils::standard()) {
             Ok(document) => failures.push(format!(
                 "Case: {name}\nInput:\n{input}\nExpected rejection ({expected_class:?}, alternatives: {alternative_classes:?}).\nActual success: {document:#?}"
             )),
@@ -213,15 +214,15 @@ fn canonical_format_is_idempotent() {
     ];
     let mut failures = Vec::new();
     for (name, input) in cases {
-        let result = structure(input, &yomilo_core::Syntax::default()).and_then(|document| {
+        let result = structure(input, &crate::utils::standard()).and_then(|document| {
             let once = format(&document);
-            let twice = format(&structure(&once, &yomilo_core::Syntax::default())?);
+            let twice = format(&structure(&once, &crate::utils::standard())?);
             if once != twice {
                 failures.push(format!(
                     "Case: {name}\nInput:\n{input}\nF(x):\n{once}\nF(F(x)):\n{twice}"
                 ));
             }
-            if let Err(error) = check_canonical(&once, &yomilo_core::Syntax::default()) {
+            if let Err(error) = check_canonical(&once, &crate::utils::standard()) {
                 failures.push(format!(
                     "Case: {name}\nExpected F(x) to be canonical.\nF(x):\n{once}\nActual error: {error:#?}"
                 ));
@@ -364,36 +365,30 @@ fn assert_markdown_meaning(document: &StructuredDocument) {
 fn assert_component_meaning(document: &StructuredDocument) {
     let blocks = document.blocks();
     assert_eq!(blocks.len(), 9, "A component was lost or added");
-    for (index, kind, label, body) in [
-        (0, CalloutType::Note, "NOTE", "既定の本文"),
-        (1, CalloutType::Warning, "WARNING", "警告本文"),
-    ] {
-        let BlockNode::Callout(callout) = &blocks[index].value else {
-            panic!("Expected callout at block {index}");
-        };
-        assert_eq!(callout.kind, kind);
-        assert_eq!(callout.label, label);
-        assert_eq!(callout.blocks.len(), 1);
-        assert_eq!(paragraph_text(&callout.blocks[0]), body);
+    for (index, kind, body) in [(0, None, "既定の本文"), (1, Some("warning"), "警告本文")]
+    {
+        let callout = directive(&blocks[index].value, "callout");
+        assert_eq!(string(callout, "type"), kind);
+        assert_eq!(string(callout, "label"), None);
+        assert_eq!(self::blocks(callout).len(), 1);
+        assert_eq!(paragraph_text(&self::blocks(callout)[0]), body);
     }
-    let BlockNode::Callout(caution) = &blocks[2].value else {
-        panic!("Caution callout was lost");
-    };
-    assert_eq!(caution.kind, CalloutType::Caution);
-    assert_eq!(caution.label, "独自 ラベル");
-    assert_eq!(caution.blocks.len(), 1);
-    let BlockNode::List(list) = &caution.blocks[0].value else {
+    let caution = directive(&blocks[2].value, "callout");
+    assert_eq!(string(caution, "type"), Some("caution"));
+    assert_eq!(string(caution, "label"), Some("独自 ラベル"));
+    assert_eq!(self::blocks(caution).len(), 1);
+    let BlockNode::List(list) = &self::blocks(caution)[0].value else {
         panic!("Callout list was lost");
     };
     assert_eq!(list.items.len(), 1);
     assert_eq!(paragraph_text(&list.items[0].value.blocks[0]), "注意事項");
 
-    let BlockNode::CodeGroup(group) = &blocks[3].value else {
+    let group = directive(&blocks[3].value, "code-group");
+    let DirectiveContent::CodeEntries(entries) = &group.content else {
         panic!("CodeGroup was lost");
     };
     assert_eq!(
-        group
-            .entries
+        entries
             .iter()
             .map(|entry| (
                 entry.value.label.as_str(),
@@ -406,41 +401,50 @@ fn assert_component_meaning(document: &StructuredDocument) {
             ("pnpm", "bash", "pnpm add package")
         ]
     );
-    let BlockNode::Svg(svg) = &blocks[4].value else {
+    let svg = directive(&blocks[4].value, "svg");
+    let DirectiveContent::Svg(body) = &svg.content else {
         panic!("SVG was lost");
     };
     assert_eq!(
-        svg.body.as_str().trim(),
+        body.as_str().trim(),
         "<svg viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"/></svg>"
     );
-    assert_eq!(svg.alt.as_deref(), Some("静的 図"));
-    assert_eq!(svg.caption.as_deref(), Some("図の 説明"));
-    assert!(svg.zoom);
-    let BlockNode::Image(image) = &blocks[5].value else {
-        panic!("Image was lost");
-    };
-    assert_eq!(image.src, "figure.png");
-    assert_eq!(image.alt.as_deref(), Some("図の 説明"));
-    assert_eq!(image.caption.as_deref(), Some("画像の 説明"));
-    let ratio = image.ratio.expect("Image ratio was lost");
-    assert_eq!((ratio.width(), ratio.height()), (16, 9));
-    assert!(image.zoom);
-    let BlockNode::Video(video) = &blocks[6].value else {
-        panic!("Video was lost");
-    };
-    assert_eq!(video.src, "clip.mp4");
-    assert_eq!(video.caption.as_deref(), Some("動画の 説明"));
-    let ratio = video.ratio.expect("Video ratio was lost");
-    assert_eq!((ratio.width(), ratio.height()), (4, 3));
-    assert!(video.loop_playback);
-    let BlockNode::UrlCard(card) = &blocks[7].value else {
-        panic!("URL card was lost");
-    };
-    assert_eq!(card.href, "https://example.com/article");
-    let BlockNode::TweetCard(card) = &blocks[8].value else {
-        panic!("Tweet card was lost");
-    };
-    assert_eq!(card.href, "https://x.com/example/status/1");
+    assert_eq!(string(svg, "alt"), Some("静的 図"));
+    assert_eq!(string(svg, "caption"), Some("図の 説明"));
+    assert!(flag(svg, "zoom"));
+    let image = directive(&blocks[5].value, "image");
+    assert_eq!(
+        attribute(image, "src"),
+        Some(&AttributeValue::Image("figure.png".to_owned()))
+    );
+    assert_eq!(string(image, "alt"), Some("図の 説明"));
+    assert_eq!(string(image, "caption"), Some("画像の 説明"));
+    let image_ratio = ratio(image, "ratio").expect("Image ratio was lost");
+    assert_eq!((image_ratio.width(), image_ratio.height()), (16, 9));
+    assert!(flag(image, "zoom"));
+    let video = directive(&blocks[6].value, "video");
+    assert_eq!(
+        attribute(video, "src"),
+        Some(&AttributeValue::Video("clip.mp4".to_owned()))
+    );
+    assert_eq!(string(video, "caption"), Some("動画の 説明"));
+    let video_ratio = ratio(video, "ratio").expect("Video ratio was lost");
+    assert_eq!((video_ratio.width(), video_ratio.height()), (4, 3));
+    assert!(flag(video, "loop"));
+    let card = directive(&blocks[7].value, "url-card");
+    assert_eq!(
+        attribute(card, "href"),
+        Some(&AttributeValue::Page(
+            "https://example.com/article".to_owned()
+        ))
+    );
+    let card = directive(&blocks[8].value, "tweet-card");
+    assert_eq!(
+        attribute(card, "href"),
+        Some(&AttributeValue::Tweet(
+            "https://x.com/example/status/1".to_owned()
+        ))
+    );
 }
 
 #[test]
@@ -544,14 +548,17 @@ fn directive_markers_inside_fences_remain_literal_code() {
             assert_eq!(document.blocks().len(), 1, "{name}");
             let code = match &document.blocks()[0].value {
                 BlockNode::CodeBlock(code) => code,
-                BlockNode::CodeGroup(group) => {
-                    assert_eq!(group.entries.len(), 1);
-                    assert_eq!(group.entries[0].value.label, "literal");
-                    &group.entries[0].value.code
+                BlockNode::Directive(group) if group.name == "code-group" => {
+                    let DirectiveContent::CodeEntries(entries) = &group.content else {
+                        panic!("CodeGroup entries were lost");
+                    };
+                    assert_eq!(entries.len(), 1);
+                    assert_eq!(entries[0].value.label, "literal");
+                    &entries[0].value.code
                 }
-                BlockNode::Callout(callout) => {
-                    assert_eq!(callout.blocks.len(), 1);
-                    let BlockNode::CodeBlock(code) = &callout.blocks[0].value else {
+                BlockNode::Directive(callout) if callout.name == "callout" => {
+                    assert_eq!(blocks(callout).len(), 1);
+                    let BlockNode::CodeBlock(code) = &blocks(callout)[0].value else {
                         panic!("Code inside callout was lost");
                     };
                     code
@@ -578,7 +585,7 @@ fn unclosed_directives_point_to_the_opening_marker() {
             "前置き\n\n:::svg\n<svg viewBox=\"0 0 10 10\"></svg>\n",
         ),
     ] {
-        let error = structure(input, &yomilo_core::Syntax::default())
+        let error = structure(input, &crate::utils::standard())
             .expect_err("Unclosed directive was accepted");
         assert!(matches!(error, StructureError::Rejected(_)), "{error:?}");
         let diagnostic = error.diagnostics().first().expect("Missing diagnostic");
@@ -681,17 +688,17 @@ fn collect_ids<'a>(blocks: &'a [Located<BlockNode>], ids: &mut Vec<&'a str>) {
             }
             BlockNode::CodeBlock(code) => ids.push(code.id.as_str()),
             BlockNode::Table(table) => ids.push(table.id.as_str()),
-            BlockNode::Callout(callout) => {
-                ids.push(callout.id.as_str());
-                collect_ids(&callout.blocks, ids);
-            }
-            BlockNode::CodeGroup(group) => {
-                ids.extend(
-                    group
-                        .entries
-                        .iter()
-                        .map(|entry| entry.value.code.id.as_str()),
-                );
+            BlockNode::Directive(directive) => {
+                if let Some(id) = &directive.id {
+                    ids.push(id.as_str());
+                }
+                match &directive.content {
+                    DirectiveContent::Blocks(blocks) => collect_ids(blocks, ids),
+                    DirectiveContent::CodeEntries(entries) => {
+                        ids.extend(entries.iter().map(|entry| entry.value.code.id.as_str()));
+                    }
+                    _ => {}
+                }
             }
             BlockNode::Quote(quote) => collect_ids(&quote.blocks, ids),
             BlockNode::List(list) => {
@@ -864,38 +871,29 @@ fn quoted_attributes_and_boolean_flags_have_one_canonical_form() {
     let after = accepted(&canonical);
     for document in [&first, &second, &after] {
         assert_eq!(document.blocks().len(), 2);
-        let BlockNode::Image(image) = &document.blocks()[0].value else {
-            panic!("Image attributes were lost");
-        };
-        assert_eq!(image.src, "figure.png");
-        assert_eq!(image.alt.as_deref(), Some("図の 説明"));
-        assert_eq!(image.caption.as_deref(), Some("画像の 説明"));
-        assert!(image.zoom);
-        let BlockNode::Video(video) = &document.blocks()[1].value else {
-            panic!("Video attributes were lost");
-        };
-        assert_eq!(video.src, "clip.mp4");
-        assert_eq!(video.caption.as_deref(), Some("動画の 説明"));
-        assert!(video.loop_playback);
+        let image = directive(&document.blocks()[0].value, "image");
+        assert_eq!(string(image, "src"), Some("figure.png"));
+        assert_eq!(string(image, "alt"), Some("図の 説明"));
+        assert_eq!(string(image, "caption"), Some("画像の 説明"));
+        assert!(flag(image, "zoom"));
+        let video = directive(&document.blocks()[1].value, "video");
+        assert_eq!(string(video, "src"), Some("clip.mp4"));
+        assert_eq!(string(video, "caption"), Some("動画の 説明"));
+        assert!(flag(video, "loop"));
     }
     assert!(after.same_meaning(&first));
     let omitted = accepted("::image{src=figure.png}\n\n::video{src=clip.mp4}\n");
     let omitted_after = accepted(&format(&omitted));
     for document in [&omitted, &omitted_after] {
-        let BlockNode::Image(image) = &document.blocks()[0].value else {
-            panic!("Expected image");
-        };
-        let BlockNode::Video(video) = &document.blocks()[1].value else {
-            panic!("Expected video");
-        };
-        assert!(!image.zoom);
-        assert!(!video.loop_playback);
+        let image = directive(&document.blocks()[0].value, "image");
+        let video = directive(&document.blocks()[1].value, "video");
+        assert!(!flag(image, "zoom"));
+        assert!(!flag(video, "loop"));
     }
-    let error = check_canonical(single_quotes, &yomilo_core::Syntax::default())
+    let error = check_canonical(single_quotes, &crate::utils::standard())
         .expect_err("Noncanonical attributes accepted");
     assert_eq!(error.diagnostics()[0].class, DiagnosticClass::NonCanonical);
-    check_canonical(&canonical, &yomilo_core::Syntax::default())
-        .expect("Canonical attributes rejected");
+    check_canonical(&canonical, &crate::utils::standard()).expect("Canonical attributes rejected");
 }
 
 #[test]

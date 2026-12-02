@@ -2,7 +2,7 @@ use super::model::{
     MediaDelivery, MediaDimensions, MediaKind, TweetAuthor, TweetCounts, TweetData, TweetDateTime,
     TweetMedia, TweetState, TweetUnavailableReason,
 };
-use crate::{BlockNode, DirectiveContent, Located, Segment, SegmentContent};
+use crate::{AttributeValue, BlockNode, DirectiveContent, Located, Segment, SegmentContent};
 use regex::Regex;
 use serde_json::Value;
 use std::{collections::BTreeSet, sync::LazyLock};
@@ -14,16 +14,16 @@ use std::{collections::BTreeSet, sync::LazyLock};
 pub struct RequiredInputs {
     pub images: Vec<String>,
     pub videos: Vec<String>,
-    pub url_cards: Vec<String>,
-    pub tweet_cards: Vec<String>,
+    pub pages: Vec<String>,
+    pub tweets: Vec<String>,
 }
 
 #[derive(Default)]
 struct Collected {
     images: BTreeSet<String>,
     videos: BTreeSet<String>,
-    url_cards: BTreeSet<String>,
-    tweet_cards: BTreeSet<String>,
+    pages: BTreeSet<String>,
+    tweets: BTreeSet<String>,
 }
 
 pub fn required_inputs(segment: &Segment) -> RequiredInputs {
@@ -34,25 +34,30 @@ pub fn required_inputs(segment: &Segment) -> RequiredInputs {
     RequiredInputs {
         images: collected.images.into_iter().collect(),
         videos: collected.videos.into_iter().collect(),
-        url_cards: collected.url_cards.into_iter().collect(),
-        tweet_cards: collected.tweet_cards.into_iter().collect(),
+        pages: collected.pages.into_iter().collect(),
+        tweets: collected.tweets.into_iter().collect(),
     }
 }
 
 fn collect(blocks: &[Located<BlockNode>], collected: &mut Collected) {
     for block in blocks {
         match &block.value {
-            BlockNode::Image(image) => {
-                collected.images.insert(image.src.clone());
-            }
-            BlockNode::Video(video) => {
-                collected.videos.insert(video.src.clone());
-            }
-            BlockNode::UrlCard(card) => {
-                collected.url_cards.insert(card.href.clone());
-            }
-            BlockNode::TweetCard(card) => {
-                collected.tweet_cards.insert(card.href.clone());
+            BlockNode::Directive(directive) => {
+                for attribute in &directive.attributes {
+                    let (set, value) = match &attribute.value {
+                        AttributeValue::Image(value) => (&mut collected.images, value),
+                        AttributeValue::Video(value) => (&mut collected.videos, value),
+                        AttributeValue::Page(value) => (&mut collected.pages, value),
+                        AttributeValue::Tweet(value) => (&mut collected.tweets, value),
+                        AttributeValue::String(_)
+                        | AttributeValue::Boolean(_)
+                        | AttributeValue::Ratio(_) => continue,
+                    };
+                    set.insert(value.clone());
+                }
+                if let DirectiveContent::Blocks(blocks) = &directive.content {
+                    collect(blocks, collected);
+                }
             }
             BlockNode::List(list) => {
                 for item in &list.items {
@@ -60,19 +65,11 @@ fn collect(blocks: &[Located<BlockNode>], collected: &mut Collected) {
                 }
             }
             BlockNode::Quote(quote) => collect(&quote.blocks, collected),
-            BlockNode::Callout(callout) => collect(&callout.blocks, collected),
-            BlockNode::Directive(directive) => {
-                if let DirectiveContent::Blocks(blocks) = &directive.content {
-                    collect(blocks, collected);
-                }
-            }
             BlockNode::Heading(_)
             | BlockNode::Paragraph(_)
             | BlockNode::CodeBlock(_)
             | BlockNode::Table(_)
-            | BlockNode::ThematicBreak
-            | BlockNode::CodeGroup(_)
-            | BlockNode::Svg(_) => {}
+            | BlockNode::ThematicBreak => {}
         }
     }
 }
@@ -119,7 +116,7 @@ fn decode_entities(text: &str) -> String {
 }
 
 /// 取得したページのHTMLからURLカードの題名を読む。`og:title`を優先し、無ければ`<title>`を使う。
-pub fn interpret_url_card_page(html: &str) -> Option<String> {
+pub fn interpret_page_title(html: &str) -> Option<String> {
     if let Some(captures) = OG_TITLE
         .captures(html)
         .or_else(|| OG_TITLE_CONTENT_FIRST.captures(html))

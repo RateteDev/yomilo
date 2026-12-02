@@ -2,4 +2,4 @@
 import type { FetchState } from "./FetchState.js";
 import type { MediaDelivery } from "./MediaDelivery.js";
 
-export type UrlCardFetch = { title: FetchState<string>, icon: FetchState<MediaDelivery>, };
+export type PageFetch = { title: FetchState<string>, icon: FetchState<MediaDelivery>, };

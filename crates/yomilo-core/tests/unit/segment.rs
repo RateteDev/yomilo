@@ -9,7 +9,7 @@ fn complete(source: &str) -> Vec<Segment> {
         source,
         None,
         InputState::Complete,
-        &yomilo_core::Syntax::default(),
+        &crate::utils::standard(),
     )
     .unwrap_or_else(|error| panic!("Segmentation failed.\nInput:\n{source}\n{error:#?}"))
     .segments
@@ -27,7 +27,7 @@ fn kinds(segments: &[Segment]) -> Vec<&'static str> {
                 BlockNode::List(_) => "list",
                 BlockNode::Table(_) => "table",
                 BlockNode::CodeBlock(_) => "code",
-                BlockNode::Callout(_) => "callout",
+                BlockNode::Directive(ref directive) if directive.name == "callout" => "callout",
                 _ => "other",
             },
         })
@@ -48,7 +48,7 @@ fn streamed(source: &str, step: usize) -> Vec<Segment> {
             &source[..end],
             cursor.as_ref(),
             InputState::Partial,
-            &yomilo_core::Syntax::default(),
+            &crate::utils::standard(),
         )
         .unwrap_or_else(|error| panic!("Partial input failed at {end}.\n{error:#?}"));
         segments.extend(batch.segments);
@@ -58,7 +58,7 @@ fn streamed(source: &str, step: usize) -> Vec<Segment> {
         source,
         cursor.as_ref(),
         InputState::Complete,
-        &yomilo_core::Syntax::default(),
+        &crate::utils::standard(),
     )
     .unwrap_or_else(|error| panic!("Completing the stream failed.\n{error:#?}"));
     segments.extend(batch.segments);
@@ -104,13 +104,8 @@ fn a_violation_rejects_only_its_own_segment_with_its_source_and_position() {
 #[test]
 fn partial_input_leaves_the_growing_tail_pending_until_completed() {
     let source = "前の段落。\n\n```rust\nfn main() {\n";
-    let batch = segment(
-        source,
-        None,
-        InputState::Partial,
-        &yomilo_core::Syntax::default(),
-    )
-    .expect("Partial input failed");
+    let batch = segment(source, None, InputState::Partial, &crate::utils::standard())
+        .expect("Partial input failed");
     assert_eq!(kinds(&batch.segments), ["paragraph"]);
     assert_eq!(batch.pending, "```rust\nfn main() {\n");
 
@@ -118,7 +113,7 @@ fn partial_input_leaves_the_growing_tail_pending_until_completed() {
         source,
         Some(&batch.cursor),
         InputState::Complete,
-        &yomilo_core::Syntax::default(),
+        &crate::utils::standard(),
     )
     .expect("Completing the input failed");
     assert_eq!(kinds(&batch.segments), ["rejected"]);
@@ -131,14 +126,14 @@ fn a_cursor_from_another_source_is_refused_instead_of_misreading() {
         "一つ目の段落。\n\n二つ目\n",
         None,
         InputState::Partial,
-        &yomilo_core::Syntax::default(),
+        &crate::utils::standard(),
     )
     .expect("Partial input failed");
     let error = segment(
         "短い",
         Some(&batch.cursor),
         InputState::Partial,
-        &yomilo_core::Syntax::default(),
+        &crate::utils::standard(),
     )
     .expect_err("A cursor beyond the source was accepted");
     assert!(

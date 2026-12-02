@@ -1,9 +1,10 @@
+use crate::directive::{flag, render_svg_body, string, svg_body};
 use roxmltree::Document as XmlDocument;
 use std::collections::{BTreeSet, HashSet};
 use yomilo_core::{
     BlockNode, DiagnosticClass, HeadingLevel, InputState, PreparationInputs, RenderBlockNode,
-    RenderSegmentContent, StructureError, StructuredDocument, Svg, check_canonical, format,
-    prepare_segment, segment, structure,
+    RenderSegmentContent, StructureError, StructuredDocument, ValidatedSvg, check_canonical,
+    format, prepare_segment, segment, structure,
 };
 
 const ARTICLE_SVG: &str = include_str!("../fixtures/svg/display-catalog.svg");
@@ -15,7 +16,7 @@ fn svg_source(body: &str) -> String {
 }
 
 fn accepted(input: &str) -> StructuredDocument {
-    structure(input, &yomilo_core::Syntax::default()).unwrap_or_else(|error| {
+    structure(input, &crate::utils::standard()).unwrap_or_else(|error| {
         panic!(
             "Expected safe SVG to be accepted.\nInput:\n{input}\nActual: {error:#?}\nDiagnostics: {:#?}",
             error.diagnostics()
@@ -36,7 +37,7 @@ fn round_trip(input: &str) -> (StructuredDocument, StructuredDocument) {
         after.same_meaning(&before),
         "SVG round trip changed meaning.\nInput:\n{input}\nCanonical:\n{canonical}\nBefore: {before:#?}\nAfter: {after:#?}"
     );
-    check_canonical(&canonical, &yomilo_core::Syntax::default()).unwrap_or_else(|error| {
+    check_canonical(&canonical, &crate::utils::standard()).unwrap_or_else(|error| {
         panic!(
             "Formatted SVG was rejected as noncanonical.\nInput:\n{input}\nCanonical:\n{canonical}\nDiagnostics: {:#?}",
             error.diagnostics()
@@ -45,22 +46,22 @@ fn round_trip(input: &str) -> (StructuredDocument, StructuredDocument) {
     (before, after)
 }
 
-fn svgs(document: &StructuredDocument) -> Vec<&Svg> {
+fn svgs(document: &StructuredDocument) -> Vec<&yomilo_core::Directive> {
     document
         .blocks()
         .iter()
         .filter_map(|block| match &block.value {
-            BlockNode::Svg(svg) => Some(svg),
+            BlockNode::Directive(svg) if svg.name == "svg" => Some(svg),
             _ => None,
         })
         .collect()
 }
 
-fn xml(svg: &Svg) -> XmlDocument<'_> {
-    XmlDocument::parse(svg.body.as_str()).unwrap_or_else(|error| {
+fn xml(svg: &ValidatedSvg) -> XmlDocument<'_> {
+    XmlDocument::parse(svg.as_str()).unwrap_or_else(|error| {
         panic!(
             "Expected validated SVG to remain XML.\nBody:\n{}\nActual: {error}",
-            svg.body.as_str()
+            svg.as_str()
         )
     })
 }
@@ -87,10 +88,10 @@ fn real_article_svg_accepts_smil_and_preserves_its_meaning() {
         let svg_nodes = svgs(document);
         assert_eq!(svg_nodes.len(), 1);
         let svg = svg_nodes[0];
-        assert_eq!(svg.alt.as_deref(), Some(ARTICLE_ALT));
-        assert_eq!(svg.caption.as_deref(), Some(ARTICLE_CAPTION));
-        assert!(svg.zoom);
-        let xml = xml(svg);
+        assert_eq!(string(svg, "alt"), Some(ARTICLE_ALT));
+        assert_eq!(string(svg, "caption"), Some(ARTICLE_CAPTION));
+        assert!(flag(svg, "zoom"));
+        let xml = xml(svg_body(svg));
         for (tag, expected_count) in [
             ("defs", 1),
             ("marker", 1),
@@ -205,7 +206,7 @@ fn safe_svg_paint_and_effect_categories_are_accepted_and_retained() {
     for document in [&before, &after] {
         let svg_nodes = svgs(document);
         assert_eq!(svg_nodes.len(), 1);
-        let xml = xml(svg_nodes[0]);
+        let xml = xml(svg_body(svg_nodes[0]));
         for tag in [
             "linearGradient",
             "radialGradient",
@@ -286,7 +287,7 @@ fn svg_author_ids_survive_round_trip_and_only_prepared_ids_are_scoped() {
         let svg_nodes = svgs(document);
         assert_eq!(svg_nodes.len(), 2);
         for svg in svg_nodes {
-            let xml = xml(svg);
+            let xml = xml(svg_body(svg));
             assert_eq!(
                 xml.descendants()
                     .filter(|node| node.is_element())
@@ -294,7 +295,7 @@ fn svg_author_ids_survive_round_trip_and_only_prepared_ids_are_scoped() {
                     .collect::<Vec<_>>(),
                 ["section-01", "shape"],
                 "Structure or formatting replaced author SVG IDs.\nInput:\n{input}\nActual body:\n{}",
-                svg.body.as_str()
+                svg_body(svg).as_str()
             );
             let shape = xml
                 .descendants()
@@ -317,7 +318,7 @@ fn svg_author_ids_survive_round_trip_and_only_prepared_ids_are_scoped() {
                             && node.attribute(attribute) == Some(expected)
                     }),
                     "Author SVG ID or reference was changed: {tag} {attribute}={expected}\nInput:\n{input}\nActual body:\n{}",
-                    svg.body.as_str()
+                    svg_body(svg).as_str()
                 );
             }
         }
@@ -327,7 +328,7 @@ fn svg_author_ids_survive_round_trip_and_only_prepared_ids_are_scoped() {
             &source,
             None,
             InputState::Complete,
-            &yomilo_core::Syntax::default(),
+            &crate::utils::standard(),
         )
         .unwrap_or_else(|error| panic!("Valid SVG was rejected.\nInput:\n{input}\n{error:#?}"))
         .segments
@@ -351,7 +352,7 @@ fn svg_author_ids_survive_round_trip_and_only_prepared_ids_are_scoped() {
         let rendered_svgs: Vec<_> = rendered
             .iter()
             .filter_map(|block| match &block.value {
-                RenderBlockNode::Svg(svg) => Some(svg),
+                RenderBlockNode::Directive(svg) if svg.name == "svg" => Some(svg),
                 _ => None,
             })
             .collect();
@@ -360,7 +361,7 @@ fn svg_author_ids_survive_round_trip_and_only_prepared_ids_are_scoped() {
             .into_iter()
             .zip(["yomilo-svg-001", "yomilo-svg-002"])
         {
-            let xml = xml(svg);
+            let xml = xml(render_svg_body(svg));
             for id in xml
                 .descendants()
                 .filter(|node| node.is_element())
@@ -369,7 +370,7 @@ fn svg_author_ids_survive_round_trip_and_only_prepared_ids_are_scoped() {
                 assert!(
                     document_ids.insert(id.to_owned()),
                     "SVG ID collides with another SVG or the heading: {id}\nInput:\n{input}\nActual body:\n{}",
-                    svg.body.as_str()
+                    render_svg_body(svg).as_str()
                 );
             }
             let marker = xml
@@ -417,7 +418,7 @@ fn svg_comments_are_accepted_without_activating_their_contents() {
     for document in [&before, &after] {
         let svg_nodes = svgs(document);
         assert_eq!(svg_nodes.len(), 1);
-        let xml = xml(svg_nodes[0]);
+        let xml = xml(svg_body(svg_nodes[0]));
         assert!(
             !xml.descendants()
                 .any(|node| { node.is_element() && node.tag_name().name() == "script" })
@@ -437,7 +438,7 @@ fn svg_cdata_is_accepted_as_text_not_markup() {
     for document in [&before, &after] {
         let svg_nodes = svgs(document);
         assert_eq!(svg_nodes.len(), 1);
-        let xml = xml(svg_nodes[0]);
+        let xml = xml(svg_body(svg_nodes[0]));
         let text = xml
             .descendants()
             .find(|node| node.is_element() && node.tag_name().name() == "text")
@@ -506,7 +507,7 @@ fn unsafe_svg_capability_categories_are_rejected() {
     let mut failures = Vec::new();
     for (category, body) in cases {
         let input = svg_source(body);
-        match structure(&input, &yomilo_core::Syntax::default()) {
+        match structure(&input, &crate::utils::standard()) {
             Ok(document) => failures.push(format!(
                 "Unsafe SVG was accepted.\nCategory: {category}\nInput:\n{input}\nExpected rejection.\nActual: {document:#?}"
             )),

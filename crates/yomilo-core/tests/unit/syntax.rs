@@ -7,6 +7,7 @@ use yomilo_core::{
 fn youtube() -> DirectiveSyntax {
     DirectiveSyntax {
         name: "youtube".to_owned(),
+        id: None,
         content: ContentKind::None,
         attributes: vec![
             AttributeSyntax {
@@ -31,6 +32,7 @@ fn youtube() -> DirectiveSyntax {
 fn note() -> DirectiveSyntax {
     DirectiveSyntax {
         name: "note".to_owned(),
+        id: None,
         content: ContentKind::Markdown,
         attributes: Vec::new(),
     }
@@ -142,9 +144,12 @@ fn declared_directives_round_trip_canonically() {
 }
 
 #[test]
-fn built_in_names_cannot_be_declared() {
-    let mut callout = note();
-    callout.name = "callout".to_owned();
-    let result = segment("text\n", None, InputState::Complete, &syntax(vec![callout]));
+fn a_directive_declared_twice_is_refused() {
+    let result = segment(
+        "text\n",
+        None,
+        InputState::Complete,
+        &syntax(vec![note(), note()]),
+    );
     assert!(matches!(result, Err(SegmentError::InvalidSyntax { .. })));
 }

@@ -1,4 +1,6 @@
+use crate::syntax::Syntax;
 use crate::*;
+use std::collections::BTreeMap;
 
 /// 参照IDの連番の続き。確定したセグメントの順に振るため、後から届く入力で前の番号は動かない。
 #[derive(Clone, Debug, Default, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -8,17 +10,17 @@ pub struct IdCounters {
     section: usize,
     parent: Option<usize>,
     child: usize,
-    callout: usize,
     code: usize,
     table: usize,
-    svg: usize,
+    directives: BTreeMap<String, usize>,
 }
 
 pub(crate) fn assign(
     block: &mut Located<BlockNode>,
     counters: &mut IdCounters,
+    syntax: &Syntax,
 ) -> Result<(), Diagnostic> {
-    visit(std::slice::from_mut(block), counters)
+    visit(std::slice::from_mut(block), counters, syntax)
 }
 
 fn next(
@@ -38,7 +40,11 @@ fn next(
     Ok(ReferenceId(format!("{prefix}-{:0width$}", *counter)))
 }
 
-fn visit(blocks: &mut [Located<BlockNode>], counters: &mut IdCounters) -> Result<(), Diagnostic> {
+fn visit(
+    blocks: &mut [Located<BlockNode>],
+    counters: &mut IdCounters,
+    syntax: &Syntax,
+) -> Result<(), Diagnostic> {
     for block in blocks {
         match &mut block.value {
             BlockNode::Heading(heading) => match heading.level {
@@ -65,41 +71,42 @@ fn visit(blocks: &mut [Located<BlockNode>], counters: &mut IdCounters) -> Result
                     });
                 }
             },
-            BlockNode::Callout(callout) => {
-                callout.id = next(&mut counters.callout, "callout", 3, block.span)?;
-                visit(&mut callout.blocks, counters)?;
-            }
             BlockNode::CodeBlock(code) => {
                 code.id = next(&mut counters.code, "code-block", 3, block.span)?;
-            }
-            BlockNode::CodeGroup(group) => {
-                for entry in &mut group.entries {
-                    entry.value.code.id = next(&mut counters.code, "code-block", 3, entry.span)?;
-                }
             }
             BlockNode::Table(table) => {
                 table.id = next(&mut counters.table, "table", 3, block.span)?;
             }
             BlockNode::List(list) => {
                 for item in &mut list.items {
-                    visit(&mut item.value.blocks, counters)?;
+                    visit(&mut item.value.blocks, counters, syntax)?;
                 }
             }
-            BlockNode::Quote(quote) => visit(&mut quote.blocks, counters)?,
-            BlockNode::Svg(svg) => {
-                svg.id = next(&mut counters.svg, "svg", 3, block.span)?;
-            }
+            BlockNode::Quote(quote) => visit(&mut quote.blocks, counters, syntax)?,
             BlockNode::Directive(directive) => {
-                if let DirectiveContent::Blocks(blocks) = &mut directive.content {
-                    visit(blocks, counters)?;
+                let prefix = syntax
+                    .directives
+                    .iter()
+                    .find(|declaration| declaration.name == directive.name)
+                    .and_then(|declaration| declaration.id.as_deref());
+                if let Some(prefix) = prefix {
+                    let counter = counters.directives.entry(prefix.to_owned()).or_default();
+                    directive.id = Some(next(counter, prefix, 3, block.span)?);
+                }
+                match &mut directive.content {
+                    DirectiveContent::Blocks(blocks) => visit(blocks, counters, syntax)?,
+                    DirectiveContent::CodeEntries(entries) => {
+                        for entry in entries {
+                            entry.value.code.id =
+                                next(&mut counters.code, "code-block", 3, entry.span)?;
+                        }
+                    }
+                    DirectiveContent::None
+                    | DirectiveContent::Text(_)
+                    | DirectiveContent::Svg(_) => {}
                 }
             }
-            BlockNode::Paragraph(_)
-            | BlockNode::ThematicBreak
-            | BlockNode::Image(_)
-            | BlockNode::Video(_)
-            | BlockNode::UrlCard(_)
-            | BlockNode::TweetCard(_) => {}
+            BlockNode::Paragraph(_) | BlockNode::ThematicBreak => {}
         }
     }
     Ok(())

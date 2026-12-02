@@ -126,8 +126,8 @@ fn parse_input<T: Serialize + for<'de> Deserialize<'de>>(json: &str) -> Result<T
     Ok(value)
 }
 
-pub fn interpret_url_card_page_json(html: &str) -> Result<String, JsonApiError> {
-    serialize(&crate::interpret_url_card_page(html))
+pub fn interpret_page_title_json(html: &str) -> Result<String, JsonApiError> {
+    serialize(&crate::interpret_page_title(html))
 }
 
 pub fn interpret_tweet_result_json(id: &str, json: &str) -> Result<String, JsonApiError> {

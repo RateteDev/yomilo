@@ -25,7 +25,7 @@ function invoke(call) {
 
 // WASMの読み込み方は実行環境ごとに違う（Nodeはファイル、Workersはimportしたモジュール、ブラウザは取得したバイト列）ため、
 // 本体の受け取りを利用側に任せ、呼び方だけをここで揃える。
-export function createYomilo(module) {
+export function loadEngine(module) {
   raw.initSync({ module });
   return {
     segment: (source, cursor, input, syntax) =>
@@ -38,7 +38,7 @@ export function createYomilo(module) {
       invoke(() =>
         JSON.parse(raw.prepareSegment(JSON.stringify(segment), JSON.stringify(inputs))),
       ),
-    interpretUrlCardPage: (html) => invoke(() => JSON.parse(raw.interpretUrlCardPage(html))),
+    interpretPageTitle: (html) => invoke(() => JSON.parse(raw.interpretPageTitle(html))),
     interpretTweetResult: (id, json) =>
       invoke(() => JSON.parse(raw.interpretTweetResult(id, json))),
     formatSource: (source, syntax) => invoke(() => raw.formatSource(source, JSON.stringify(syntax))),

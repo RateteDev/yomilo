@@ -1,7 +1,6 @@
 use crate::{
-    CalloutType, DirectiveAttribute, Frontmatter, HeadingLevel, InlineNode, ListKind, Located,
-    ModelVersion, Paragraph, Ratio, ReferenceId, RejectedSegment, SourceSpan, Svg, SyntaxVersion,
-    Table,
+    Frontmatter, HeadingLevel, InlineNode, ListKind, Located, ModelVersion, Paragraph, Ratio,
+    ReferenceId, RejectedSegment, SourceSpan, SyntaxVersion, Table, ValidatedSvg,
 };
 use std::{collections::BTreeMap, error::Error, fmt};
 
@@ -32,9 +31,9 @@ impl PreparationVersions {
 pub struct PreparationInputs {
     pub versions: PreparationVersions,
     #[serde(default)]
-    pub url_cards: BTreeMap<String, UrlCardFetch>,
+    pub pages: BTreeMap<String, PageFetch>,
     #[serde(default)]
-    pub tweet_cards: BTreeMap<String, TweetState>,
+    pub tweets: BTreeMap<String, TweetState>,
     #[serde(default)]
     pub images: BTreeMap<String, MediaDelivery>,
     #[serde(default)]
@@ -45,8 +44,8 @@ impl Default for PreparationInputs {
     fn default() -> Self {
         Self {
             versions: PreparationVersions::current(),
-            url_cards: BTreeMap::new(),
-            tweet_cards: BTreeMap::new(),
+            pages: BTreeMap::new(),
+            tweets: BTreeMap::new(),
             images: BTreeMap::new(),
             videos: BTreeMap::new(),
         }
@@ -85,7 +84,7 @@ impl<T> FetchState<T> {
 #[derive(Clone, Debug, Default, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct UrlCardFetch {
+pub struct PageFetch {
     pub title: FetchState<String>,
     pub icon: FetchState<MediaDelivery>,
 }
@@ -313,13 +312,6 @@ pub enum RenderBlockNode {
     CodeBlock(RenderCodeBlock),
     Table(Table),
     ThematicBreak,
-    Callout(RenderCallout),
-    CodeGroup(RenderCodeGroup),
-    Svg(Svg),
-    Image(RenderImage),
-    Video(RenderVideo),
-    UrlCard(RenderUrlCard),
-    TweetCard(RenderTweetCard),
     Directive(RenderDirective),
 }
 
@@ -328,8 +320,48 @@ pub enum RenderBlockNode {
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 pub struct RenderDirective {
     pub name: String,
-    pub attributes: Vec<DirectiveAttribute>,
+    pub id: Option<ReferenceId>,
+    pub attributes: Vec<RenderDirectiveAttribute>,
     pub content: RenderDirectiveContent,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
+pub struct RenderDirectiveAttribute {
+    pub name: String,
+    pub value: RenderAttributeValue,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(
+    tag = "kind",
+    content = "value",
+    rename_all = "kebab-case",
+    rename_all_fields = "camelCase"
+)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
+pub enum RenderAttributeValue {
+    String(String),
+    Boolean(bool),
+    Ratio(Ratio),
+    Image {
+        src: String,
+        delivery: MediaDelivery,
+    },
+    Video {
+        src: String,
+        delivery: MediaDelivery,
+    },
+    Page {
+        href: String,
+        title: FetchState<String>,
+        icon: FetchState<MediaDelivery>,
+    },
+    Tweet {
+        href: String,
+        state: TweetState,
+    },
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -339,6 +371,8 @@ pub enum RenderDirectiveContent {
     None,
     Blocks(Vec<Located<RenderBlockNode>>),
     Text(String),
+    Svg(ValidatedSvg),
+    CodeEntries(Vec<Located<RenderCodeEntry>>),
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -362,16 +396,6 @@ pub struct RenderListItem {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 pub struct RenderQuote {
-    pub blocks: Vec<Located<RenderBlockNode>>,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct RenderCallout {
-    pub id: ReferenceId,
-    pub kind: CalloutType,
-    pub label: String,
     pub blocks: Vec<Located<RenderBlockNode>>,
 }
 
@@ -482,57 +506,10 @@ pub struct CodeToken {
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct RenderCodeGroup {
-    pub entries: Vec<Located<RenderCodeGroupEntry>>,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct RenderCodeGroupEntry {
+pub struct RenderCodeEntry {
     pub index: usize,
     pub label: String,
     pub code: RenderCodeBlock,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct RenderImage {
-    pub src: String,
-    pub delivery: MediaDelivery,
-    pub alt: Option<String>,
-    pub ratio: Option<Ratio>,
-    pub caption: Option<String>,
-    pub zoom: bool,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct RenderVideo {
-    pub src: String,
-    pub delivery: MediaDelivery,
-    pub ratio: Option<Ratio>,
-    pub caption: Option<String>,
-    pub loop_playback: bool,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct RenderUrlCard {
-    pub href: String,
-    pub title: FetchState<String>,
-    pub icon: FetchState<MediaDelivery>,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct RenderTweetCard {
-    pub href: String,
-    pub state: TweetState,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]

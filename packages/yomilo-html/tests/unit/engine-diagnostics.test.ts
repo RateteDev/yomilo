@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
 import { formatEngineError, formatRejectedSegments, type JsonApiError } from "@yomilo/html/engine";
 import { defaultPreparationInputs, prepareSegment, segment, YomiloError } from "@yomilo/wasm";
+import { yomilo } from "../utils/prepare.js";
 
 function preparationFailure(source: string, inputs = defaultPreparationInputs()): JsonApiError {
   try {
-    for (const item of segment(source, null, "complete", { directives: [] }).segments)
+    for (const item of segment(source, null, "complete", yomilo.syntax).segments)
       prepareSegment(item, inputs);
   } catch (error) {
     if (error instanceof YomiloError) return error.details;
@@ -14,9 +15,12 @@ function preparationFailure(source: string, inputs = defaultPreparationInputs())
 }
 
 test("formats every rejected segment's diagnostics with source positions and related declarations", () => {
-  const rejected = segment("# Title\n\n#### Too deep\n\n![図](image.png)\n", null, "complete", {
-    directives: [],
-  });
+  const rejected = segment(
+    "# Title\n\n#### Too deep\n\n![図](image.png)\n",
+    null,
+    "complete",
+    yomilo.syntax,
+  );
   const message = formatRejectedSegments("article.md", rejected.segments);
   expect(message).toStartWith("article.md\n  structure: 2 segment(s)");
   expect(message).toContain(
@@ -25,16 +29,19 @@ test("formats every rejected segment's diagnostics with source positions and rel
   expect(message).toContain(
     "5:1  unsupported unsupported-syntax: Markdown images are not supported",
   );
-  const duplicate = segment('# Title\n\n::image{src="a.png" src="b.png"}\n', null, "complete", {
-    directives: [],
-  });
+  const duplicate = segment(
+    '# Title\n\n::image{src="a.png" src="b.png"}\n',
+    null,
+    "complete",
+    yomilo.syntax,
+  );
   const related = formatRejectedSegments("duplicate.md", duplicate.segments);
   expect(related).toContain("related: First declaration");
   expect(related).toContain("3:9");
   expect(
     formatRejectedSegments(
       "valid.md",
-      segment("# Title\n", null, "complete", { directives: [] }).segments,
+      segment("# Title\n", null, "complete", yomilo.syntax).segments,
     ),
   ).toBe(null);
 });

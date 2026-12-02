@@ -53,8 +53,8 @@ It renders a draft that is still being written, one confirmed element at a time.
 Packages are distributed as tarballs on [GitHub Releases](https://github.com/RateteDev/yomilo/releases).
 
 ```sh
-# Install the WASM core and the HTML renderer (match the latest release; v0.1.0 is an example)
-bun add https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-wasm-0.1.0.tgz https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-html-0.1.0.tgz
+# Install the WASM core, the entry, the directives and the HTML renderer (match the latest release; v0.1.0 is an example)
+bun add https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-wasm-0.1.0.tgz https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-core-0.1.0.tgz https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-directives-0.1.0.tgz https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-html-0.1.0.tgz
 # Install the minimal theme CSS when you use it
 bun add https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-theme-0.1.0.tgz
 ```
@@ -62,17 +62,26 @@ bun add https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-them
 ## Usage
 
 ```ts
-import { renderArticleBody } from "@yomilo/html/engine";
-import { defaultPreparationInputs, prepareSegment, segment } from "@yomilo/wasm";
+import { createYomilo } from "@yomilo/core";
+import { callout } from "@yomilo/directives/callout";
+import { calloutHtml } from "@yomilo/html/directives/callout";
+import { createHtmlRenderer } from "@yomilo/html/engine";
+import * as engine from "@yomilo/wasm";
+
+const yomilo = createYomilo({ engine, directives: [callout], rules: [] });
+const toHtml = createHtmlRenderer(yomilo, { callout: calloutHtml });
 
 const source = await Bun.file("article.md").text();
 // Check
-const { segments } = segment(source, null, "complete");
+const { segments, problems } = yomilo.check(source);
 // Prepare (the default inputs, with empty fetched results)
-const inputs = defaultPreparationInputs();
+const inputs = engine.defaultPreparationInputs();
 // Render
-const { html, title, diagnostics } = renderArticleBody(segments.map((s) => prepareSegment(s, inputs)));
+const { html, title, diagnostics } = toHtml(segments.map((s) => engine.prepareSegment(s, inputs)));
 ```
+
+Pick directives from `callout`, `code-group`, `svg`, `image`, `video`, `url-card` and `tweet-card` in `@yomilo/directives`.
+`defineDirective` and `defineRule` add your own directives and rules the same way.
 
 `@yomilo/html` ships TypeScript sources, so use it in an environment that handles TypeScript, such as Bun or a bundler.
 Loading the WASM on Workers and in browsers is described in a [separate document](../WorkersとブラウザでのWASM.md) (Japanese).

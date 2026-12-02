@@ -1,11 +1,12 @@
+use crate::directive::{render_attribute, render_directive};
 use std::collections::BTreeMap;
 use yomilo_core::{
     CodeHighlighting, CodeLanguage, FetchState, HeadingLevel, InlineNode, InputState, Located,
-    MediaDelivery, MediaKind, PlainCodeReason, PreparationError, PreparationInputs,
-    PreparationVersions, RenderBlockNode, RenderCodeBlock, RenderSectionHeading, RenderSegment,
-    RenderSegmentContent, SectionFold, Segment, SegmentContent, TweetAuthor, TweetCounts,
-    TweetData, TweetDateTime, TweetState, TweetUnavailableReason, UrlCardFetch, prepare_segment,
-    segment,
+    MediaDelivery, MediaKind, PageFetch, PlainCodeReason, PreparationError, PreparationInputs,
+    PreparationVersions, RenderAttributeValue, RenderBlockNode, RenderCodeBlock,
+    RenderDirectiveContent, RenderSectionHeading, RenderSegment, RenderSegmentContent, SectionFold,
+    Segment, SegmentContent, TweetAuthor, TweetCounts, TweetData, TweetDateTime, TweetState,
+    TweetUnavailableReason, prepare_segment, segment,
 };
 
 #[derive(Debug)]
@@ -24,15 +25,10 @@ impl Prepared {
 }
 
 fn segments(input: &str) -> Vec<Segment> {
-    let batch = segment(
-        input,
-        None,
-        InputState::Complete,
-        &yomilo_core::Syntax::default(),
-    )
-    .unwrap_or_else(|error| {
-        panic!("Preparation fixture was rejected by Core.\nInput:\n{input}\nActual: {error:#?}")
-    });
+    let batch = segment(input, None, InputState::Complete, &crate::utils::standard())
+        .unwrap_or_else(|error| {
+            panic!("Preparation fixture was rejected by Core.\nInput:\n{input}\nActual: {error:#?}")
+        });
     for segment in &batch.segments {
         assert!(
             !matches!(segment.content, SegmentContent::Rejected(_)),
@@ -318,12 +314,12 @@ fn code_group_keeps_label_index_code_pairing_and_order() {
     let input = ":::code-group\n```bash npm\nnpm install package\n```\n```text manual\n手動の説明\n```\n:::\n";
     let document = prepared(input, &PreparationInputs::default());
     assert_eq!(document.blocks().len(), 1);
-    let RenderBlockNode::CodeGroup(group) = &document.blocks()[0].value else {
-        panic!("CodeGroup changed its component kind: {document:#?}");
+    let group = render_directive(&document.blocks()[0].value, "code-group");
+    let RenderDirectiveContent::CodeEntries(entries) = &group.content else {
+        panic!("CodeGroup lost its entries: {document:#?}");
     };
     assert_eq!(
-        group
-            .entries
+        entries
             .iter()
             .map(|entry| (
                 entry.value.index,
@@ -380,9 +376,9 @@ fn url_card_title_and_icon_states_are_independent_and_keep_component_kind() {
         .collect();
     let mut inputs = PreparationInputs::default();
     for (href, title, icon) in &expected[..4] {
-        inputs.url_cards.insert(
+        inputs.pages.insert(
             (*href).to_owned(),
-            UrlCardFetch {
+            PageFetch {
                 title: title.clone(),
                 icon: icon.clone(),
             },
@@ -391,12 +387,18 @@ fn url_card_title_and_icon_states_are_independent_and_keep_component_kind() {
     let document = prepared(&input, &inputs);
     assert_eq!(document.blocks().len(), 5);
     for (block, (href, title, icon)) in document.blocks().iter().zip(&expected) {
-        let RenderBlockNode::UrlCard(card) = &block.value else {
-            panic!("UrlCard must not become another component after fetch failure: {block:#?}");
+        let card = render_directive(&block.value, "url-card");
+        let Some(RenderAttributeValue::Page {
+            href: actual_href,
+            title: actual_title,
+            icon: actual_icon,
+        }) = render_attribute(card, "href")
+        else {
+            panic!("UrlCard lost its page attribute after fetch failure: {block:#?}");
         };
-        assert_eq!(card.href, *href);
-        assert_eq!(&card.title, title);
-        assert_eq!(&card.icon, icon);
+        assert_eq!(actual_href, *href);
+        assert_eq!(actual_title, title);
+        assert_eq!(actual_icon, icon);
     }
 }
 
@@ -460,17 +462,22 @@ fn tweet_card_states_and_source_datetime_values_are_preserved() {
         .collect();
     let mut inputs = PreparationInputs::default();
     for (href, state) in &expected[..5] {
-        inputs.tweet_cards.insert((*href).to_owned(), state.clone());
+        inputs.tweets.insert((*href).to_owned(), state.clone());
     }
     let document = prepared(&input, &inputs);
     assert_eq!(document.blocks().len(), 6);
     for (block, (href, state)) in document.blocks().iter().zip(&expected) {
-        let RenderBlockNode::TweetCard(card) = &block.value else {
-            panic!("TweetCard must not become another component when unavailable: {block:#?}");
+        let card = render_directive(&block.value, "tweet-card");
+        let Some(RenderAttributeValue::Tweet {
+            href: actual_href,
+            state: actual_state,
+        }) = render_attribute(card, "href")
+        else {
+            panic!("TweetCard lost its tweet attribute when unavailable: {block:#?}");
         };
-        assert_eq!(card.href, *href);
+        assert_eq!(actual_href, *href);
         assert_eq!(
-            &card.state, state,
+            actual_state, state,
             "Tweet state or original timestamp was changed"
         );
     }
@@ -515,14 +522,19 @@ fn image_and_video_keep_reference_and_embedded_delivery() {
     .into_iter()
     .enumerate()
     {
-        match &document.blocks()[index].value {
-            RenderBlockNode::Image(image) if index < 2 => {
-                assert_eq!(image.src, src);
-                assert_eq!(image.delivery, delivery);
-            }
-            RenderBlockNode::Video(video) if index >= 2 => {
-                assert_eq!(video.src, src);
-                assert_eq!(video.delivery, delivery);
+        let name = if index < 2 { "image" } else { "video" };
+        let directive = render_directive(&document.blocks()[index].value, name);
+        match render_attribute(directive, "src") {
+            Some(RenderAttributeValue::Image {
+                src: actual,
+                delivery: actual_delivery,
+            })
+            | Some(RenderAttributeValue::Video {
+                src: actual,
+                delivery: actual_delivery,
+            }) => {
+                assert_eq!(actual, src);
+                assert_eq!(actual_delivery, &delivery);
             }
             other => panic!("Media component kind or order changed: {other:#?}"),
         }

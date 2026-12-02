@@ -20,6 +20,16 @@
         "@yomilo/wasm": "workspace:*",
       },
     },
+    "packages/yomilo-directives": {
+      "name": "@yomilo/directives",
+      "devDependencies": {
+        "@yomilo/core": "workspace:*",
+      },
+      "peerDependencies": {
+        "@yomilo/core": "workspace:*",
+        "@yomilo/wasm": "workspace:*",
+      },
+    },
     "packages/yomilo-html": {
       "name": "@yomilo/html",
       "dependencies": {
@@ -31,6 +41,7 @@
       },
       "devDependencies": {
         "@yomilo/core": "workspace:*",
+        "@yomilo/directives": "workspace:*",
         "unist-util-visit": "^5.0.0",
       },
       "peerDependencies": {
@@ -73,6 +84,8 @@
     "@ungap/structured-clone": ["@ungap/structured-clone@1.4.0", "", {}, "sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ=="],
 
     "@yomilo/core": ["@yomilo/core@workspace:packages/yomilo"],
+
+    "@yomilo/directives": ["@yomilo/directives@workspace:packages/yomilo-directives"],
 
     "@yomilo/html": ["@yomilo/html@workspace:packages/yomilo-html"],
 

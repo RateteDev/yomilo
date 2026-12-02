@@ -1,15 +1,14 @@
 import { expect, test } from "bun:test";
-import { renderArticleBody } from "@yomilo/html/engine";
 import { defaultPreparationInputs } from "@yomilo/wasm";
 import { toHtml } from "hast-util-to-html";
 import { buildTweetCard } from "../../src/tweet-card-build.js";
-import { prepareSource } from "../utils/prepare.js";
+import { prepareSource, renderHtml } from "../utils/prepare.js";
 
 test("rendering preserves media and alignment information without enforcing presentation", () => {
   const inputs = defaultPreparationInputs();
   inputs.images["photo.png"] = { kind: "reference", value: { reference: "photo.png" } };
   inputs.videos["clip.mp4"] = { kind: "reference", value: { reference: "clip.mp4" } };
-  inputs.urlCards["https://example.com/"] = {
+  inputs.pages["https://example.com/"] = {
     title: { state: "available", value: "Example" },
     icon: {
       state: "available",
@@ -32,7 +31,7 @@ test("rendering preserves media and alignment information without enforcing pres
 <svg viewBox="0 0 10 10"><rect width="8" height="6" fill="currentColor" /></svg>
 :::
 `;
-  const html = renderArticleBody(prepareSource(source, inputs), {}).html;
+  const html = renderHtml(prepareSource(source, inputs)).html;
   expect(html).not.toMatch(/<(?:img|video|th|td)\b[^>]*\s(?:width|height|style|align)=/);
   expect(html).toContain('data-ratio-width="11" data-ratio-height="8"');
   expect(html).toContain('data-ratio-width="16" data-ratio-height="9"');

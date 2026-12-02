@@ -1,0 +1,59 @@
+{
+  "directives": [
+    {
+      "name": "callout",
+      "content": "markdown",
+      "id": "callout",
+      "attributes": [
+        { "name": "type", "type": "string", "required": false },
+        { "name": "label", "type": "string", "required": false }
+      ]
+    },
+    { "name": "code-group", "content": "code-entries", "id": null, "attributes": [] },
+    {
+      "name": "svg",
+      "content": "svg",
+      "id": "svg",
+      "attributes": [
+        { "name": "alt", "type": "string", "required": false },
+        { "name": "caption", "type": "string", "required": false },
+        { "name": "zoom", "type": "boolean", "required": false }
+      ]
+    },
+    {
+      "name": "image",
+      "content": "none",
+      "id": null,
+      "attributes": [
+        { "name": "src", "type": "image", "required": true },
+        { "name": "alt", "type": "string", "required": false },
+        { "name": "ratio", "type": "ratio", "required": false },
+        { "name": "caption", "type": "string", "required": false },
+        { "name": "zoom", "type": "boolean", "required": false }
+      ]
+    },
+    {
+      "name": "video",
+      "content": "none",
+      "id": null,
+      "attributes": [
+        { "name": "src", "type": "video", "required": true },
+        { "name": "ratio", "type": "ratio", "required": false },
+        { "name": "caption", "type": "string", "required": false },
+        { "name": "loop", "type": "boolean", "required": false }
+      ]
+    },
+    {
+      "name": "url-card",
+      "content": "none",
+      "id": null,
+      "attributes": [{ "name": "href", "type": "page", "required": true }]
+    },
+    {
+      "name": "tweet-card",
+      "content": "none",
+      "id": null,
+      "attributes": [{ "name": "href", "type": "tweet", "required": true }]
+    }
+  ]
+}

@@ -3,4 +3,4 @@
 /**
  * 参照IDの連番の続き。確定したセグメントの順に振るため、後から届く入力で前の番号は動かない。
  */
-export type IdCounters = { section: number, parent: number | null, child: number, callout: number, code: number, table: number, svg: number, };
+export type IdCounters = { section: number, parent: number | null, child: number, code: number, table: number, directives: { [key in string]: number }, };

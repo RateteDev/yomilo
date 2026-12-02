@@ -1,5 +1,5 @@
+use super::RawDirective;
 use super::attributes::{self, Attributes};
-use super::{DirectiveKind, RawDirective};
 use crate::diagnostic::DiagnosticBag;
 use crate::source::{Line, Source};
 use crate::syntax::{ContentKind, Syntax};
@@ -167,39 +167,19 @@ fn header(
             .take_while(|byte| byte.is_ascii_lowercase() || *byte == b'-')
             .count();
     let name = &text[colons..name_end];
-    let kind = match name {
-        "callout" => DirectiveKind::Callout,
-        "code-group" => DirectiveKind::CodeGroup,
-        "svg" => DirectiveKind::Svg,
-        "image" => DirectiveKind::Image,
-        "video" => DirectiveKind::Video,
-        "url-card" => DirectiveKind::UrlCard,
-        "tweet-card" => DirectiveKind::TweetCard,
-        _ => match syntax
-            .directives
-            .iter()
-            .position(|directive| directive.name == name)
-        {
-            Some(index) => DirectiveKind::Declared(index),
-            None => {
-                return Err(Diagnostic::new(
-                    DiagnosticClass::Unsupported,
-                    DiagnosticCode::UnknownDirective,
-                    span,
-                    format!("Unknown directive '{name}'"),
-                ));
-            }
-        },
+    let Some(index) = syntax
+        .directives
+        .iter()
+        .position(|directive| directive.name == name)
+    else {
+        return Err(Diagnostic::new(
+            DiagnosticClass::Unsupported,
+            DiagnosticCode::UnknownDirective,
+            span,
+            format!("Unknown directive '{name}'"),
+        ));
     };
-    let content = match kind {
-        DirectiveKind::Declared(index) => syntax.directives[index].content,
-        DirectiveKind::Callout | DirectiveKind::CodeGroup => ContentKind::Markdown,
-        DirectiveKind::Svg => ContentKind::Text,
-        DirectiveKind::Image
-        | DirectiveKind::Video
-        | DirectiveKind::UrlCard
-        | DirectiveKind::TweetCard => ContentKind::None,
-    };
+    let content = syntax.directives[index].content;
     let block = content != ContentKind::None;
     if colons != if block { 3 } else { 2 } {
         return Err(Diagnostic::new(
@@ -216,7 +196,7 @@ fn header(
         attributes::parse(source, line.start + name_end, remaining, diagnostics)?
     };
     Ok(RawDirective {
-        kind,
+        index,
         content,
         header: span,
         attributes,
@@ -352,7 +332,7 @@ pub(crate) fn scan(
             let end_index = if block {
                 let svg = directive
                     .as_ref()
-                    .is_some_and(|raw| raw.content == ContentKind::Text);
+                    .is_some_and(|raw| matches!(raw.content, ContentKind::Text | ContentKind::Svg));
                 let Some(end) =
                     block_end(source, &lines, i, svg, diagnostics, structural_clean, false)
                 else {

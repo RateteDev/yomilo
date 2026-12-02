@@ -6,14 +6,17 @@ wrangler（Cloudflare Workers）では、既定の入口がWASMをモジュー�
 
 ## ブラウザ
 
-`@yomilo/wasm/web`の`createYomilo`へ、WASMの本体を渡して初期化します。
+`@yomilo/wasm/web`の`loadEngine`へ、WASMの本体を渡して初期化し、得たエンジンを`createYomilo`へ渡します。
 
 ```ts
-import { createYomilo } from "@yomilo/wasm/web";
+import { createYomilo } from "@yomilo/core";
+import { callout } from "@yomilo/directives/callout";
+import { loadEngine } from "@yomilo/wasm/web";
 
 // WASMの本体（@yomilo/wasm/yomilo_wasm_bg.wasm）を、利用側が置いた場所から取得する
 const wasm = await fetch("/yomilo_wasm_bg.wasm").then((r) => r.arrayBuffer());
-// 既定の入口と同じ関数を持つオブジェクトを得る
-const yomilo = createYomilo(wasm);
-const { segments } = yomilo.segment(source, null, "complete");
+// 既定の入口と同じ関数を持つエンジンを得る
+const engine = loadEngine(wasm);
+const yomilo = createYomilo({ engine, directives: [callout], rules: [] });
+const { segments } = yomilo.check(source);
 ```

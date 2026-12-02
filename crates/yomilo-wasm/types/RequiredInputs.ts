@@ -3,4 +3,4 @@
 /**
  * 描画準備に供給すべき入力の一覧。どれも原稿に書かれた名前とURLで、重複を除き昇順に並ぶ。
  */
-export type RequiredInputs = { images: Array<string>, videos: Array<string>, urlCards: Array<string>, tweetCards: Array<string>, };
+export type RequiredInputs = { images: Array<string>, videos: Array<string>, pages: Array<string>, tweets: Array<string>, };

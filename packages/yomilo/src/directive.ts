@@ -1,24 +1,30 @@
 import type {
+  AttributeKind,
   ContentKind,
   Directive,
   DirectiveContent,
   DirectiveSyntax,
+  Ratio,
   SourceSpan,
 } from "@yomilo/wasm";
 
-type AttributeType = "string" | "boolean" | "reference" | "url";
-
 interface AttributeDeclaration {
-  readonly type: AttributeType;
+  readonly type: AttributeKind;
   readonly required?: boolean;
 }
+
+type AttributeValue<D extends AttributeDeclaration> = D["type"] extends "boolean"
+  ? boolean
+  : D["type"] extends "ratio"
+    ? Ratio
+    : string;
 
 type AttributeValues<A extends Record<string, AttributeDeclaration>> = {
   readonly [K in keyof A]: A[K]["type"] extends "boolean"
     ? boolean
     : A[K]["required"] extends true
-      ? string
-      : string | undefined;
+      ? AttributeValue<A[K]>
+      : AttributeValue<A[K]> | undefined;
 };
 
 export interface DirectiveNode<A extends Record<string, AttributeDeclaration>> {
@@ -33,6 +39,7 @@ export interface DirectiveDefinition<
   readonly name: N;
   readonly content: ContentKind;
   readonly attributes: A;
+  readonly id?: string;
   readonly check?: (
     node: DirectiveNode<A>,
     report: (attribute: (keyof A & string) | null, message: string) => void,
@@ -61,6 +68,7 @@ export function defineDirective<
       type: declaration.type,
       required: declaration.required ?? false,
     })),
+    id: definition.id ?? null,
   };
   return {
     name: definition.name,
@@ -68,7 +76,7 @@ export function defineDirective<
     check: (directive, span, report) => {
       const check = definition.check;
       if (check === undefined) return;
-      const values: Record<string, string | boolean> = {};
+      const values: Record<string, string | boolean | Ratio> = {};
       const spans = new Map<string, SourceSpan>();
       for (const attribute of directive.attributes) {
         values[attribute.name] = attribute.value.value;

@@ -1,5 +1,5 @@
 import type { Diagnostic, Segment, SourceSpan, Syntax } from "@yomilo/wasm";
-import type { Yomilo as Engine } from "@yomilo/wasm/web";
+import type { Engine } from "@yomilo/wasm/web";
 import type { DirectivePlugin } from "./directive.js";
 import type { RulePlugin } from "./rule.js";
 

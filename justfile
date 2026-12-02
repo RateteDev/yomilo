@@ -31,8 +31,9 @@ wasm-build:
 [group('HTML')]
 html-ci: check
     bunx tsc --project packages/yomilo/tsconfig.json --noEmit
+    bunx tsc --project packages/yomilo-directives/tsconfig.json --noEmit
     bunx tsc --project packages/yomilo-html/tsconfig.json --noEmit
-    bun test packages/yomilo/tests/unit/ packages/yomilo-html/tests/unit/
+    bun test packages/yomilo/tests/unit/ packages/yomilo-directives/tests/unit/ packages/yomilo-html/tests/unit/
     node crates/yomilo-wasm/smoke.mjs crates/yomilo-core/tests/fixtures/conformance.md > /dev/null
 
 # Aggregate the independent checks; WASM preparation is not implicit

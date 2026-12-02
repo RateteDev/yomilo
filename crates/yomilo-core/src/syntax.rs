@@ -14,6 +14,7 @@ pub struct DirectiveSyntax {
     pub name: String,
     pub content: ContentKind,
     pub attributes: Vec<AttributeSyntax>,
+    pub id: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -23,6 +24,8 @@ pub enum ContentKind {
     None,
     Markdown,
     Text,
+    Svg,
+    CodeEntries,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -41,21 +44,28 @@ pub struct AttributeSyntax {
 pub enum AttributeKind {
     String,
     Boolean,
+    Ratio,
     Reference,
     Url,
+    Image,
+    Video,
+    Page,
+    Tweet,
 }
 
-const BUILT_IN: &[&str] = &[
-    "callout",
-    "code-group",
-    "svg",
-    "image",
-    "video",
-    "url-card",
-    "tweet-card",
-];
+const RESERVED_ID_PREFIXES: &[&str] = &["section", "code-block", "table"];
 
-fn identifier(name: &str) -> bool {
+fn directive_name(name: &str) -> bool {
+    !name.is_empty()
+        && !name.starts_with('-')
+        && !name.ends_with('-')
+        && !name.contains("--")
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte == b'-')
+}
+
+fn attribute_name(name: &str) -> bool {
     name.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
         && name
             .bytes()
@@ -65,40 +75,53 @@ fn identifier(name: &str) -> bool {
 impl Syntax {
     pub fn validate(&self) -> Result<(), String> {
         let mut names = BTreeSet::new();
+        let mut prefixes = BTreeSet::new();
         for directive in &self.directives {
-            if !identifier(&directive.name) || directive.name.contains("--") {
+            let name = directive.name.as_str();
+            if !directive_name(name) {
                 return Err(format!(
-                    "Directive name '{}' must be lowercase letters, digits and single hyphens",
-                    directive.name
+                    "Directive name '{name}' must be lowercase letters joined by single hyphens"
                 ));
             }
-            if BUILT_IN.contains(&directive.name.as_str()) {
-                return Err(format!(
-                    "Directive '{}' is already built in",
-                    directive.name
-                ));
+            if !names.insert(name) {
+                return Err(format!("Directive '{name}' is declared twice"));
             }
-            if !names.insert(directive.name.as_str()) {
-                return Err(format!("Directive '{}' is declared twice", directive.name));
+            match directive.id.as_deref() {
+                Some(prefix) => {
+                    if !directive_name(prefix) || RESERVED_ID_PREFIXES.contains(&prefix) {
+                        return Err(format!(
+                            "Directive '{name}' cannot use '{prefix}' as its reference ID prefix"
+                        ));
+                    }
+                    if !prefixes.insert(prefix) {
+                        return Err(format!(
+                            "Reference ID prefix '{prefix}' is declared by two directives"
+                        ));
+                    }
+                }
+                None if directive.content == ContentKind::Svg => {
+                    return Err(format!(
+                        "Directive '{name}' holds SVG and needs a reference ID prefix"
+                    ));
+                }
+                None => {}
             }
             let mut attributes = BTreeSet::new();
             for attribute in &directive.attributes {
-                if !identifier(&attribute.name) {
+                let attribute_name_text = attribute.name.as_str();
+                if !attribute_name(attribute_name_text) {
                     return Err(format!(
-                        "Attribute name '{}' of directive '{}' must be lowercase letters, digits and hyphens",
-                        attribute.name, directive.name
+                        "Attribute name '{attribute_name_text}' of directive '{name}' must be lowercase letters, digits and hyphens"
                     ));
                 }
-                if !attributes.insert(attribute.name.as_str()) {
+                if !attributes.insert(attribute_name_text) {
                     return Err(format!(
-                        "Attribute '{}' of directive '{}' is declared twice",
-                        attribute.name, directive.name
+                        "Attribute '{attribute_name_text}' of directive '{name}' is declared twice"
                     ));
                 }
                 if attribute.required && attribute.kind == AttributeKind::Boolean {
                     return Err(format!(
-                        "Boolean attribute '{}' of directive '{}' cannot be required",
-                        attribute.name, directive.name
+                        "Boolean attribute '{attribute_name_text}' of directive '{name}' cannot be required"
                     ));
                 }
             }

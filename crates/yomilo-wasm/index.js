@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { createYomilo } from "./api.js";
+import { loadEngine } from "./api.js";
 
 export { YomiloError } from "./api.js";
 
@@ -11,9 +11,9 @@ export const {
   segment,
   requiredInputs,
   prepareSegment,
-  interpretUrlCardPage,
+  interpretPageTitle,
   interpretTweetResult,
   formatSource,
   checkCanonical,
   defaultPreparationInputs,
-} = createYomilo(wasm);
+} = loadEngine(wasm);

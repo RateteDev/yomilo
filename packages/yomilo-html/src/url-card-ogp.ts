@@ -15,7 +15,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { interpretUrlCardPage } from "@yomilo/wasm";
+import { interpretPageTitle } from "@yomilo/wasm";
 import { cacheDir, type FetchCacheOptions } from "./cache-dir";
 import { FETCH_TIMEOUT_MS } from "./fetch-constants";
 
@@ -65,7 +65,7 @@ async function fetchPageMeta(url: string): Promise<Omit<OgpData, "favicon">> {
       headers: { "User-Agent": "bot" },
     });
     if (!res.ok) return { title: null };
-    return { title: interpretUrlCardPage(await res.text()) };
+    return { title: interpretPageTitle(await res.text()) };
   } catch {
     return { title: null };
   }

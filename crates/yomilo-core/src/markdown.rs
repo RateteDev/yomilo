@@ -6,16 +6,16 @@ use std::ops::Range;
 
 #[derive(Clone, Copy, Default)]
 pub(crate) struct Context {
-    callout: bool,
+    directive: bool,
     quote: bool,
     inside_link: bool,
     container_indent: usize,
 }
 
 impl Context {
-    pub fn callout() -> Self {
+    pub fn directive() -> Self {
         Self {
-            callout: true,
+            directive: true,
             ..Self::default()
         }
     }
@@ -84,7 +84,7 @@ pub(crate) fn parse(
     context: Context,
     diagnostics: &mut DiagnosticBag,
 ) -> Result<Parsed, Diagnostic> {
-    let frontmatter_enabled = range.start == 0 && !context.callout;
+    let frontmatter_enabled = range.start == 0 && !context.directive;
     let (nodes, mapper) = tree(source, range, frontmatter_enabled)?;
     let mut parsed = Parsed {
         frontmatter: None,
@@ -187,9 +187,9 @@ impl Mapper<'_, '_> {
         }
         let value = match node {
             mdast::Node::Heading(node) => {
-                if context.callout {
+                if context.directive {
                     return Err(
-                        self.unsupported(span, "Headings inside callouts are not supported")
+                        self.unsupported(span, "Headings inside directives are not supported")
                     );
                 }
                 let raw = self.source.text[span.byte_range()].trim_start_matches([' ', '\t']);
@@ -516,7 +516,7 @@ impl Mapper<'_, '_> {
                 DiagnosticClass::Unsupported,
                 DiagnosticCode::UnexpectedCodeMetadata,
                 span,
-                "Code metadata is allowed only inside code groups",
+                "Code metadata is allowed only inside code entries",
             ));
         }
         Ok(CodeBlock {

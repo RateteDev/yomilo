@@ -1,7 +1,9 @@
+use crate::directive::{attribute, blocks, directive, flag, is_directive, ratio, string};
 use std::collections::{BTreeMap, BTreeSet};
 use yomilo_core::{
-    BlockNode, CalloutType, ColumnAlignment, FoldIntent, FrontmatterFormat, HeadingLevel,
-    InlineNode, ListKind, Located, StructuredDocument, check_canonical, format, structure,
+    AttributeValue, BlockNode, ColumnAlignment, DirectiveContent, FoldIntent, FrontmatterFormat,
+    HeadingLevel, InlineNode, ListKind, Located, StructuredDocument, check_canonical, format,
+    structure,
 };
 
 const CATALOG: &str = include_str!("../fixtures/conformance.md");
@@ -9,21 +11,21 @@ const CATALOG: &str = include_str!("../fixtures/conformance.md");
 #[derive(Default, Debug)]
 struct Coverage {
     blocks: BTreeSet<&'static str>,
-    directives: BTreeMap<&'static str, usize>,
-    headings: BTreeMap<&'static str, usize>,
+    directives: BTreeMap<String, usize>,
+    headings: BTreeMap<String, usize>,
     h3_folds: BTreeSet<&'static str>,
     lists: BTreeSet<&'static str>,
     alignments: BTreeSet<&'static str>,
     inlines: BTreeSet<&'static str>,
-    callout_types: BTreeMap<&'static str, usize>,
+    callout_types: BTreeMap<String, usize>,
 }
 
-fn increment(counts: &mut BTreeMap<&'static str, usize>, kind: &'static str) {
-    *counts.entry(kind).or_default() += 1;
+fn increment(counts: &mut BTreeMap<String, usize>, kind: &str) {
+    *counts.entry(kind.to_owned()).or_default() += 1;
 }
 
 fn accepted(input: &str) -> StructuredDocument {
-    structure(input, &yomilo_core::Syntax::default()).unwrap_or_else(|error| {
+    structure(input, &crate::utils::standard()).unwrap_or_else(|error| {
         panic!(
             "Conformance input rejected.\nInput:\n{input}\nActual error: {error:#?}\nDiagnostics: {:#?}",
             error.diagnostics()
@@ -122,44 +124,20 @@ fn observe_blocks(blocks: &[Located<BlockNode>], coverage: &mut Coverage) {
                 "table"
             }
             BlockNode::ThematicBreak => "thematic-break",
-            BlockNode::Callout(callout) => {
-                increment(&mut coverage.directives, "callout");
-                increment(
-                    &mut coverage.callout_types,
-                    match callout.kind {
-                        CalloutType::Note => "note",
-                        CalloutType::Warning => "warning",
-                        CalloutType::Caution => "caution",
-                    },
-                );
-                observe_blocks(&callout.blocks, coverage);
-                "callout"
+            BlockNode::Directive(directive) => {
+                increment(&mut coverage.directives, &directive.name);
+                if directive.name == "callout" {
+                    increment(
+                        &mut coverage.callout_types,
+                        crate::directive::string(directive, "type")
+                            .expect("Catalog callouts declare a type"),
+                    );
+                }
+                if let DirectiveContent::Blocks(blocks) = &directive.content {
+                    observe_blocks(blocks, coverage);
+                }
+                "directive"
             }
-            BlockNode::CodeGroup(_) => {
-                increment(&mut coverage.directives, "code-group");
-                "code-group"
-            }
-            BlockNode::Svg(_) => {
-                increment(&mut coverage.directives, "svg");
-                "svg"
-            }
-            BlockNode::Image(_) => {
-                increment(&mut coverage.directives, "image");
-                "image"
-            }
-            BlockNode::Video(_) => {
-                increment(&mut coverage.directives, "video");
-                "video"
-            }
-            BlockNode::UrlCard(_) => {
-                increment(&mut coverage.directives, "url-card");
-                "url-card"
-            }
-            BlockNode::TweetCard(_) => {
-                increment(&mut coverage.directives, "tweet-card");
-                "tweet-card"
-            }
-            BlockNode::Directive(_) => "directive",
         };
         coverage.blocks.insert(kind);
     }
@@ -178,30 +156,28 @@ fn assert_vocabulary(document: &StructuredDocument) {
             "code-block",
             "table",
             "thematic-break",
-            "callout",
-            "code-group",
-            "svg",
-            "image",
-            "video",
-            "url-card",
-            "tweet-card",
+            "directive",
         ])
     );
     assert_eq!(
         coverage.directives,
         BTreeMap::from([
-            ("callout", 6),
-            ("code-group", 1),
-            ("svg", 1),
-            ("image", 1),
-            ("video", 1),
-            ("url-card", 1),
-            ("tweet-card", 1),
+            ("callout".to_owned(), 6),
+            ("code-group".to_owned(), 1),
+            ("svg".to_owned(), 1),
+            ("image".to_owned(), 1),
+            ("video".to_owned(), 1),
+            ("url-card".to_owned(), 1),
+            ("tweet-card".to_owned(), 1),
         ])
     );
     assert_eq!(
         coverage.headings,
-        BTreeMap::from([("h1", 1), ("h2", 2), ("h3", 3)])
+        BTreeMap::from([
+            ("h1".to_owned(), 1),
+            ("h2".to_owned(), 2),
+            ("h3".to_owned(), 3)
+        ])
     );
     assert_eq!(
         coverage.h3_folds,
@@ -218,7 +194,11 @@ fn assert_vocabulary(document: &StructuredDocument) {
     );
     assert_eq!(
         coverage.callout_types,
-        BTreeMap::from([("note", 2), ("warning", 2), ("caution", 2)])
+        BTreeMap::from([
+            ("note".to_owned(), 2),
+            ("warning".to_owned(), 2),
+            ("caution".to_owned(), 2)
+        ])
     );
 }
 
@@ -239,24 +219,22 @@ fn assert_attribute_values(document: &StructuredDocument) {
     let callouts: Vec<_> = document
         .blocks()
         .iter()
-        .filter_map(|block| match &block.value {
-            BlockNode::Callout(callout) => Some(callout),
-            _ => None,
-        })
+        .filter(|block| is_directive(&block.value, "callout"))
+        .map(|block| directive(&block.value, "callout"))
         .collect();
     assert_eq!(callouts.len(), 6);
     for (callout, (kind, label, body)) in callouts.iter().zip([
-        (CalloutType::Note, "NOTE", "既定noteの本文。"),
-        (CalloutType::Note, "補足 ラベル", "独自noteの本文。"),
-        (CalloutType::Warning, "WARNING", "既定warningの本文。"),
-        (CalloutType::Warning, "警告 ラベル", "独自warningの本文。"),
-        (CalloutType::Caution, "CAUTION", "既定cautionの本文。"),
-        (CalloutType::Caution, "注意 ラベル", "独自cautionの本文。"),
+        ("note", "NOTE", "既定noteの本文。"),
+        ("note", "補足 ラベル", "独自noteの本文。"),
+        ("warning", "WARNING", "既定warningの本文。"),
+        ("warning", "警告 ラベル", "独自warningの本文。"),
+        ("caution", "CAUTION", "既定cautionの本文。"),
+        ("caution", "注意 ラベル", "独自cautionの本文。"),
     ]) {
-        assert_eq!(callout.kind, kind);
-        assert_eq!(callout.label, label);
-        assert_eq!(callout.blocks.len(), 1);
-        let BlockNode::Paragraph(paragraph) = &callout.blocks[0].value else {
+        assert_eq!(string(callout, "type"), Some(kind));
+        assert_eq!(string(callout, "label"), Some(label));
+        assert_eq!(blocks(callout).len(), 1);
+        let BlockNode::Paragraph(paragraph) = &blocks(callout)[0].value else {
             panic!("Callout body was lost");
         };
         assert_eq!(visible_text(&paragraph.content), body);
@@ -295,10 +273,12 @@ fn assert_attribute_values(document: &StructuredDocument) {
                     ["無指定", "左寄せ", "中央寄せ", "右寄せ"]
                 );
             }
-            BlockNode::CodeGroup(group) => {
+            BlockNode::Directive(group) if group.name == "code-group" => {
+                let DirectiveContent::CodeEntries(entries) = &group.content else {
+                    panic!("CodeGroup entries were lost");
+                };
                 assert_eq!(
-                    group
-                        .entries
+                    entries
                         .iter()
                         .map(|entry| (
                             entry.value.label.as_str(),
@@ -312,35 +292,54 @@ fn assert_attribute_values(document: &StructuredDocument) {
                     ]
                 );
             }
-            BlockNode::Svg(svg) => {
-                assert_eq!(svg.alt.as_deref(), Some("静的 図"));
-                assert_eq!(svg.caption.as_deref(), Some("SVGの 説明"));
-                assert!(svg.zoom);
+            BlockNode::Directive(svg) if svg.name == "svg" => {
+                let DirectiveContent::Svg(body) = &svg.content else {
+                    panic!("SVG body was lost");
+                };
+                assert_eq!(string(svg, "alt"), Some("静的 図"));
+                assert_eq!(string(svg, "caption"), Some("SVGの 説明"));
+                assert!(flag(svg, "zoom"));
                 assert_eq!(
-                    svg.body.as_str().trim(),
+                    body.as_str().trim(),
                     "<svg viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"/></svg>"
                 );
             }
-            BlockNode::Image(image) => {
-                assert_eq!(image.src, "figure.png");
-                assert_eq!(image.alt.as_deref(), Some("画像の 代替説明"));
-                assert_eq!(image.caption.as_deref(), Some("画像の 説明"));
-                let ratio = image.ratio.expect("Image ratio was lost");
+            BlockNode::Directive(image) if image.name == "image" => {
+                assert_eq!(
+                    attribute(image, "src"),
+                    Some(&AttributeValue::Image("figure.png".to_owned()))
+                );
+                assert_eq!(string(image, "alt"), Some("画像の 代替説明"));
+                assert_eq!(string(image, "caption"), Some("画像の 説明"));
+                let ratio = ratio(image, "ratio").expect("Image ratio was lost");
                 assert_eq!((ratio.width(), ratio.height()), (16, 9));
-                assert!(image.zoom);
+                assert!(flag(image, "zoom"));
             }
-            BlockNode::Video(video) => {
-                assert_eq!(video.src, "clip.mp4");
-                assert_eq!(video.caption.as_deref(), Some("動画の 説明"));
-                let ratio = video.ratio.expect("Video ratio was lost");
+            BlockNode::Directive(video) if video.name == "video" => {
+                assert_eq!(
+                    attribute(video, "src"),
+                    Some(&AttributeValue::Video("clip.mp4".to_owned()))
+                );
+                assert_eq!(string(video, "caption"), Some("動画の 説明"));
+                let ratio = ratio(video, "ratio").expect("Video ratio was lost");
                 assert_eq!((ratio.width(), ratio.height()), (4, 3));
-                assert!(video.loop_playback);
+                assert!(flag(video, "loop"));
             }
-            BlockNode::UrlCard(card) => {
-                assert_eq!(card.href, "https://example.com/article");
+            BlockNode::Directive(card) if card.name == "url-card" => {
+                assert_eq!(
+                    attribute(card, "href"),
+                    Some(&AttributeValue::Page(
+                        "https://example.com/article".to_owned()
+                    ))
+                );
             }
-            BlockNode::TweetCard(card) => {
-                assert_eq!(card.href, "https://x.com/example/status/1");
+            BlockNode::Directive(card) if card.name == "tweet-card" => {
+                assert_eq!(
+                    attribute(card, "href"),
+                    Some(&AttributeValue::Tweet(
+                        "https://x.com/example/status/1".to_owned()
+                    ))
+                );
             }
             _ => {}
         }
@@ -356,7 +355,7 @@ fn catalog_structures_and_covers_the_supported_vocabulary_and_attributes() {
     let headers: Vec<_> = document
         .blocks()
         .iter()
-        .filter(|block| matches!(block.value, BlockNode::Callout(_)))
+        .filter(|block| is_directive(&block.value, "callout"))
         .map(|block| {
             CATALOG[block.span.byte_range()]
                 .lines()
@@ -381,7 +380,7 @@ fn catalog_structures_and_covers_the_supported_vocabulary_and_attributes() {
 #[test]
 fn catalog_is_canonical() {
     let document = accepted(CATALOG);
-    check_canonical(CATALOG, &yomilo_core::Syntax::default()).unwrap_or_else(|error| {
+    check_canonical(CATALOG, &crate::utils::standard()).unwrap_or_else(|error| {
         panic!(
             "Conformance catalog is not canonical.\nExpected input:\n{CATALOG}\nActual canonical form:\n{}\nDiagnostics: {:#?}",
             format(&document),
@@ -405,34 +404,31 @@ fn catalog_format_is_idempotent_and_round_trip_preserves_meaning() {
         after.same_meaning(&before),
         "Conformance round trip changed meaning.\nBefore: {before:#?}\nAfter: {after:#?}"
     );
-    check_canonical(&canonical, &yomilo_core::Syntax::default())
+    check_canonical(&canonical, &crate::utils::standard())
         .expect("Formatted catalog was rejected as noncanonical");
 }
 
-fn assert_callout_normalization(
+fn assert_callout_attributes_stay_omitted(
     input: &str,
-    expected_kind: CalloutType,
-    expected_label: &str,
+    expected_kind: Option<&str>,
     expected_canonical: &str,
 ) {
     let before = accepted(input);
     assert_eq!(before.blocks().len(), 1);
-    let BlockNode::Callout(callout) = &before.blocks()[0].value else {
-        panic!("Expected Callout for omitted attributes");
-    };
-    assert_eq!(callout.kind, expected_kind);
-    assert_eq!(callout.label, expected_label);
-    assert_eq!(callout.blocks.len(), 1);
-    let BlockNode::Paragraph(paragraph) = &callout.blocks[0].value else {
+    let callout = directive(&before.blocks()[0].value, "callout");
+    assert_eq!(string(callout, "type"), expected_kind);
+    assert_eq!(string(callout, "label"), None);
+    assert_eq!(blocks(callout).len(), 1);
+    let BlockNode::Paragraph(paragraph) = &blocks(callout)[0].value else {
         panic!("Callout body was lost");
     };
     assert_eq!(visible_text(&paragraph.content), "本文");
 
     let canonical = format(&before);
     assert_eq!(canonical, expected_canonical, "Input:\n{input}");
-    check_canonical(&canonical, &yomilo_core::Syntax::default()).unwrap_or_else(|error| {
+    check_canonical(&canonical, &crate::utils::standard()).unwrap_or_else(|error| {
         panic!(
-            "Explicit defaults were rejected as noncanonical.\nInput:\n{input}\nExpected:\n{expected_canonical}\nActual:\n{canonical}\nDiagnostics: {:#?}",
+            "Canonical form was rejected as noncanonical.\nInput:\n{input}\nExpected:\n{expected_canonical}\nActual:\n{canonical}\nDiagnostics: {:#?}",
             error.diagnostics()
         )
     });
@@ -442,37 +438,15 @@ fn assert_callout_normalization(
 }
 
 #[test]
-fn callout_label_omission_normalizes_to_explicit_defaults() {
-    for (input, kind, label, canonical) in [
+fn callout_omitted_attributes_are_not_filled_in_by_the_core() {
+    for (input, kind, canonical) in [
         (
             ":::callout{type=note}\n本文\n:::\n",
-            CalloutType::Note,
-            "NOTE",
-            ":::callout{type=\"note\" label=\"NOTE\"}\n本文\n:::\n",
+            Some("note"),
+            ":::callout{type=\"note\"}\n本文\n:::\n",
         ),
-        (
-            ":::callout{type=warning}\n本文\n:::\n",
-            CalloutType::Warning,
-            "WARNING",
-            ":::callout{type=\"warning\" label=\"WARNING\"}\n本文\n:::\n",
-        ),
-        (
-            ":::callout{type=caution}\n本文\n:::\n",
-            CalloutType::Caution,
-            "CAUTION",
-            ":::callout{type=\"caution\" label=\"CAUTION\"}\n本文\n:::\n",
-        ),
+        (":::callout{}\n本文\n:::\n", None, ":::callout\n本文\n:::\n"),
     ] {
-        assert_callout_normalization(input, kind, label, canonical);
+        assert_callout_attributes_stay_omitted(input, kind, canonical);
     }
-}
-
-#[test]
-fn callout_type_omission_normalizes_to_explicit_note_defaults() {
-    assert_callout_normalization(
-        ":::callout{}\n本文\n:::\n",
-        CalloutType::Note,
-        "NOTE",
-        ":::callout{type=\"note\" label=\"NOTE\"}\n本文\n:::\n",
-    );
 }

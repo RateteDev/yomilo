@@ -229,7 +229,7 @@ pub fn segment(
                 Some(SegmentContent::Frontmatter(frontmatter))
             }
             Some(Content::Block(mut block)) if diagnostics.is_empty() => {
-                match crate::ids::assign(&mut block, &mut cursor.ids) {
+                match crate::ids::assign(&mut block, &mut cursor.ids, syntax) {
                     Ok(()) => Some(SegmentContent::Block(block)),
                     Err(diagnostic) => {
                         diagnostics.push(diagnostic);

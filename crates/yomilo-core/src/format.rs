@@ -84,63 +84,22 @@ fn block_text(block: &BlockNode) -> String {
             rows.join("\n")
         }
         BlockNode::ThematicBreak => "---".to_owned(),
-        BlockNode::Callout(callout) => {
-            let attributes = vec![
-                string_attribute("type", callout.kind.as_str()),
-                string_attribute("label", &callout.label),
-            ];
-            block_directive("callout", attributes, &blocks_text(&callout.blocks))
-        }
-        BlockNode::CodeGroup(group) => block_directive(
-            "code-group",
-            Vec::new(),
-            &group
-                .entries
-                .iter()
-                .map(|entry| code_text(&entry.value.code, Some(&entry.value.label)))
-                .collect::<Vec<_>>()
-                .join("\n\n"),
-        ),
-        BlockNode::Svg(svg) => {
-            let mut attributes = Vec::new();
-            optional_attribute(&mut attributes, "alt", svg.alt.as_deref());
-            optional_attribute(&mut attributes, "caption", svg.caption.as_deref());
-            if svg.zoom {
-                attributes.push("zoom".to_owned());
-            }
-            block_directive("svg", attributes, svg.body.as_str())
-        }
-        BlockNode::Image(image) => {
-            let mut attributes = vec![string_attribute("src", &image.src)];
-            optional_attribute(&mut attributes, "alt", image.alt.as_deref());
-            ratio_attribute(&mut attributes, image.ratio);
-            optional_attribute(&mut attributes, "caption", image.caption.as_deref());
-            if image.zoom {
-                attributes.push("zoom".to_owned());
-            }
-            format!("::image{}", attribute_block(attributes))
-        }
-        BlockNode::Video(video) => {
-            let mut attributes = vec![string_attribute("src", &video.src)];
-            ratio_attribute(&mut attributes, video.ratio);
-            optional_attribute(&mut attributes, "caption", video.caption.as_deref());
-            if video.loop_playback {
-                attributes.push("loop".to_owned());
-            }
-            format!("::video{}", attribute_block(attributes))
-        }
-        BlockNode::UrlCard(card) => {
-            format!("::url-card{{{}}}", string_attribute("href", &card.href))
-        }
-        BlockNode::TweetCard(card) => {
-            format!("::tweet-card{{{}}}", string_attribute("href", &card.href))
-        }
         BlockNode::Directive(directive) => {
             let attributes = directive
                 .attributes
                 .iter()
                 .filter_map(|attribute| match &attribute.value {
-                    AttributeValue::String(value) => Some(string_attribute(&attribute.name, value)),
+                    AttributeValue::String(value)
+                    | AttributeValue::Image(value)
+                    | AttributeValue::Video(value)
+                    | AttributeValue::Page(value)
+                    | AttributeValue::Tweet(value) => {
+                        Some(string_attribute(&attribute.name, value))
+                    }
+                    AttributeValue::Ratio(ratio) => Some(string_attribute(
+                        &attribute.name,
+                        &format!("{}/{}", ratio.width(), ratio.height()),
+                    )),
                     AttributeValue::Boolean(true) => Some(attribute.name.clone()),
                     AttributeValue::Boolean(false) => None,
                 })
@@ -153,6 +112,18 @@ fn block_text(block: &BlockNode) -> String {
                     block_directive(&directive.name, attributes, &blocks_text(blocks))
                 }
                 DirectiveContent::Text(text) => block_directive(&directive.name, attributes, text),
+                DirectiveContent::Svg(svg) => {
+                    block_directive(&directive.name, attributes, svg.as_str())
+                }
+                DirectiveContent::CodeEntries(entries) => block_directive(
+                    &directive.name,
+                    attributes,
+                    &entries
+                        .iter()
+                        .map(|entry| code_text(&entry.value.code, Some(&entry.value.label)))
+                        .collect::<Vec<_>>()
+                        .join("\n\n"),
+                ),
             }
         }
     }
@@ -346,21 +317,6 @@ fn string_attribute(name: &str, value: &str) -> String {
         "{name}=\"{}\"",
         value.replace('\\', "\\\\").replace('"', "\\\"")
     )
-}
-
-fn optional_attribute(attributes: &mut Vec<String>, name: &str, value: Option<&str>) {
-    if let Some(value) = value {
-        attributes.push(string_attribute(name, value));
-    }
-}
-
-fn ratio_attribute(attributes: &mut Vec<String>, ratio: Option<Ratio>) {
-    if let Some(ratio) = ratio {
-        attributes.push(string_attribute(
-            "ratio",
-            &format!("{}/{}", ratio.width(), ratio.height()),
-        ));
-    }
 }
 
 fn attribute_block(attributes: Vec<String>) -> String {

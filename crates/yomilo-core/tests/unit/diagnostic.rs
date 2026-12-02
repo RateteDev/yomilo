@@ -2,7 +2,7 @@ use std::ops::Range;
 use yomilo_core::{Diagnostic, DiagnosticClass, DiagnosticCode, StructureError, structure};
 
 fn rejected(input: &str) -> StructureError {
-    let error = match structure(input, &yomilo_core::Syntax::default()) {
+    let error = match structure(input, &crate::utils::standard()) {
         Ok(document) => panic!(
             "Expected independent errors to reject the document.\nInput:\n{input}\nActual success: {document:#?}"
         ),

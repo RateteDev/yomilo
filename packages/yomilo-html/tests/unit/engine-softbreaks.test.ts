@@ -1,10 +1,9 @@
 import { expect, test } from "bun:test";
-import { renderArticleBody } from "@yomilo/html/engine";
 import { defaultPreparationInputs } from "@yomilo/wasm";
 import type { Element, Root, RootContent } from "hast";
 import { fromHtmlIsomorphic } from "hast-util-from-html-isomorphic";
 import { visit } from "unist-util-visit";
-import { prepareSource } from "../utils/prepare.js";
+import { prepareSource, renderHtml } from "../utils/prepare.js";
 
 function textContent(node: Root | RootContent): string {
   if (node.type === "text") return node.value;
@@ -43,7 +42,7 @@ test("real engine softbreaks leave no gap beside Japanese text or punctuation bu
   const document = prepareSource(source, defaultPreparationInputs());
   const original = JSON.stringify(document);
   expect(original).toContain("\\n");
-  const article = renderArticleBody(document, {});
+  const article = renderHtml(document);
   expect(elements(article.html, "p").map(textContent)).toEqual(
     cases.map(([, expected]) => expected),
   );
@@ -67,9 +66,8 @@ test("softbreak decisions use visible characters across strong, emphasis, code a
     `English\n**words**\n\`123\`\n[link](${href})\nASCII`,
     `**CJK**\n。\n\`ASCII\`\n、\n[link](${href})\n「次」`,
   ];
-  const article = renderArticleBody(
+  const article = renderHtml(
     prepareSource(`# 題\n\n${paragraphs.join("\n\n")}\n`, defaultPreparationInputs()),
-    {},
   );
   expect(elements(article.html, "p").map(textContent)).toEqual([
     "前。強調後。",
@@ -122,7 +120,7 @@ English
 words
 :::
 `;
-  const article = renderArticleBody(prepareSource(source, defaultPreparationInputs()), {});
+  const article = renderHtml(prepareSource(source, defaultPreparationInputs()));
   expect(elements(article.html, "blockquote").map(textContent)).toEqual(["引用。続き。"]);
   expect(elements(article.html, "li").map(textContent)).toEqual(["項目。続き。", "次。"]);
   expect(elements(article.html, "p").map(textContent)).toEqual([
@@ -145,7 +143,7 @@ test("titles, headings, TOC and each table cell normalize their own inline text 
 | --- | ---: |
 | 語&#10;次 | one&#10;two |
 `;
-  const article = renderArticleBody(prepareSource(source, defaultPreparationInputs()), {});
+  const article = renderHtml(prepareSource(source, defaultPreparationInputs()));
   expect(article.title).toBe("題名");
   expect(article.headings.map((heading) => heading.text)).toEqual([
     "節次",
@@ -178,12 +176,15 @@ test("the renderer applies the same policy to all caption inputs without changin
   for (const { content } of document) {
     if (content.kind !== "block") continue;
     const block = content.value;
-    if (block.kind === "image" || block.kind === "video" || block.kind === "svg") {
-      block.value.caption = "日本語。 \n English\n次。\n続き。 語間 空白";
+    if (block.kind !== "directive") continue;
+    for (const attribute of block.value.attributes) {
+      if (attribute.name === "caption" && attribute.value.kind === "string") {
+        attribute.value.value = "日本語。 \n English\n次。\n続き。 語間 空白";
+      }
     }
   }
   const original = JSON.stringify(document);
-  const article = renderArticleBody(document, {});
+  const article = renderHtml(document);
   expect(elements(article.html, "figcaption").map(textContent)).toEqual([
     "日本語。English次。続き。 語間 空白",
     "日本語。English次。続き。 語間 空白",

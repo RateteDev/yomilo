@@ -97,13 +97,6 @@ pub enum BlockNode {
     CodeBlock(CodeBlock),
     Table(Table),
     ThematicBreak,
-    Callout(Callout),
-    CodeGroup(CodeGroup),
-    Svg(Svg),
-    Image(Image),
-    Video(Video),
-    UrlCard(UrlCard),
-    TweetCard(TweetCard),
     Directive(Directive),
 }
 
@@ -245,52 +238,10 @@ pub struct TableCell {
     pub content: Vec<Located<InlineNode>>,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "lowercase")]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub enum CalloutType {
-    Note,
-    Warning,
-    Caution,
-}
-impl CalloutType {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Note => "note",
-            Self::Warning => "warning",
-            Self::Caution => "caution",
-        }
-    }
-    pub fn default_label(self) -> &'static str {
-        match self {
-            Self::Note => "NOTE",
-            Self::Warning => "WARNING",
-            Self::Caution => "CAUTION",
-        }
-    }
-}
-
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct Callout {
-    pub id: ReferenceId,
-    pub kind: CalloutType,
-    pub label: String,
-    pub blocks: Vec<Located<BlockNode>>,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct CodeGroup {
-    pub entries: Vec<Located<CodeGroupEntry>>,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct CodeGroupEntry {
+pub struct CodeEntry {
     pub label: String,
     pub code: CodeBlock,
 }
@@ -309,27 +260,6 @@ impl Ratio {
     pub fn height(self) -> u32 {
         self.height
     }
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct Image {
-    pub src: String,
-    pub alt: Option<String>,
-    pub ratio: Option<Ratio>,
-    pub caption: Option<String>,
-    pub zoom: bool,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct Video {
-    pub src: String,
-    pub ratio: Option<Ratio>,
-    pub caption: Option<String>,
-    pub loop_playback: bool,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize)]
@@ -360,33 +290,9 @@ impl ValidatedSvg {
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct Svg {
-    pub id: ReferenceId,
-    pub body: ValidatedSvg,
-    pub alt: Option<String>,
-    pub caption: Option<String>,
-    pub zoom: bool,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct UrlCard {
-    pub href: String,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct TweetCard {
-    pub href: String,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 pub struct Directive {
     pub name: String,
+    pub id: Option<ReferenceId>,
     pub attributes: Vec<DirectiveAttribute>,
     pub content: DirectiveContent,
 }
@@ -406,6 +312,11 @@ pub struct DirectiveAttribute {
 pub enum AttributeValue {
     String(String),
     Boolean(bool),
+    Ratio(Ratio),
+    Image(String),
+    Video(String),
+    Page(String),
+    Tweet(String),
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -415,6 +326,8 @@ pub enum DirectiveContent {
     None,
     Blocks(Vec<Located<BlockNode>>),
     Text(String),
+    Svg(ValidatedSvg),
+    CodeEntries(Vec<Located<CodeEntry>>),
 }
 
 fn slices_equal<T>(a: &[Located<T>], b: &[Located<T>], eq: impl Fn(&T, &T) -> bool) -> bool {
@@ -466,22 +379,9 @@ fn blocks_equal(a: &[Located<BlockNode>], b: &[Located<BlockNode>]) -> bool {
                 && slices_equal(&a.rows, &b.rows, rows_equal)
         }
         (BlockNode::ThematicBreak, BlockNode::ThematicBreak) => true,
-        (BlockNode::Callout(a), BlockNode::Callout(b)) => {
-            a.id == b.id
-                && a.kind == b.kind
-                && a.label == b.label
-                && blocks_equal(&a.blocks, &b.blocks)
-        }
-        (BlockNode::CodeGroup(a), BlockNode::CodeGroup(b)) => {
-            slices_equal(&a.entries, &b.entries, |a, b| a == b)
-        }
-        (BlockNode::Svg(a), BlockNode::Svg(b)) => a == b,
-        (BlockNode::Image(a), BlockNode::Image(b)) => a == b,
-        (BlockNode::Video(a), BlockNode::Video(b)) => a == b,
-        (BlockNode::UrlCard(a), BlockNode::UrlCard(b)) => a == b,
-        (BlockNode::TweetCard(a), BlockNode::TweetCard(b)) => a == b,
         (BlockNode::Directive(a), BlockNode::Directive(b)) => {
             a.name == b.name
+                && a.id == b.id
                 && a.attributes.len() == b.attributes.len()
                 && a.attributes
                     .iter()
@@ -490,6 +390,9 @@ fn blocks_equal(a: &[Located<BlockNode>], b: &[Located<BlockNode>]) -> bool {
                 && match (&a.content, &b.content) {
                     (DirectiveContent::Blocks(a), DirectiveContent::Blocks(b)) => {
                         blocks_equal(a, b)
+                    }
+                    (DirectiveContent::CodeEntries(a), DirectiveContent::CodeEntries(b)) => {
+                        slices_equal(a, b, |a, b| a == b)
                     }
                     (a, b) => a == b,
                 }

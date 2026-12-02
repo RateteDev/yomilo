@@ -1,3 +1,9 @@
+#[path = "utils/syntax.rs"]
+mod utils;
+
+#[path = "utils/directive.rs"]
+mod directive;
+
 #[path = "unit/structure.rs"]
 mod structure;
 

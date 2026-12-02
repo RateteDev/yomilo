@@ -1,6 +1,6 @@
 use yomilo_core::{
     InputState, MediaDelivery, MediaDimensions, MediaKind, RequiredInputs, TweetDateTime,
-    TweetState, TweetUnavailableReason, interpret_tweet_result, interpret_url_card_page,
+    TweetState, TweetUnavailableReason, interpret_page_title, interpret_tweet_result,
     required_inputs, segment,
 };
 
@@ -24,7 +24,7 @@ fn required_inputs_are_listed_per_segment_and_ignore_code() {
         source,
         None,
         InputState::Complete,
-        &yomilo_core::Syntax::default(),
+        &crate::utils::standard(),
     )
     .unwrap_or_else(|error| panic!("{error:#?}"));
     let listed: Vec<_> = batch.segments.iter().map(required_inputs).collect();
@@ -42,11 +42,11 @@ fn required_inputs_are_listed_per_segment_and_ignore_code() {
                 ..none.clone()
             },
             RequiredInputs {
-                url_cards: vec!["https://example.com/".to_owned()],
+                pages: vec!["https://example.com/".to_owned()],
                 ..none.clone()
             },
             RequiredInputs {
-                tweet_cards: vec!["https://x.com/example/status/1".to_owned()],
+                tweets: vec!["https://x.com/example/status/1".to_owned()],
                 ..none.clone()
             },
             none,
@@ -57,21 +57,21 @@ fn required_inputs_are_listed_per_segment_and_ignore_code() {
 #[test]
 fn url_card_title_prefers_og_title_in_either_attribute_order_and_decodes_entities() {
     assert_eq!(
-        interpret_url_card_page(
+        interpret_page_title(
             r#"<title>Fallback</title><meta property="og:title" content="A &amp; B">"#
         ),
         Some("A & B".to_owned())
     );
     assert_eq!(
-        interpret_url_card_page(r#"<META CONTENT='&#x3042;' NAME='og:title'>"#),
+        interpret_page_title(r#"<META CONTENT='&#x3042;' NAME='og:title'>"#),
         Some("あ".to_owned())
     );
     assert_eq!(
-        interpret_url_card_page("<title>\n  Page &lt;1&gt;  </title>"),
+        interpret_page_title("<title>\n  Page &lt;1&gt;  </title>"),
         Some("Page <1>".to_owned())
     );
-    assert_eq!(interpret_url_card_page("<title>  </title>"), None);
-    assert_eq!(interpret_url_card_page("<p>no title</p>"), None);
+    assert_eq!(interpret_page_title("<title>  </title>"), None);
+    assert_eq!(interpret_page_title("<p>no title</p>"), None);
 }
 
 #[test]

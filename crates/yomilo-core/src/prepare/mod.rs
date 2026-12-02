@@ -6,14 +6,12 @@ pub use code::{
     CodeLanguage, CodeLanguageDefinition, PLAIN_LANGUAGE_NAMES, code_languages,
     recognize_code_language,
 };
-pub use inputs::{
-    RequiredInputs, interpret_tweet_result, interpret_url_card_page, required_inputs,
-};
+pub use inputs::{RequiredInputs, interpret_page_title, interpret_tweet_result, required_inputs};
 pub use model::*;
 
 use crate::{
-    BlockNode, CodeGroup, DirectiveContent, FoldIntent, HeadingLevel, Located, Segment,
-    SegmentContent, SourceSpan,
+    AttributeValue, BlockNode, CodeEntry, Directive, DirectiveContent, FoldIntent, HeadingLevel,
+    Located, Segment, SegmentContent, SourceSpan,
 };
 use std::collections::BTreeSet;
 
@@ -145,109 +143,129 @@ impl Builder<'_> {
             BlockNode::CodeBlock(code) => RenderBlockNode::CodeBlock(code::prepare_code(code)?),
             BlockNode::Table(table) => RenderBlockNode::Table(table.clone()),
             BlockNode::ThematicBreak => RenderBlockNode::ThematicBreak,
-            BlockNode::Callout(callout) => RenderBlockNode::Callout(RenderCallout {
-                id: callout.id.clone(),
-                kind: callout.kind,
-                label: callout.label.clone(),
-                blocks: self.blocks(&callout.blocks)?,
-            }),
-            BlockNode::CodeGroup(group) => {
-                RenderBlockNode::CodeGroup(self.code_group(group, span)?)
+            BlockNode::Directive(directive) => {
+                RenderBlockNode::Directive(self.directive(directive, span)?)
             }
-            BlockNode::Svg(svg) => {
-                let mut svg = svg.clone();
-                crate::svg::namespace(&mut svg.body, &format!("yomilo-{}", svg.id.as_str()), span)
-                    .map_err(|diagnostic| PreparationError::InvalidDocument {
-                        message: diagnostic.message,
-                        span: diagnostic.span,
-                    })?;
-                RenderBlockNode::Svg(svg)
-            }
-            BlockNode::Image(image) => RenderBlockNode::Image(RenderImage {
-                src: image.src.clone(),
-                delivery: self.media(MediaKind::Image, &image.src, span)?,
-                alt: image.alt.clone(),
-                ratio: image.ratio,
-                caption: image.caption.clone(),
-                zoom: image.zoom,
-            }),
-            BlockNode::Video(video) => RenderBlockNode::Video(RenderVideo {
-                src: video.src.clone(),
-                delivery: self.media(MediaKind::Video, &video.src, span)?,
-                ratio: video.ratio,
-                caption: video.caption.clone(),
-                loop_playback: video.loop_playback,
-            }),
-            BlockNode::UrlCard(card) => {
-                let fetch = self
-                    .inputs
-                    .url_cards
-                    .get(&card.href)
-                    .cloned()
-                    .unwrap_or_default();
-                if let FetchState::Available(delivery) = &fetch.icon {
-                    validate_delivery(delivery, MediaKind::Image, span)?;
-                }
-                RenderBlockNode::UrlCard(RenderUrlCard {
-                    href: card.href.clone(),
-                    title: fetch.title,
-                    icon: fetch.icon,
-                })
-            }
-            BlockNode::TweetCard(card) => {
-                let state = self
-                    .inputs
-                    .tweet_cards
-                    .get(&card.href)
-                    .cloned()
-                    .unwrap_or_default();
-                if let TweetState::Available(tweet) = &state {
-                    validate_tweet(tweet, span)?;
-                }
-                RenderBlockNode::TweetCard(RenderTweetCard {
-                    href: card.href.clone(),
-                    state,
-                })
-            }
-            BlockNode::Directive(directive) => RenderBlockNode::Directive(RenderDirective {
-                name: directive.name.clone(),
-                attributes: directive.attributes.clone(),
-                content: match &directive.content {
-                    DirectiveContent::None => RenderDirectiveContent::None,
-                    DirectiveContent::Blocks(blocks) => {
-                        RenderDirectiveContent::Blocks(self.blocks(blocks)?)
-                    }
-                    DirectiveContent::Text(text) => RenderDirectiveContent::Text(text.clone()),
-                },
-            }),
         })
     }
 
-    fn code_group(
-        &self,
-        group: &CodeGroup,
+    fn directive(
+        &mut self,
+        directive: &Directive,
         span: SourceSpan,
-    ) -> Result<RenderCodeGroup, PreparationError> {
-        if group.entries.is_empty() {
+    ) -> Result<RenderDirective, PreparationError> {
+        let attributes = directive
+            .attributes
+            .iter()
+            .map(|attribute| {
+                Ok(RenderDirectiveAttribute {
+                    name: attribute.name.clone(),
+                    value: self.attribute(&attribute.value, span)?,
+                })
+            })
+            .collect::<Result<_, PreparationError>>()?;
+        let content = match &directive.content {
+            DirectiveContent::None => RenderDirectiveContent::None,
+            DirectiveContent::Blocks(blocks) => {
+                RenderDirectiveContent::Blocks(self.blocks(blocks)?)
+            }
+            DirectiveContent::Text(text) => RenderDirectiveContent::Text(text.clone()),
+            DirectiveContent::Svg(svg) => {
+                let id =
+                    directive
+                        .id
+                        .as_ref()
+                        .ok_or_else(|| PreparationError::InvalidDocument {
+                            message: "A directive holding SVG must have a Core-assigned ID"
+                                .to_owned(),
+                            span,
+                        })?;
+                let mut svg = svg.clone();
+                crate::svg::namespace(&mut svg, &format!("yomilo-{}", id.as_str()), span).map_err(
+                    |diagnostic| PreparationError::InvalidDocument {
+                        message: diagnostic.message,
+                        span: diagnostic.span,
+                    },
+                )?;
+                RenderDirectiveContent::Svg(svg)
+            }
+            DirectiveContent::CodeEntries(entries) => {
+                RenderDirectiveContent::CodeEntries(self.code_entries(entries, span)?)
+            }
+        };
+        Ok(RenderDirective {
+            name: directive.name.clone(),
+            id: directive.id.clone(),
+            attributes,
+            content,
+        })
+    }
+
+    fn attribute(
+        &self,
+        value: &AttributeValue,
+        span: SourceSpan,
+    ) -> Result<RenderAttributeValue, PreparationError> {
+        Ok(match value {
+            AttributeValue::String(value) => RenderAttributeValue::String(value.clone()),
+            AttributeValue::Boolean(value) => RenderAttributeValue::Boolean(*value),
+            AttributeValue::Ratio(ratio) => RenderAttributeValue::Ratio(*ratio),
+            AttributeValue::Image(src) => RenderAttributeValue::Image {
+                src: src.clone(),
+                delivery: self.media(MediaKind::Image, src, span)?,
+            },
+            AttributeValue::Video(src) => RenderAttributeValue::Video {
+                src: src.clone(),
+                delivery: self.media(MediaKind::Video, src, span)?,
+            },
+            AttributeValue::Page(href) => {
+                let fetch = self.inputs.pages.get(href).cloned().unwrap_or_default();
+                if let FetchState::Available(delivery) = &fetch.icon {
+                    validate_delivery(delivery, MediaKind::Image, span)?;
+                }
+                RenderAttributeValue::Page {
+                    href: href.clone(),
+                    title: fetch.title,
+                    icon: fetch.icon,
+                }
+            }
+            AttributeValue::Tweet(href) => {
+                let state = self.inputs.tweets.get(href).cloned().unwrap_or_default();
+                if let TweetState::Available(tweet) = &state {
+                    validate_tweet(tweet, span)?;
+                }
+                RenderAttributeValue::Tweet {
+                    href: href.clone(),
+                    state,
+                }
+            }
+        })
+    }
+
+    fn code_entries(
+        &self,
+        group: &[Located<CodeEntry>],
+        span: SourceSpan,
+    ) -> Result<Vec<Located<RenderCodeEntry>>, PreparationError> {
+        if group.is_empty() {
             return Err(PreparationError::InvalidDocument {
-                message: "A CodeGroup must have at least one labelled code entry".to_owned(),
+                message: "Code entries must contain at least one labelled code block".to_owned(),
                 span,
             });
         }
         let mut labels = BTreeSet::new();
-        let entries = group
-            .entries
+        group
             .iter()
             .enumerate()
             .map(|(index, entry)| {
                 if entry.value.label.trim().is_empty() || !labels.insert(&entry.value.label) {
                     return Err(PreparationError::InvalidDocument {
-                        message: "CodeGroup labels must be nonempty and unique".to_owned(),
+                        message: "Code entry labels must be nonempty and unique".to_owned(),
                         span: entry.span,
                     });
                 }
                 Ok(Located {
-                    value: RenderCodeGroupEntry {
+                    value: RenderCodeEntry {
                         index,
                         label: entry.value.label.clone(),
                         code: code::prepare_code(&entry.value.code)?,
@@ -255,8 +273,7 @@ impl Builder<'_> {
                     span: entry.span,
                 })
             })
-            .collect::<Result<_, PreparationError>>()?;
-        Ok(RenderCodeGroup { entries })
+            .collect()
     }
 
     fn media(

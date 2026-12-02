@@ -10,7 +10,14 @@
     "./frontmatter": "./src/frontmatter.ts",
     "./markdown": "./src/markdown/index.ts",
     "./phrase-wrap": "./src/phrase-wrap.ts",
-    "./validation": "./src/validation/index.ts"
+    "./validation": "./src/validation/index.ts",
+    "./directives/callout": "./src/directives/callout.ts",
+    "./directives/code-group": "./src/directives/code-group.ts",
+    "./directives/svg": "./src/directives/svg.ts",
+    "./directives/image": "./src/directives/image.ts",
+    "./directives/video": "./src/directives/video.ts",
+    "./directives/url-card": "./src/directives/url-card.ts",
+    "./directives/tweet-card": "./src/directives/tweet-card.ts"
   },
   "files": [
     "src"
@@ -27,6 +34,7 @@
   },
   "devDependencies": {
     "@yomilo/core": "workspace:*",
+    "@yomilo/directives": "workspace:*",
     "unist-util-visit": "^5.0.0"
   }
 }

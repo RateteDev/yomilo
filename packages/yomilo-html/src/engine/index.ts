@@ -14,9 +14,19 @@ export {
 export { formatEngineError, formatRejectedSegments } from "../format-engine-error.js";
 export {
   createHtmlRenderer,
-  type DirectiveHtml,
-  type DirectiveHtmlRenderers,
   type RenderArticleBodyResult,
   renderArticleBody,
 } from "../render-engine-article.js";
+export {
+  booleanAttribute,
+  type DirectiveHtml,
+  type DirectiveHtmlContext,
+  type DirectiveHtmlRenderers,
+  element,
+  inlineText,
+  ratioAttribute,
+  requiredAttribute,
+  resolveEngineMedia,
+  stringAttribute,
+} from "../render-parts.js";
 export type { Diagnostic, Frontmatter, Heading } from "../types.js";

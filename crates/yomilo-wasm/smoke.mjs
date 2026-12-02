@@ -15,9 +15,12 @@ import * as raw from "./pkg/yomilo_wasm.js";
 const path = process.argv[2];
 if (!path) throw new Error("Usage: node smoke.mjs <markdown-file>");
 const source = await readFile(path, "utf8");
+const syntax = JSON.parse(
+  await readFile(new URL("../yomilo-core/tests/fixtures/syntax.json", import.meta.url), "utf8"),
+);
 
-const batch = segment(source, null, "complete", { directives: [] });
-assert.deepEqual(batch, JSON.parse(raw.segment(source, "null", "complete", '{"directives":[]}')));
+const batch = segment(source, null, "complete", syntax);
+assert.deepEqual(batch, JSON.parse(raw.segment(source, "null", "complete", JSON.stringify(syntax))));
 assert.equal(batch.pending, "");
 for (const item of batch.segments) assert.notEqual(item.content.kind, "rejected");
 
@@ -32,13 +35,13 @@ for (const item of batch.segments) {
       kind: "embedded",
       value: { mediaType: "video/mp4", bytes: "AAAAAA==" },
     };
-  for (const href of required.urlCards)
-    inputs.urlCards[href] = {
+  for (const href of required.pages)
+    inputs.pages[href] = {
       title: { state: "available", value: "Smoke title" },
       icon: { state: "missing" },
     };
-  for (const href of required.tweetCards)
-    inputs.tweetCards[href] = {
+  for (const href of required.tweets)
+    inputs.tweets[href] = {
       state: "unavailable",
       value: { reason: { kind: "missing" } },
     };
@@ -51,17 +54,18 @@ const json = JSON.stringify(
   ),
 );
 assert.deepEqual(ready, JSON.parse(json));
-const canonical = formatSource(source, { directives: [] });
-assert.equal(formatSource(canonical, { directives: [] }), canonical);
-assert.equal(checkCanonical(canonical, { directives: [] }).canonical, true);
+const canonical = formatSource(source, syntax);
+assert.equal(formatSource(canonical, syntax), canonical);
+assert.equal(checkCanonical(canonical, syntax).canonical, true);
 
 function visit(blocks, callback) {
   for (const block of blocks) {
     callback(block);
     if (block.kind === "list")
       for (const item of block.value.items) visit(item.blocks, callback);
-    if (block.kind === "quote" || block.kind === "callout")
-      visit(block.value.blocks, callback);
+    if (block.kind === "quote") visit(block.value.blocks, callback);
+    if (block.kind === "directive" && block.value.content.kind === "blocks")
+      visit(block.value.content.value, callback);
   }
 }
 const kinds = {};

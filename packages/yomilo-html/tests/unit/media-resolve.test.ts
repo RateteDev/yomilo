@@ -3,14 +3,13 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type MediaResolveOptions, resolveMedia } from "@yomilo/html";
-import { renderArticleBody } from "@yomilo/html/engine";
 import { defaultPreparationInputs, type PreparationInputs } from "@yomilo/wasm";
 import { fromHtmlIsomorphic } from "hast-util-from-html-isomorphic";
 import { toHtml } from "hast-util-to-html";
-import { prepareSource } from "../utils/prepare.js";
+import { prepareSource, renderHtml } from "../utils/prepare.js";
 
 async function render(source: string, media: MediaResolveOptions, inputs: PreparationInputs) {
-  const article = renderArticleBody(prepareSource(source, inputs), {});
+  const article = renderHtml(prepareSource(source, inputs));
   const tree = fromHtmlIsomorphic(article.html, { fragment: true });
   await resolveMedia(tree, media);
   return { html: toHtml(tree) };
@@ -98,7 +97,7 @@ test("embeds the avatars and photos of a tweet card, and leaves the card's own l
   const media = { mode: "inline" as const, baseDir: directory, warn: () => undefined };
   const source = '::tweet-card{href="https://x.com/handle/status/1"}\n';
   const inputs = defaultPreparationInputs();
-  inputs.tweetCards[permalink] = {
+  inputs.tweets[permalink] = {
     state: "available",
     value: {
       id: "1",

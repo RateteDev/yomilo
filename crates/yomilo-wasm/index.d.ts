@@ -12,6 +12,7 @@ import type { TweetState } from "./types/TweetState.js";
 
 export type { Diagnostic } from "./types/Diagnostic.js";
 export type { MediaDelivery } from "./types/MediaDelivery.js";
+export type { AttributeKind } from "./types/AttributeKind.js";
 export type { AttributeValue } from "./types/AttributeValue.js";
 export type { BlockNode } from "./types/BlockNode.js";
 export type { ContentKind } from "./types/ContentKind.js";
@@ -19,9 +20,12 @@ export type { Directive } from "./types/Directive.js";
 export type { DirectiveContent } from "./types/DirectiveContent.js";
 export type { DirectiveSyntax } from "./types/DirectiveSyntax.js";
 export type { RenderBlockNode } from "./types/RenderBlockNode.js";
+export type { Ratio } from "./types/Ratio.js";
+export type { RenderAttributeValue } from "./types/RenderAttributeValue.js";
 export type { RenderDirective } from "./types/RenderDirective.js";
 export type { SourceSpan } from "./types/SourceSpan.js";
 export type { TweetData } from "./types/TweetData.js";
+export type { ValidatedSvg } from "./types/ValidatedSvg.js";
 export type {
   CanonicalCheckResult,
   Cursor,
@@ -60,7 +64,7 @@ export function prepareSegment(
   inputs: PreparationInputs,
 ): RenderSegment;
 /** 取得したページのHTMLからURLカードの題名を読む。無ければnull。 */
-export function interpretUrlCardPage(html: string): string | null;
+export function interpretPageTitle(html: string): string | null;
 /** Xの`tweet-result`の応答を読む。画像は参照で返す。 */
 export function interpretTweetResult(id: string, json: string): TweetState;
 export function formatSource(source: string, syntax: Syntax): string;

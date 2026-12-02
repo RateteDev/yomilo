@@ -21,9 +21,9 @@ pub fn prepare_segment(segment_json: &str, inputs_json: &str) -> Result<String, 
     json::prepare_segment_json(segment_json, inputs_json).map_err(js_error)
 }
 
-#[wasm_bindgen(js_name = interpretUrlCardPage)]
-pub fn interpret_url_card_page(html: &str) -> Result<String, JsError> {
-    json::interpret_url_card_page_json(html).map_err(js_error)
+#[wasm_bindgen(js_name = interpretPageTitle)]
+pub fn interpret_page_title(html: &str) -> Result<String, JsError> {
+    json::interpret_page_title_json(html).map_err(js_error)
 }
 
 #[wasm_bindgen(js_name = interpretTweetResult)]

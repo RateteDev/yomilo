@@ -53,8 +53,8 @@ AIエージェントの出力や記事を、読みやすいHTMLにする部品�
 パッケージは[GitHub Releases](https://github.com/RateteDev/yomilo/releases)のtarballで配っています。
 
 ```sh
-# 中核のWASMとHTMLの描画部を導入する（版はReleasesの最新に合わせる。例はv0.1.0）
-bun add https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-wasm-0.1.0.tgz https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-html-0.1.0.tgz
+# 中核のWASM・入口・記法・HTMLの描画部を導入する（版はReleasesの最新に合わせる。例はv0.1.0）
+bun add https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-wasm-0.1.0.tgz https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-core-0.1.0.tgz https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-directives-0.1.0.tgz https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-html-0.1.0.tgz
 # 最小テーマのCSSを使うときに導入する
 bun add https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-theme-0.1.0.tgz
 ```
@@ -62,17 +62,26 @@ bun add https://github.com/RateteDev/yomilo/releases/download/v0.1.0/yomilo-them
 ## 使い方
 
 ```ts
-import { renderArticleBody } from "@yomilo/html/engine";
-import { defaultPreparationInputs, prepareSegment, segment } from "@yomilo/wasm";
+import { createYomilo } from "@yomilo/core";
+import { callout } from "@yomilo/directives/callout";
+import { calloutHtml } from "@yomilo/html/directives/callout";
+import { createHtmlRenderer } from "@yomilo/html/engine";
+import * as engine from "@yomilo/wasm";
+
+const yomilo = createYomilo({ engine, directives: [callout], rules: [] });
+const toHtml = createHtmlRenderer(yomilo, { callout: calloutHtml });
 
 const source = await Bun.file("article.md").text();
 // 判定
-const { segments } = segment(source, null, "complete");
+const { segments, problems } = yomilo.check(source);
 // 描画準備（取得結果が空の既定の入力）
-const inputs = defaultPreparationInputs();
+const inputs = engine.defaultPreparationInputs();
 // 描画
-const { html, title, diagnostics } = renderArticleBody(segments.map((s) => prepareSegment(s, inputs)));
+const { html, title, diagnostics } = toHtml(segments.map((s) => engine.prepareSegment(s, inputs)));
 ```
+
+記法は`@yomilo/directives`の`callout`・`code-group`・`svg`・`image`・`video`・`url-card`・`tweet-card`から選びます。
+`defineDirective`と`defineRule`で、利用側の記法と規則も同じように足せます。
 
 `@yomilo/html`はTypeScriptのソースで配るため、BunやバンドラーなどTypeScriptを扱える環境で使います。
 WorkersとブラウザでのWASMの読み込みは[別の文書](docs/WorkersとブラウザでのWASM.md)にあります。

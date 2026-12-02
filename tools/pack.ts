@@ -21,6 +21,7 @@ type Manifest = {
   version?: string;
   workspaces?: string[];
   dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
 };
 
@@ -64,6 +65,7 @@ try {
     ) as Manifest & { name: string };
     const body: Manifest = { name, version, ...rest } as Manifest;
     pin(body.dependencies);
+    pin(body.devDependencies);
     pin(body.peerDependencies);
     writeFileSync(join(target, "package.json"), `${JSON.stringify(body, null, 2)}\n`);
     const result = Bun.spawnSync(["bun", "pm", "pack", "--quiet", "--destination", out], {
