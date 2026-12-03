@@ -1,8 +1,8 @@
 import type { AnyDirectivePlugin, DirectivePlugin } from "./directive.js";
-import { blankLineDiagnostics } from "./engine/blank-lines.ts";
 import { applyFixes, chooseFixes } from "./engine/fix.ts";
 import { prepareSegmentValue } from "./engine/prepare.ts";
 import { segmentSource } from "./engine/segment.ts";
+import { indexOfByte, Source } from "./engine/source.ts";
 import { wellFormed } from "./engine/text.ts";
 import type {
   Diagnostic,
@@ -89,6 +89,15 @@ export function spanText(source: string, span: SourceSpan): string {
   return decoder.decode(encoder.encode(source).slice(span.start.byteOffset, span.end.byteOffset));
 }
 
+export function sourceSpan(source: string, start: number, end: number): SourceSpan {
+  const index = (byte: number): number => {
+    const found = indexOfByte(source, byte);
+    if (found === null) throw new Error(`Byte offset ${byte} is not on a character boundary`);
+    return found;
+  };
+  return new Source(source).span(index(start), index(end));
+}
+
 function fixOnce(
   source: string,
   problems: readonly Problem[],
@@ -166,7 +175,7 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
     const text = wellFormed(source);
     const segments = segmentSource(text, syntax, idPrefix);
     const reports = new Map<number, Diagnostic[]>();
-    const problems: Problem[] = blankLineDiagnostics(text, segments).map(fromDiagnostic);
+    const problems: Problem[] = [];
     const record = (
       plugin: string,
       segment: Segment | null,
@@ -212,7 +221,7 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
     }
     for (const rule of options.rules) {
       rule.body?.({ source: text, segments }, (segment, message, fix) =>
-        record(rule.name, segment, segment?.span ?? null, message, fix),
+        record(rule.name, segment, segment?.span ?? fix?.span ?? null, message, fix),
       );
     }
     const bytes = encoder.encode(source);

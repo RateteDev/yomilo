@@ -8,10 +8,6 @@ function diagnosticsOf(source: string, syntax: Syntax = standard): Diagnostic[] 
   );
 }
 
-function inlineText(value: unknown): string {
-  return JSON.stringify(value, (key, item) => (key === "span" ? undefined : item));
-}
-
 test("paragraph soft breaks keep newlines in every line ending style", () => {
   for (const [input, expected] of [
     ["一行目\n二行目\n", "一行目\n二行目"],

@@ -92,10 +92,10 @@ if (problems.length > 0) console.error(formatProblems("article.md", problems));
 記法は`@yomilo/directives`の`callout`・`code-group`・`fold`・`svg`・`image`・`video`・`url-card`・`tweet-card`から、使うものだけを選びます。
 `image`・`video`・`url-card`・`tweet-card`は描画準備で外部の値を使うため、`prepare`へ取得の手段（`image`・`video`・`page`・`tweet`）を渡します。並べた記法が求める手段が欠けると型の誤りになります。
 ページとポストを取りに行く手段は、サーバーで使う`@yomilo/directives/url-card/fetch`の`fetchPage`と`@yomilo/directives/tweet-card/fetch`の`fetchTweet`を同梱しています。`@yomilo/html`は描くことだけを受け持ち、ブラウザでも使えます。
-規則は`@yomilo/rules`の`cjk-spacing`（日本語と英字の間の空白）と`svg-colors`（SVGの色をテーマに任せる）から選べます。
+規則は`@yomilo/rules`の`blank-lines`（余分な空行と末尾の改行）・`cjk-spacing`（日本語と英字の間の空白）・`svg-colors`（SVGの色をテーマに任せる）から選べます。
 段落の中の改行は、そのまま改行として描きます。同じ行に描きたい文は1行で書き、段落は空行で分けます。
 `check`は`fix`を渡さなければ指摘だけを返し、`source`は渡した原稿のまま、`fixes`は空になります。
-`fix: "safe"`を渡すと、記法の少しの誤り（`* `の箇条書き、言語名の無いコードフェンス、ハードブレーク、余分な空行など）と、プラグインが直し方を添えた指摘を直してから判定します。`fix: "unsafe"`は、書いた情報を捨てるなど意味が変わりうる直し（コードグループの外のコードのメタ情報の削除など）も行います。
+`fix: "safe"`を渡すと、記法の少しの誤り（`* `の箇条書き、言語名の無いコードフェンス、ハードブレークなど）と、プラグインが直し方を添えた指摘を直してから判定します。`fix: "unsafe"`は、書いた情報を捨てるなど意味が変わりうる直し（コードグループの外のコードのメタ情報の削除など）も行います。
 `segments`と`problems`の位置は、同じ結果の`source`を指します。`fixes`には直したものが1件ずつ、直す前と後の文字列とともに入ります。直さなかった指摘のうち直せるものは、`problems`の`fix`に直し方が入ります。
 1つのページに本文を複数並べるときは、`yomilo.check(source, { idPrefix: "p1-" })`のように本文ごとの接頭辞を渡すと、HTMLのidが重複しません。
 

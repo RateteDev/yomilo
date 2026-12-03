@@ -4,6 +4,7 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./blank-lines": "./src/blank-lines.ts",
     "./cjk-spacing": "./src/cjk-spacing.ts",
     "./svg-colors": "./src/svg-colors.ts"
   },

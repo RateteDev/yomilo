@@ -6,6 +6,7 @@ export {
   type FixLevel,
   type HostOf,
   type Problem,
+  sourceSpan,
   spanText,
   type Yomilo,
   type YomiloOptions,

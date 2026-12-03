@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { createYomilo } from "@yomilo/core";
+import { blankLines } from "@yomilo/rules/blank-lines";
 
-const yomilo = createYomilo({ directives: [], rules: [] });
+const yomilo = createYomilo({ directives: [], rules: [blankLines] });
 
 test("extra blank lines around and between blocks are fixed while code keeps its blank lines", () => {
   const source = "\n\n# 題\n\n\n本文\n\n\n\n```text\na\n\n\nb\n```\n\n\n";
@@ -12,4 +13,12 @@ test("extra blank lines around and between blocks are fixed while code keeps its
 
 test("a missing final line break is added", () => {
   expect(yomilo.check("# 題\n\n本文", { fix: "safe" }).source).toBe("# 題\n\n本文\n");
+});
+
+test("blank lines are reported with their position without rejecting a block", () => {
+  const result = yomilo.check("# 題\n\n\n本文\n");
+  expect(result.segments.map((segment) => segment.content.kind)).toEqual(["block", "block"]);
+  expect(result.problems.map((problem) => [problem.plugin, problem.span?.start.line])).toEqual([
+    ["blank-lines", 1],
+  ]);
 });

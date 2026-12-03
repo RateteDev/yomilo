@@ -37,7 +37,7 @@ export interface SourceSpan {
   end: SourcePoint;
 }
 
-export type DiagnosticClass = "invalid-syntax" | "unsupported" | "semantic" | "non-canonical";
+export type DiagnosticClass = "invalid-syntax" | "unsupported" | "semantic";
 
 export type DiagnosticCode =
   | "unclosed-directive"
@@ -65,7 +65,6 @@ export type DiagnosticCode =
   | "invalid-list-number"
   | "invalid-table"
   | "unsafe-reference"
-  | "extra-blank-line"
   | "parser-failure"
   | "missing-position"
   | "resource-limit"
