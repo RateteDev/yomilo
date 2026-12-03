@@ -10,3 +10,10 @@ test("a space between CJK and Latin text rejects the paragraph that holds it", (
     ["cjk-spacing", 3],
   ]);
 });
+
+test("the fix removes the space between CJK and Latin text", () => {
+  const yomilo = createYomilo({ directives: [], rules: [cjkSpacing] });
+  expect(yomilo.fix("# 題\n\nYomilo は `check` で検査する。\n").source).toBe(
+    "# 題\n\nYomiloは`check`で検査する。\n",
+  );
+});

@@ -1,6 +1,6 @@
 import { defineDirective } from "@yomilo/core";
 
-const TYPES = new Set(["note", "warning", "caution"]);
+const TYPES = ["note", "warning", "caution"];
 
 export const callout = defineDirective({
   name: "callout",
@@ -10,8 +10,15 @@ export const callout = defineDirective({
     label: { type: "string" },
   },
   check: ({ attributes }, report) => {
-    if (attributes.type !== undefined && !TYPES.has(attributes.type)) {
-      report("type", "Callout type must be note, warning, or caution");
-    }
+    const type = attributes.type;
+    if (type === undefined || TYPES.includes(type)) return;
+    const written = type.trim().toLowerCase();
+    const candidates =
+      written === "" ? [] : TYPES.filter((candidate) => candidate.startsWith(written));
+    report(
+      "type",
+      "Callout type must be note, warning, or caution",
+      candidates.length === 1 ? candidates[0] : undefined,
+    );
   },
 });
