@@ -9,3 +9,7 @@ test("extra blank lines around and between blocks are fixed while code keeps its
     "# 題\n\n本文\n\n```text\na\n\n\nb\n```\n",
   );
 });
+
+test("a missing final line break is added", () => {
+  expect(yomilo.check("# 題\n\n本文", { fix: "safe" }).source).toBe("# 題\n\n本文\n");
+});

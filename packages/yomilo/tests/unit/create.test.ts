@@ -63,14 +63,6 @@ test("a body rule rejects every title after the first", () => {
   ]);
 });
 
-test("the canonical check fails on a plugin problem that the engine alone would accept", () => {
-  const result = yomilo.checkCanonical('::youtube{id="abc" title="設定"}\n');
-  expect(result.canonical).toBe(false);
-  expect(result.problems.map((problem) => [problem.plugin, problem.code])).toEqual([
-    ["youtube", "plugin"],
-  ]);
-});
-
 test("a lone surrogate in the source is read as a replacement character", () => {
   const [segment] = createYomilo({ directives: [], rules: [] }).check("a\ud800b\n").segments;
   expect(segment?.content).toMatchObject({

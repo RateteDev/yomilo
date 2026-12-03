@@ -65,11 +65,9 @@ export type DiagnosticCode =
   | "invalid-list-number"
   | "invalid-table"
   | "unsafe-reference"
-  | "non-canonical-source"
   | "extra-blank-line"
   | "parser-failure"
   | "missing-position"
-  | "round-trip-mismatch"
   | "resource-limit"
   | "invalid-syntax-declaration"
   | "plugin";

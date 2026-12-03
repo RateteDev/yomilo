@@ -147,7 +147,6 @@ const githubRepo = defineDirective({
 
 `check`や規則が報告したセグメントは、拒否されたセグメントとして原文のまま描かれ、`problems`に行と列が返ります。
 直し方がはっきりしているときは、報告に直し方を添えると`check`の`fix`で直されます。ディレクティブは`report("type", "…", { value: "warning" })`のように直した属性の値を、規則は`report(segment, "…", { span, text })`のように置き換える範囲と文字列を添えます。意味が変わりうる直しには`unsafe: true`を付けます。
-整形と正規形の検査は`yomilo.format`と`yomilo.checkCanonical`を使うと、記法と規則の検査も通ります。
 HTMLの描画は`createHtmlRenderer`へ記法ごとに渡し、並べた記法の描画が欠けると型の誤りになります。
 
 ## テーマ

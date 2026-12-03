@@ -1,10 +1,8 @@
 import type { AnyDirectivePlugin, DirectivePlugin } from "./directive.js";
 import { blankLineDiagnostics } from "./engine/blank-lines.ts";
-import { StructureError } from "./engine/diagnostic.ts";
-import { formatDocument } from "./engine/format.ts";
+import { applyFixes, chooseFixes } from "./engine/fix.ts";
 import { prepareSegmentValue } from "./engine/prepare.ts";
 import { segmentSource } from "./engine/segment.ts";
-import { checkCanonicalSource, structureSource } from "./engine/structure.ts";
 import { wellFormed } from "./engine/text.ts";
 import type {
   Diagnostic,
@@ -34,16 +32,6 @@ export interface AppliedFix {
   readonly before: string;
   readonly after: string;
   readonly unsafe: boolean;
-}
-
-export interface FormatResult {
-  readonly formatted: string | null;
-  readonly problems: Problem[];
-}
-
-export interface CanonicalResult {
-  readonly canonical: boolean;
-  readonly problems: Problem[];
 }
 
 export type FixLevel = "safe" | "unsafe";
@@ -85,8 +73,6 @@ export interface Yomilo<N extends string, H = unknown> {
   readonly syntax: Syntax;
   readonly directiveNames: readonly N[];
   check(source: string, options?: CheckOptions): CheckResult;
-  format(source: string): FormatResult;
-  checkCanonical(source: string): CanonicalResult;
   prepare(segments: readonly Segment[], host: H): Promise<RenderSegment[]>;
 }
 
@@ -103,39 +89,24 @@ export function spanText(source: string, span: SourceSpan): string {
   return decoder.decode(encoder.encode(source).slice(span.start.byteOffset, span.end.byteOffset));
 }
 
-function applyFixes(
+function fixOnce(
   source: string,
   problems: readonly Problem[],
   level: FixLevel,
 ): { source: string; fixes: AppliedFix[] } {
-  const candidates = problems
-    .flatMap((problem) =>
+  const chosen = chooseFixes(
+    problems.flatMap((problem) =>
       problem.fix === null || (problem.fix.unsafe && level === "safe")
         ? []
         : [{ problem, fix: problem.fix }],
-    )
-    .sort((a, b) => a.fix.span.start.byteOffset - b.fix.span.start.byteOffset);
-  const chosen: typeof candidates = [];
-  for (const candidate of candidates) {
-    const previous = chosen[chosen.length - 1];
-    const start = candidate.fix.span.start.byteOffset;
-    if (
-      previous === undefined ||
-      (start >= previous.fix.span.end.byteOffset && start !== previous.fix.span.start.byteOffset)
-    ) {
-      chosen.push(candidate);
-    }
-  }
-  const bytes = encoder.encode(source);
-  const parts: Uint8Array[] = [];
-  let cursor = 0;
-  for (const { fix } of chosen) {
-    parts.push(bytes.slice(cursor, fix.span.start.byteOffset), encoder.encode(fix.text));
-    cursor = fix.span.end.byteOffset;
-  }
-  parts.push(bytes.slice(cursor));
+    ),
+    (item) => item.fix,
+  );
   return {
-    source: parts.map((part) => decoder.decode(part)).join(""),
+    source: applyFixes(
+      source,
+      chosen.map((item) => item.fix),
+    ),
     fixes: chosen.map(({ problem, fix }) => ({
       plugin: problem.plugin,
       code: problem.code,
@@ -264,31 +235,12 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
       let current = source;
       for (let pass = 0; pass < FIX_PASSES; pass += 1) {
         const inspection = inspect(current, idPrefix);
-        const applied = applyFixes(current, inspection.problems, level);
+        const applied = fixOnce(current, inspection.problems, level);
         if (applied.fixes.length === 0) return { source: current, ...inspection, fixes };
         fixes.push(...applied.fixes);
         current = applied.source;
       }
       throw new Error(`The fixes did not settle after ${FIX_PASSES} passes`);
-    },
-    format(source) {
-      const { problems } = yomilo.check(source);
-      if (problems.length > 0) return { formatted: null, problems };
-      return {
-        formatted: formatDocument(structureSource(wellFormed(source), syntax)),
-        problems: [],
-      };
-    },
-    checkCanonical(source) {
-      const { problems } = yomilo.check(source);
-      if (problems.length > 0) return { canonical: false, problems };
-      try {
-        checkCanonicalSource(wellFormed(source), syntax);
-        return { canonical: true, problems: [] };
-      } catch (error) {
-        if (!(error instanceof StructureError)) throw error;
-        return { canonical: false, problems: error.diagnostics.map(fromDiagnostic) };
-      }
     },
     async prepare(segments, host) {
       const visit = async (nodes: readonly RenderBlockNode[]): Promise<void> => {

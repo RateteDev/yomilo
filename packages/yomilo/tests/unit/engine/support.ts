@@ -1,16 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { StructureError } from "../../../src/engine/diagnostic.ts";
-import { formatDocument } from "../../../src/engine/format.ts";
 import { segmentSource } from "../../../src/engine/segment.ts";
-import { checkCanonicalSource, structureSource } from "../../../src/engine/structure.ts";
-import type {
-  BlockNode,
-  Diagnostic,
-  Segment,
-  SegmentContent,
-  Syntax,
-} from "../../../src/engine/types.ts";
+import type { BlockNode, Segment, SegmentContent, Syntax } from "../../../src/engine/types.ts";
 
 export const standard: Syntax = {
   directives: [
@@ -110,18 +101,4 @@ export function block(segment: Segment | undefined): BlockNode {
 
 export function complete(source: string, syntax: Syntax = standard, prefix = ""): Segment[] {
   return segmentSource(source, syntax, prefix);
-}
-
-export function formatSource(source: string, syntax: Syntax): string {
-  return formatDocument(structureSource(source, syntax));
-}
-
-export function canonicalProblems(source: string, syntax: Syntax): Diagnostic[] {
-  try {
-    checkCanonicalSource(source, syntax);
-    return [];
-  } catch (error) {
-    if (error instanceof StructureError) return error.diagnostics;
-    throw error;
-  }
 }

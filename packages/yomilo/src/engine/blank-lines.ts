@@ -44,10 +44,12 @@ export function blankLineDiagnostics(text: string, segments: readonly Segment[])
     const end = charIndex(text, segment.span.end.byteOffset);
     previous = contentEnd(text, start, end);
   }
-  if (previous !== null) {
+  if (previous === null) {
+    if (text !== "" && /^\s*$/.test(text)) report(0, text.length, "", "Remove the blank source");
+  } else {
     const tail = text.slice(previous);
-    if (lineBreaks(tail) > 1 && /^\s*$/.test(tail)) {
-      report(previous, text.length, "\n", "Remove the blank lines after the last block");
+    if (tail !== "\n" && /^\s*$/.test(tail)) {
+      report(previous, text.length, "\n", "End the source with one line break");
     }
   }
   return result;

@@ -42,10 +42,6 @@ export class StructureError extends Error {
   static from(value: Diagnostic): StructureError {
     return new StructureError([value], isInvariant(value));
   }
-
-  static invariant(value: Diagnostic): StructureError {
-    return new StructureError([value], true);
-  }
 }
 
 type SegmentErrorKind = "invalid-syntax" | "invalid-id-prefix";

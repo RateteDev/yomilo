@@ -1,17 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Diagnostic, Syntax } from "../../../src/engine/types.ts";
-import {
-  block,
-  canonicalProblems,
-  complete,
-  conformance,
-  empty,
-  formatSource,
-  kinds,
-  note,
-  standard,
-  youtube,
-} from "./support.ts";
+import { block, complete, empty, kinds, note, standard, youtube } from "./support.ts";
 
 function diagnosticsOf(source: string, syntax: Syntax = standard): Diagnostic[] {
   return complete(source, syntax).flatMap((item) =>
@@ -36,8 +25,6 @@ test("paragraph soft breaks keep newlines in every line ending style", () => {
     expect(paragraph.kind).toBe("paragraph");
     if (paragraph.kind !== "paragraph") return;
     expect(paragraph.value.content).toMatchObject([{ kind: "text", value: expected }]);
-    expect(formatSource(input, standard)).toBe(`${expected}\n`);
-    expect(canonicalProblems(`${expected}\n`, standard)).toEqual([]);
   }
 });
 
@@ -60,138 +47,12 @@ test("soft breaks survive inline boundaries and link labels", () => {
     "text",
   ]);
   expect(paragraph.value.content[7]).toEqual({ kind: "code", value: "code span" });
-  const canonical = formatSource(input, standard);
-  expect(canonical.startsWith("前\n**強い\n強調**\n*斜体\n文字*\n")).toBe(true);
-  expect(formatSource(canonical, standard)).toBe(canonical);
-  expect(canonicalProblems(canonical, standard)).toEqual([]);
 });
 
-test("canonical formatting is idempotent over structured documents", () => {
-  const document = `---
-version: 99
-custom: [uninterpreted, yes]
----
-
-# 記事
-
-## 節
-
-残す本文: **強調**と*斜体*と\`code\`と[リンク](https://example.com/article)。
-
-- 最初
-- 次
-
-1. 一番
-2. 二番
-
-> 引用本文
->
-> - 引用内の項目
-
-\`\`\`rust
-println!("kept");
-\`\`\`
-
-| 名前 | 値 |
-| :--- | ---: |
-| 項目 | 保持 |
-
----
-
-### > 閉じた補足
-
-補足本文
-`;
-  const components = `:::callout
-既定の本文
-:::
-
-:::callout{type=warning}
-警告本文
-:::
-
-:::code-group
-\`\`\`bash npm
-npm install package
-\`\`\`
-\`\`\`bash pnpm
-pnpm add package
-\`\`\`
-:::
-
-:::svg{alt="静的 図" caption="図の 説明" zoom}
-<svg viewBox="0 0 10 10"><rect width="10" height="10"/></svg>
-:::
-
-::image{src=figure.png alt="図の 説明" ratio=16/9 caption="画像の 説明" zoom}
-
-::video{src=clip.mp4 ratio=4/3 caption="動画の 説明" loop}
-
-::url-card{href=https://example.com/article}
-`;
-  for (const input of [
-    document,
-    components,
-    conformance,
-    "保持する本文\n\n\n次の段落",
-    "````text\n```\n:::\n````\n",
-  ]) {
-    const once = formatSource(input, standard);
-    expect(formatSource(once, standard)).toBe(once);
-    expect(canonicalProblems(once, standard)).toEqual([]);
-  }
-  expect(formatSource("a\n\n\n\nb", standard)).toBe("a\n\nb\n");
-  expect(formatSource("", standard)).toBe("");
-  expect(components).toContain(":::callout");
-});
-
-test("canonical format has no trailing whitespace and keeps negative table cells", () => {
-  const canonical = formatSource(
-    "> 引用\n> \n> - 項目\n\n| 値 | 差分 |\n| --- | --- |\n| -12.9% | -1 |\n",
-    standard,
+test("a rejected source reports every diagnostic", () => {
+  const found = complete("#### 見出し\n\n![image](figure.png)\n").flatMap((segment) =>
+    segment.content.kind === "rejected" ? segment.content.value.diagnostics : [],
   );
-  for (const line of canonical.split("\n")) expect(line).toBe(line.trimEnd());
-  expect(canonical).toContain("> 引用\n>\n> - 項目\n");
-  expect(canonical).toContain("| -12.9% | -1 |\n");
-  expect(canonical).not.toContain("\\-12.9%");
-});
-
-test("continuation syntax and adjacent spaces stay text in canonical output", () => {
-  for (const source of [
-    "前\n\\- 項目\n",
-    "前\n\\+ 項目\n",
-    "前\n1\\. 項目\n",
-    "前\n1\\) 項目\n",
-    "前\n\\===\n",
-    "前 &#32;\n&#32;後\n",
-    "&#10;前&#10;\n",
-    "前&#10;&#10;後\n",
-    "## 前&#10;後\n",
-    "| 前&#10;後 |\n| --- |\n",
-  ]) {
-    expect(formatSource(source, standard)).toBe(source);
-    expect(canonicalProblems(source, standard)).toEqual([]);
-  }
-});
-
-test("a non canonical source reports the whole source", () => {
-  expect(canonicalProblems("x\n\n\ny", standard)).toEqual([
-    {
-      class: "non-canonical",
-      code: "non-canonical-source",
-      message: "Source does not match canonical formatting",
-      span: {
-        start: { byteOffset: 0, line: 1, column: 1 },
-        end: { byteOffset: 5, line: 4, column: 2 },
-      },
-      related: [],
-      fix: null,
-    },
-  ]);
-});
-
-test("a rejected source fails the canonical check with every diagnostic", () => {
-  const found = canonicalProblems("#### 見出し\n\n![image](figure.png)\n", standard);
   expect(found.map((item) => [item.message, item.span.start.byteOffset])).toEqual([
     ["Only h1, h2, and h3 headings are supported", 0],
     ["Markdown images are not supported", 16],
@@ -311,7 +172,6 @@ test("heading fold markers are removed from the heading text", () => {
     ["none", '[{"kind":"text","value":"通常"}]'],
     ["none", '[{"kind":"text","value":"v 文字"}]'],
   ]);
-  expect(formatSource("### &#118; 文字\n", standard)).toBe("### &#118; 文字\n");
 });
 
 test("a declared directive is read with its attributes in declaration order", () => {
@@ -346,15 +206,6 @@ test("directive declarations decide what is rejected", () => {
   expect(codes("::note\n")).toEqual(["directive-form"]);
   expect(codes("::youtube\n")).toEqual(["attribute-syntax"]);
   expect(codes(":::note\nSee **this**.\n:::\n")).toEqual([]);
-  expect(formatSource(":::note\nSee **this**.\n:::\n", syntax)).toBe(
-    ":::note\nSee **this**.\n:::\n",
-  );
-  expect(
-    formatSource(
-      '::youtube{id="dQw4w9WgXcQ" title="Demo" autoplay}\n\n:::note\nSee **this**.\n:::\n',
-      syntax,
-    ),
-  ).toBe('::youtube{id="dQw4w9WgXcQ" title="Demo" autoplay}\n\n:::note\nSee **this**.\n:::\n');
 });
 
 test("directive placement, nesting and closing are validated", () => {
@@ -393,9 +244,6 @@ test("code entries need unique printable labels", () => {
   ]);
   expect(codes(":::code-group\ntext\n:::\n")).toEqual(["invalid-code-entries"]);
   expect(codes(":::code-group\n:::\n")).toEqual(["invalid-code-entries"]);
-  expect(formatSource(":::code-group\n```bash a&#96;b\nx\n```\n:::\n", standard)).toBe(
-    ":::code-group\n```bash a&#96;b\nx\n```\n:::\n",
-  );
 });
 
 test("list item numbering, spread and nesting keep Markdown meaning", () => {
@@ -406,7 +254,6 @@ test("list item numbering, spread and nesting keep Markdown meaning", () => {
   if (items.kind !== "list") throw new Error("Expected a list");
   expect(items.value.spread).toBe(false);
   expect(items.value.items).toHaveLength(2);
-  expect(formatSource("1. a\n2. b\n\n   x\n3. c\n", standard)).toBe("1. a\n2. b\n\n   x\n3. c\n");
 });
 
 test("a list followed by blank lines keeps the span Markdown assigns to it", () => {

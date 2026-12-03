@@ -1,11 +1,9 @@
 export {
   type AppliedFix,
-  type CanonicalResult,
   type CheckOptions,
   type CheckResult,
   createYomilo,
   type FixLevel,
-  type FormatResult,
   type HostOf,
   type Problem,
   spanText,
