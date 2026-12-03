@@ -159,21 +159,6 @@ test("code fences must be closed, named and unadorned", () => {
   expect(kinds(complete("````rust\n```\ninner\n```\n````\n"))).toEqual(["code"]);
 });
 
-test("heading fold markers are removed from the heading text", () => {
-  const segments = complete("### > 閉じた\n\n### v 開いた\n\n### 通常\n\n### &#118; 文字\n");
-  const folds = segments.map((item) => {
-    const heading = block(item);
-    if (heading.kind !== "heading") throw new Error("Expected a heading");
-    return [heading.value.fold, inlineText(heading.value.content)];
-  });
-  expect(folds).toEqual([
-    ["initially-closed", '[{"kind":"text","value":"閉じた"}]'],
-    ["initially-open", '[{"kind":"text","value":"開いた"}]'],
-    ["none", '[{"kind":"text","value":"通常"}]'],
-    ["none", '[{"kind":"text","value":"v 文字"}]'],
-  ]);
-});
-
 test("a declared directive is read with its attributes in declaration order", () => {
   const syntax: Syntax = { directives: [youtube, note] };
   const segments = complete('::youtube{id="dQw4w9WgXcQ" title="Demo"}\n', syntax);

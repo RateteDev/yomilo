@@ -94,7 +94,6 @@ export interface Diagnostic {
 
 export type ReferenceId = string;
 export type HeadingLevel = "h1" | "h2" | "h3";
-export type FoldIntent = "none" | "initially-closed" | "initially-open";
 export type ListKind = "unordered" | "ordered";
 export type ColumnAlignment = "unspecified" | "left" | "center" | "right";
 export type FrontmatterFormat = "yaml" | "toml";
@@ -123,7 +122,6 @@ export type InlineNode =
 
 export interface Heading {
   level: HeadingLevel;
-  fold: FoldIntent;
   content: InlineNode[];
   id: ReferenceId | null;
 }
@@ -222,8 +220,6 @@ export interface Segment {
   content: SegmentContent;
   span: SourceSpan;
 }
-
-export type SectionFold = "none" | "open" | "closed";
 
 export type CodeLanguage =
   | "bash"
@@ -337,17 +333,9 @@ export interface RenderTable {
   rows: RenderTableRow[];
 }
 
-export interface RenderTitle {
-  fold: SectionFold;
-  content: RenderInlineNode[];
-}
-
-export interface RenderSectionHeading {
-  id: ReferenceId;
-  level: HeadingLevel;
-  fold: SectionFold;
-  content: RenderInlineNode[];
-}
+export type RenderHeading =
+  | { level: "h1"; id: null; content: RenderInlineNode[] }
+  | { level: "h2" | "h3"; id: ReferenceId; content: RenderInlineNode[] };
 
 export interface RenderListItem {
   spread: boolean;
@@ -384,8 +372,7 @@ export interface RenderDirective {
 }
 
 export type RenderBlockNode =
-  | { kind: "title"; value: RenderTitle }
-  | { kind: "section-heading"; value: RenderSectionHeading }
+  | { kind: "heading"; value: RenderHeading }
   | { kind: "paragraph"; value: RenderParagraph }
   | { kind: "list"; value: RenderList }
   | { kind: "quote"; value: RenderQuote }

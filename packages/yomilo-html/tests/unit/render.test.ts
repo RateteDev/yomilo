@@ -17,9 +17,11 @@ ticket: INTERNAL-42
 
 本文と\`mono\`。
 
-### > Details
+### Details
 
+:::fold{title="詳細を開く"}
 詳細。
+:::
 `;
 
 test("rendering preserves Unicode and authored whitespace in highlighted, plain and grouped code", async () => {
@@ -80,8 +82,9 @@ ${"line\n".repeat(20)}\`\`\`
   expect(result.title).toBe("Title");
   expect(result.html).not.toMatch(/<(?:button|script|style|link)\b|\shidden\b|\sstyle=/);
   expect(result.html.match(/<svg\b/g)).toHaveLength(1);
-  expect(result.html).toContain('<section id="section-01-01" data-fold="closed"><h3>Details</h3>');
-  expect(result.html).toContain("詳細。");
+  expect(result.html).toMatch(
+    /<details class="fold" id="fold-001"><summary>詳細を開く<\/summary><p>詳細。<\/p><\/details>/,
+  );
   expect(result.html).toContain('<span class="code-group-label">TS</span>');
   expect(result.html).toContain('<span class="code-group-label">Plain</span>');
   expect(result.html).toContain('data-icon-state="failed"');

@@ -1,6 +1,7 @@
 import { createYomilo, type RenderSegment } from "@yomilo/core";
 import { callout } from "@yomilo/directives/callout";
 import { codeGroup } from "@yomilo/directives/code-group";
+import { fold } from "@yomilo/directives/fold";
 import { image } from "@yomilo/directives/image";
 import type { MediaDelivery } from "@yomilo/directives/media";
 import { svg } from "@yomilo/directives/svg";
@@ -10,6 +11,7 @@ import { video } from "@yomilo/directives/video";
 import { createHtmlRenderer } from "@yomilo/html";
 import { calloutHtml } from "@yomilo/html/directives/callout";
 import { codeGroupHtml } from "@yomilo/html/directives/code-group";
+import { foldHtml } from "@yomilo/html/directives/fold";
 import { imageHtml } from "@yomilo/html/directives/image";
 import { svgHtml } from "@yomilo/html/directives/svg";
 import { tweetCardHtml } from "@yomilo/html/directives/tweet-card";
@@ -17,13 +19,14 @@ import { urlCardHtml } from "@yomilo/html/directives/url-card";
 import { videoHtml } from "@yomilo/html/directives/video";
 
 export const yomilo = createYomilo({
-  directives: [callout, codeGroup, svg, image, video, urlCard, tweetCard],
+  directives: [callout, codeGroup, fold, svg, image, video, urlCard, tweetCard],
   rules: [],
 });
 
 export const renderHtml = createHtmlRenderer(yomilo, {
   callout: calloutHtml,
   "code-group": codeGroupHtml,
+  fold: foldHtml,
   svg: svgHtml,
   image: imageHtml,
   video: videoHtml,

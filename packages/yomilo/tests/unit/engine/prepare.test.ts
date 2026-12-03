@@ -287,49 +287,22 @@ test("highlighting never needs a trailing newline and tolerates unusual input", 
   });
 });
 
-test("preparing a segment turns headings into titles and section headings", () => {
-  const batch = segment("# 題\n\n## 一\n\n### > 閉\n\n### v 開\n\n### 通常\n", standard, "");
-  const prepared = batch.map((item) => prepareSegment(item));
-  expect(prepared.map((item) => item.index)).toEqual([0, 1, 2, 3, 4]);
+test("preparing gives every heading but h1 its section ID", () => {
+  const batch = segment("# 題\n\n## 一\n\n### 小\n", standard, "");
   expect(
-    prepared.map((item) => (item.content.kind === "block" ? item.content.value : null)),
+    batch.map((item) => {
+      const content = prepareSegment(item).content;
+      return content.kind === "block" ? content.value : null;
+    }),
   ).toEqual([
-    { kind: "title", value: { fold: "none", content: [{ kind: "text", value: "題" }] } },
+    { kind: "heading", value: { level: "h1", id: null, content: [{ kind: "text", value: "題" }] } },
     {
-      kind: "section-heading",
-      value: {
-        id: "section-01",
-        level: "h2",
-        fold: "none",
-        content: [{ kind: "text", value: "一" }],
-      },
+      kind: "heading",
+      value: { level: "h2", id: "section-01", content: [{ kind: "text", value: "一" }] },
     },
     {
-      kind: "section-heading",
-      value: {
-        id: "section-01-01",
-        level: "h3",
-        fold: "closed",
-        content: [{ kind: "text", value: "閉" }],
-      },
-    },
-    {
-      kind: "section-heading",
-      value: {
-        id: "section-01-02",
-        level: "h3",
-        fold: "open",
-        content: [{ kind: "text", value: "開" }],
-      },
-    },
-    {
-      kind: "section-heading",
-      value: {
-        id: "section-01-03",
-        level: "h3",
-        fold: "none",
-        content: [{ kind: "text", value: "通常" }],
-      },
+      kind: "heading",
+      value: { level: "h3", id: "section-01-01", content: [{ kind: "text", value: "小" }] },
     },
   ]);
 });

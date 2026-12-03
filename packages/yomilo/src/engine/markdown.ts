@@ -22,7 +22,6 @@ import type {
   CodeBlock,
   ColumnAlignment,
   Fix,
-  FoldIntent,
   Frontmatter,
   HeadingLevel,
   InlineNode,
@@ -356,21 +355,8 @@ class Mapper {
         else throw unsupported(span, "Only h1, h2, and h3 headings are supported");
         const count = countLeading(raw, "#");
         if (count !== node.depth) throw unsupported(span, "Setext headings are not supported");
-        const headingText = trimStartOf(raw.slice(count), " \t");
-        let fold: FoldIntent = "none";
-        if (level === "h3" && headingText.startsWith("> ")) fold = "initially-closed";
-        else if (level === "h3" && headingText.startsWith("v ")) fold = "initially-open";
-        let content = this.inlines(node.children, context, diagnostics);
-        if (fold !== "none") {
-          const first = content[0];
-          if (first !== undefined && first.kind === "text") {
-            if (first.value.startsWith("> ") || first.value.startsWith("v ")) {
-              first.value = first.value.slice(2);
-            }
-          }
-          content = content.filter((inline) => !(inline.kind === "text" && inline.value === ""));
-        }
-        value = { kind: "heading", value: { level, fold, content, id: null } };
+        const content = this.inlines(node.children, context, diagnostics);
+        value = { kind: "heading", value: { level, content, id: null } };
         break;
       }
       case "paragraph":

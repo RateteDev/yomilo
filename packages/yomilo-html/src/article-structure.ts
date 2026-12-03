@@ -1,7 +1,5 @@
 import type { Element, ElementContent, Root, RootContent } from "hast";
 
-type CollapseState = "closed" | "open";
-
 function isElement(node: RootContent | ElementContent | undefined): node is Element {
   return node?.type === "element";
 }
@@ -19,15 +17,6 @@ function takeId(heading: Element): string | null {
   return id;
 }
 
-function takeCollapseState(heading: Element): CollapseState | null {
-  const state = heading.properties?.dataCollapse;
-  if (state !== "closed" && state !== "open") {
-    return null;
-  }
-  delete heading.properties.dataCollapse;
-  return state;
-}
-
 function section(id: string, first: RootContent | ElementContent): Element {
   return {
     type: "element",
@@ -41,7 +30,6 @@ function wrapSections(
   children: (RootContent | ElementContent)[],
 ): (RootContent | ElementContent)[] {
   const result: (RootContent | ElementContent)[] = [];
-  const collapsible = new Map<Element, CollapseState>();
   let current: Element | null = null;
   let currentSubsection: Element | null = null;
 
@@ -57,13 +45,9 @@ function wrapSections(
 
     if (current !== null && isElement(child) && child.tagName === "h3") {
       const subsectionId = takeId(child);
-      const state = takeCollapseState(child);
       if (subsectionId !== null) {
         currentSubsection = section(subsectionId, child);
         current.children.push(currentSubsection);
-        if (state !== null) {
-          collapsible.set(currentSubsection, state);
-        }
         continue;
       }
     }
@@ -74,9 +58,6 @@ function wrapSections(
     } else {
       container.children.push(child as ElementContent);
     }
-  }
-  for (const [subsection, state] of collapsible) {
-    subsection.properties = { ...subsection.properties, dataFold: state };
   }
   return result;
 }

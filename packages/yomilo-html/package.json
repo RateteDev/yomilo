@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./directives/callout": "./src/directives/callout.ts",
     "./directives/code-group": "./src/directives/code-group.ts",
+    "./directives/fold": "./src/directives/fold.ts",
     "./directives/svg": "./src/directives/svg.ts",
     "./directives/image": "./src/directives/image.ts",
     "./directives/video": "./src/directives/video.ts",

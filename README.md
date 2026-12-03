@@ -89,7 +89,7 @@ const { html, title, headings, frontmatter } = toHtml(ready);
 if (problems.length > 0) console.error(formatProblems("article.md", problems));
 ```
 
-記法は`@yomilo/directives`の`callout`・`code-group`・`svg`・`image`・`video`・`url-card`・`tweet-card`から、使うものだけを選びます。
+記法は`@yomilo/directives`の`callout`・`code-group`・`fold`・`svg`・`image`・`video`・`url-card`・`tweet-card`から、使うものだけを選びます。
 `image`・`video`・`url-card`・`tweet-card`は描画準備で外部の値を使うため、`prepare`へ取得の手段（`image`・`video`・`page`・`tweet`）を渡します。並べた記法が求める手段が欠けると型の誤りになります。
 ページとポストを取りに行く手段は、サーバーで使う`@yomilo/directives/url-card/fetch`の`fetchPage`と`@yomilo/directives/tweet-card/fetch`の`fetchTweet`を同梱しています。`@yomilo/html`は描くことだけを受け持ち、ブラウザでも使えます。
 規則は`@yomilo/rules`の`cjk-spacing`（日本語と英字の間の空白）と`svg-colors`（SVGの色をテーマに任せる）から選べます。
@@ -161,7 +161,7 @@ HTMLの描画は`createHtmlRenderer`へ記法ごとに渡し、並べた記法�
 ## 記法
 
 - 厳格なMarkdown（見出し・段落・リスト・引用・表・コードなど）を使えます。
-- 吹き出し・コードの切替・図・画像・動画・リンクカードなどは、並べたプラグインのディレクティブで書きます。
+- 吹き出し・コードの切替・折りたたみ・図・画像・動画・リンクカードなどは、並べたプラグインのディレクティブで書きます。
 - 脚注・取り消し線・タスクリスト・生のHTMLを含む要素は、拒否されたセグメントとして原文と診断が返ります。
 
 ## ライセンス

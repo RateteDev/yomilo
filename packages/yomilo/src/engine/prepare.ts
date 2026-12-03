@@ -3,7 +3,6 @@ import type {
   BlockNode,
   CodeEntry,
   Directive,
-  FoldIntent,
   InlineNode,
   RenderBlockNode,
   RenderCodeEntry,
@@ -13,14 +12,9 @@ import type {
   RenderSegment,
   RenderSegmentContent,
   RenderTableRow,
-  SectionFold,
   Segment,
   TableRow,
 } from "./types.ts";
-
-function sectionFold(fold: FoldIntent): SectionFold {
-  return fold === "none" ? "none" : fold === "initially-open" ? "open" : "closed";
-}
 
 function inlines(nodes: readonly InlineNode[]): RenderInlineNode[] {
   return nodes.map((node): RenderInlineNode => {
@@ -84,21 +78,11 @@ function renderDirective(directive: Directive): RenderDirective {
 function renderBlock(block: BlockNode): RenderBlockNode {
   switch (block.kind) {
     case "heading": {
-      const heading = block.value;
-      const fold = sectionFold(heading.fold);
-      if (heading.level === "h1") {
-        return { kind: "title", value: { fold, content: inlines(heading.content) } };
-      }
-      if (heading.id === null) throw new Error("A section heading must have a Core-assigned ID");
-      return {
-        kind: "section-heading",
-        value: {
-          id: heading.id,
-          level: heading.level,
-          fold,
-          content: inlines(heading.content),
-        },
-      };
+      const { level, id } = block.value;
+      const content = inlines(block.value.content);
+      if (level === "h1") return { kind: "heading", value: { level, id: null, content } };
+      if (id === null) throw new Error(`An ${level} heading must have an ID`);
+      return { kind: "heading", value: { level, id, content } };
     }
     case "paragraph":
       return { kind: "paragraph", value: { content: inlines(block.value.content) } };

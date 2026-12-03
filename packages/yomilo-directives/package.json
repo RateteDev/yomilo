@@ -6,6 +6,7 @@
   "exports": {
     "./callout": "./src/callout.ts",
     "./code-group": "./src/code-group.ts",
+    "./fold": "./src/fold.ts",
     "./svg": "./src/svg.ts",
     "./image": "./src/image.ts",
     "./video": "./src/video.ts",

@@ -50,34 +50,22 @@ function buildArticleTree(
   const blocks = (nodes: RenderBlockNode[], tight = false): ElementContent[] =>
     nodes.flatMap((node) => {
       switch (node.kind) {
-        case "title": {
-          const content = inlineNodes(node.value.content);
-          if (seenTitle) return [element("h1", {}, content)];
-          seenTitle = true;
-          title = content.map(extractHeadingText).join("");
-          return [];
-        }
-        case "section-heading": {
-          const { id, level, fold, content } = node.value;
-          if (seenSections.has(id)) throw new Error(`Repeated section reference: ${id}`);
-          seenSections.add(id);
-          if (level === "h1") throw new Error("A section heading cannot be h1");
-          const first = content[0];
-          if (
-            level === "h2" &&
-            (fold !== "none" || (first?.kind === "text" && /^[>v] +(?=\S)/.test(first.value)))
-          ) {
-            throw new Error("Only h3 headings can fold");
-          }
-          const depth = level === "h2" ? 2 : 3;
+        case "heading": {
+          const { id, level } = node.value;
           const heading = element(
             level,
-            {
-              id,
-              ...(depth === 3 && fold !== "none" ? { dataCollapse: fold } : {}),
-            },
-            inlineNodes(content),
+            id === null ? {} : { id },
+            inlineNodes(node.value.content),
           );
+          if (level === "h1") {
+            if (seenTitle) return [heading];
+            seenTitle = true;
+            title = extractHeadingText(heading);
+            return [];
+          }
+          if (seenSections.has(id)) throw new Error(`Repeated section reference: ${id}`);
+          seenSections.add(id);
+          const depth = level === "h2" ? 2 : 3;
           headings.push({ depth, slug: id, text: extractHeadingText(heading) });
           if (depth === 2) phraseWrapText(heading.children);
           return [heading];
