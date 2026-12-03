@@ -77,7 +77,9 @@ import { createHtmlRenderer } from "@yomilo/html/engine";
 const yomilo = createYomilo({ directives: [callout, image], rules: [] });
 const toHtml = createHtmlRenderer(yomilo, { callout: calloutHtml, image: imageHtml });
 
-const source = await Bun.file("article.md").text();
+const original = await Bun.file("article.md").text();
+// 直し方がはっきりしている誤りを直す
+const { source, fixes } = yomilo.fix(original);
 // 判定
 const { segments, problems } = yomilo.check(source);
 // 描画準備
@@ -91,6 +93,7 @@ const { html, title, diagnostics } = toHtml(ready);
 記法は`@yomilo/directives`の`callout`・`code-group`・`svg`・`image`・`video`・`url-card`・`tweet-card`から、使うものだけを選びます。
 `image`・`video`・`url-card`・`tweet-card`は描画準備で外部の値を使うため、`prepare`へ取得の手段（`image`・`video`・`page`・`tweet`）を渡します。並べた記法が求める手段が欠けると型の誤りになります。
 規則は`@yomilo/rules`の`cjk-spacing`（日本語と英字の間の空白）と`svg-colors`（SVGの色をテーマに任せる）から選べます。
+`fix`は、記法の少しの誤り（`* `の箇条書き、言語名の無いコードフェンスなど）と、プラグインが直し方を添えた報告を直した原稿を返します。`fixes`には直したものが1件ずつ、直す前と後の文字列とともに入ります。
 1つのページに本文を複数並べるときは、`yomilo.check(source, { idPrefix: "p1-" })`のように本文ごとの接頭辞を渡すと、HTMLのidが重複しません。
 
 各パッケージはTypeScriptのソースで配るため、BunやバンドラーなどTypeScriptを扱える環境で使います。
@@ -143,6 +146,7 @@ const githubRepo = defineDirective({
 ```
 
 `check`や規則が報告したセグメントは、拒否されたセグメントとして原文のまま描かれ、`problems`に行と列が返ります。
+直し方がはっきりしているときは、報告に直し方を添えると`yomilo.fix`で直されます。ディレクティブは`report("type", "…", "warning")`のように直した属性の値を、規則は`report(segment, "…", { span, text })`のように置き換える範囲と文字列を添えます。
 整形と正規形の検査は`yomilo.format`と`yomilo.checkCanonical`を使うと、記法と規則の検査も通ります。
 HTMLの描画は`createHtmlRenderer`へ記法ごとに渡し、並べた記法の描画が欠けると型の誤りになります。
 

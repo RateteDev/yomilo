@@ -4,6 +4,7 @@ import type {
   ContentKind,
   DirectiveContent,
   DirectiveSyntax,
+  Fix,
   Ratio,
   RenderDirective,
   RenderDirectiveContent,
@@ -65,7 +66,7 @@ interface DirectiveDefinition<
   readonly attributes: A;
   readonly check?: (
     node: DirectiveNode<A>,
-    report: (attribute: (keyof A & string) | null, message: string) => void,
+    report: (attribute: (keyof A & string) | null, message: string, value?: string) => void,
   ) => void;
   readonly prepare?: (node: PreparedNode<A>, context: PrepareContext<H>) => T | Promise<T>;
 }
@@ -76,7 +77,7 @@ export interface DirectivePlugin<N extends string = string, H = unknown, T = unk
   readonly check: (
     directive: CheckedDirective,
     span: SourceSpan,
-    report: (span: SourceSpan, message: string) => void,
+    report: (span: SourceSpan, message: string, fix?: Fix) => void,
   ) => void;
   readonly prepare: (directive: RenderDirective, context: PrepareContext<H>) => Promise<T | null>;
 }
@@ -115,8 +116,21 @@ export function defineDirective<
       const spans = new Map(directive.attributes.map((item) => [item.name, item.span]));
       check(
         { attributes: values<A>(directive.attributes), content: directive.content },
-        (attribute, message) =>
-          report(attribute === null ? span : (spans.get(attribute) ?? span), message),
+        (attribute, message, value) => {
+          const target = attribute === null ? undefined : spans.get(attribute);
+          if (value !== undefined && target === undefined) {
+            throw new Error(
+              `The directive "${definition.name}" fixed an attribute it was not given`,
+            );
+          }
+          report(
+            target ?? span,
+            message,
+            value === undefined || target === undefined
+              ? undefined
+              : { span: target, text: `"${value.replace(/[\\"]/g, "\\$&")}"` },
+          );
+        },
       );
     },
     prepare: async (directive, context) => {

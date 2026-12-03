@@ -1,12 +1,13 @@
-import type { Diagnostic, DiagnosticClass, DiagnosticCode, SourceSpan } from "./types.ts";
+import type { Diagnostic, DiagnosticClass, DiagnosticCode, Fix, SourceSpan } from "./types.ts";
 
 export function diagnostic(
   diagnosticClass: DiagnosticClass,
   code: DiagnosticCode,
   span: SourceSpan,
   message: string,
+  fix: Fix | null = null,
 ): Diagnostic {
-  return { class: diagnosticClass, code, message, span, related: [] };
+  return { class: diagnosticClass, code, message, span, related: [], fix };
 }
 
 export function related(value: Diagnostic, span: SourceSpan, message: string): Diagnostic {

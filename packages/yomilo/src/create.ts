@@ -7,6 +7,7 @@ import { checkCanonicalSource, structureSource } from "./engine/structure.ts";
 import { wellFormed } from "./engine/text.ts";
 import type {
   Diagnostic,
+  Fix,
   RelatedLocation,
   RenderBlockNode,
   RenderSegment,
@@ -22,6 +23,20 @@ export interface Problem {
   readonly message: string;
   readonly span: SourceSpan | null;
   readonly related: readonly RelatedLocation[];
+  readonly fix: Fix | null;
+}
+
+export interface AppliedFix {
+  readonly plugin: string | null;
+  readonly code: string;
+  readonly message: string;
+  readonly before: string;
+  readonly after: string;
+}
+
+export interface FixResult {
+  readonly source: string;
+  readonly fixes: AppliedFix[];
 }
 
 export interface FormatResult {
@@ -63,6 +78,7 @@ export interface Yomilo<N extends string, H = unknown> {
   readonly syntax: Syntax;
   readonly directiveNames: readonly N[];
   check(source: string, options?: CheckOptions): CheckResult;
+  fix(source: string): FixResult;
   format(source: string): FormatResult;
   checkCanonical(source: string): CanonicalResult;
   prepare(segments: readonly Segment[], host: H): Promise<RenderSegment[]>;
@@ -75,6 +91,46 @@ export interface YomiloOptions<D extends readonly AnyDirectivePlugin[]> {
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+const FIX_PASSES = 10;
+
+export function spanText(source: string, span: SourceSpan): string {
+  return decoder.decode(encoder.encode(source).slice(span.start.byteOffset, span.end.byteOffset));
+}
+
+function applyFixes(source: string, problems: readonly Problem[]): FixResult {
+  const candidates = problems
+    .flatMap((problem) => (problem.fix === null ? [] : [{ problem, fix: problem.fix }]))
+    .sort((a, b) => a.fix.span.start.byteOffset - b.fix.span.start.byteOffset);
+  const chosen: typeof candidates = [];
+  for (const candidate of candidates) {
+    const previous = chosen[chosen.length - 1];
+    const start = candidate.fix.span.start.byteOffset;
+    if (
+      previous === undefined ||
+      (start >= previous.fix.span.end.byteOffset && start !== previous.fix.span.start.byteOffset)
+    ) {
+      chosen.push(candidate);
+    }
+  }
+  const bytes = encoder.encode(source);
+  const parts: Uint8Array[] = [];
+  let cursor = 0;
+  for (const { fix } of chosen) {
+    parts.push(bytes.slice(cursor, fix.span.start.byteOffset), encoder.encode(fix.text));
+    cursor = fix.span.end.byteOffset;
+  }
+  parts.push(bytes.slice(cursor));
+  return {
+    source: parts.map((part) => decoder.decode(part)).join(""),
+    fixes: chosen.map(({ problem, fix }) => ({
+      plugin: problem.plugin,
+      code: problem.code,
+      message: problem.message,
+      before: spanText(source, fix.span),
+      after: fix.text,
+    })),
+  };
+}
 
 function unique(kind: string, names: readonly string[]): void {
   const seen = new Set<string>();
@@ -118,6 +174,7 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
     message: diagnostic.message,
     span: diagnostic.span,
     related: diagnostic.related,
+    fix: diagnostic.fix,
   });
   const yomilo: Yomilo<D[number]["name"], HostOf<D>> = {
     syntax,
@@ -137,8 +194,9 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
         segment: Segment | null,
         span: SourceSpan | null,
         message: string,
+        fix: Fix | undefined,
       ) => {
-        problems.push({ plugin, code: "plugin", message, span, related: [] });
+        problems.push({ plugin, code: "plugin", message, span, related: [], fix: fix ?? null });
         if (segment === null || span === null) return;
         const list = reports.get(segment.index) ?? [];
         list.push({
@@ -147,6 +205,7 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
           message: `${plugin}: ${message}`,
           span,
           related: [],
+          fix: fix ?? null,
         });
         reports.set(segment.index, list);
       };
@@ -162,17 +221,19 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
           if (plugin === undefined) {
             throw new Error(`The engine returned the undeclared directive "${directive.name}"`);
           }
-          plugin.check(directive, segment.span, (span, message) =>
-            record(plugin.name, segment, span, message),
+          plugin.check(directive, segment.span, (span, message, fix) =>
+            record(plugin.name, segment, span, message, fix),
           );
         }
         for (const rule of options.rules) {
-          rule.segment?.(segment, (message) => record(rule.name, segment, segment.span, message));
+          rule.segment?.(segment, (message, fix) =>
+            record(rule.name, segment, segment.span, message, fix),
+          );
         }
       }
       for (const rule of options.rules) {
-        rule.body?.({ source, segments: batch.segments, complete: true }, (segment, message) =>
-          record(rule.name, segment, segment?.span ?? null, message),
+        rule.body?.({ source, segments: batch.segments, complete: true }, (segment, message, fix) =>
+          record(rule.name, segment, segment?.span ?? null, message, fix),
         );
       }
       const bytes = encoder.encode(source);
@@ -183,6 +244,17 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
         }),
         problems,
       };
+    },
+    fix(source) {
+      const fixes: AppliedFix[] = [];
+      let current = source;
+      for (let pass = 0; pass < FIX_PASSES; pass += 1) {
+        const applied = applyFixes(current, yomilo.check(current).problems);
+        if (applied.fixes.length === 0) return { source: current, fixes };
+        fixes.push(...applied.fixes);
+        current = applied.source;
+      }
+      throw new Error(`The fixes did not settle after ${FIX_PASSES} passes`);
     },
     format(source) {
       const { problems } = yomilo.check(source);

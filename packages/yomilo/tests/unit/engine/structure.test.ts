@@ -185,6 +185,7 @@ test("a non canonical source reports the whole source", () => {
         end: { byteOffset: 5, line: 4, column: 2 },
       },
       related: [],
+      fix: null,
     },
   ]);
 });

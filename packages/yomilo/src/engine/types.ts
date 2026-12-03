@@ -86,12 +86,18 @@ export interface RelatedLocation {
   span: SourceSpan;
 }
 
+export interface Fix {
+  span: SourceSpan;
+  text: string;
+}
+
 export interface Diagnostic {
   class: DiagnosticClass;
   code: DiagnosticCode;
   message: string;
   span: SourceSpan;
   related: RelatedLocation[];
+  fix: Fix | null;
 }
 
 export type ReferenceId = string;

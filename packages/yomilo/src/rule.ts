@@ -1,4 +1,4 @@
-import type { BlockNode, Segment } from "./engine/types.ts";
+import type { BlockNode, Fix, Segment } from "./engine/types.ts";
 
 export interface Body {
   readonly source: string;
@@ -8,8 +8,11 @@ export interface Body {
 
 export interface RulePlugin {
   readonly name: string;
-  readonly segment?: (segment: Segment, report: (message: string) => void) => void;
-  readonly body?: (body: Body, report: (segment: Segment | null, message: string) => void) => void;
+  readonly segment?: (segment: Segment, report: (message: string, fix?: Fix) => void) => void;
+  readonly body?: (
+    body: Body,
+    report: (segment: Segment | null, message: string, fix?: Fix) => void,
+  ) => void;
 }
 
 export function defineRule<const R extends RulePlugin>(rule: R): R {

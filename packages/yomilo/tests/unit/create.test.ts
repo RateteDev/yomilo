@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createYomilo, defineDirective, defineRule, headingLevel } from "@yomilo/core";
+import { createYomilo, defineDirective, defineRule, headingLevel, spanText } from "@yomilo/core";
 
 const youtube = defineDirective({
   name: "youtube",
@@ -21,7 +21,19 @@ const singleTitle = defineRule({
   },
 });
 
-const yomilo = createYomilo({ directives: [youtube], rules: [singleTitle] });
+const singleBang = defineRule({
+  name: "single-bang",
+  body: ({ source, segments }, report) => {
+    for (const segment of segments) {
+      const text = spanText(source, segment.span);
+      if (text.includes("！！")) {
+        report(segment, "Use one ！", { span: segment.span, text: text.replaceAll("！！", "！") });
+      }
+    }
+  },
+});
+
+const yomilo = createYomilo({ directives: [youtube], rules: [singleTitle, singleBang] });
 
 test("a failed directive check rejects the segment and points at the attribute", () => {
   const source = '# 回答\n\n::youtube{id="abc" title="設定"}\n';
@@ -34,6 +46,7 @@ test("a failed directive check rejects the segment and points at the attribute",
       message: "id must be 11 characters",
       span: expect.objectContaining({ start: expect.objectContaining({ line: 3, column: 14 }) }),
       related: [],
+      fix: null,
     },
   ]);
 });
@@ -74,4 +87,24 @@ test("a list nested as deep as the check accepts is prepared", async () => {
   const { segments } = yomilo.check(`${nested}\n`);
   const [prepared] = await yomilo.prepare(segments, undefined as never);
   expect(prepared?.content.kind).toBe("block");
+});
+
+test("fixes that overlap in one segment are all applied and each is listed", () => {
+  const result = yomilo.fix("# 題\n\n* 項目！！\n");
+  expect([result.source, result.fixes.map((fix) => [fix.plugin, fix.before, fix.after])]).toEqual([
+    "# 題\n\n- 項目！\n",
+    [
+      [null, "*", "-"],
+      ["single-bang", "- 項目！！", "- 項目！"],
+    ],
+  ]);
+});
+
+test("a problem without a fix leaves the source as it is", () => {
+  const source = '# 回答\n\n::youtube{id="abc" title="設定"}\n';
+  expect(yomilo.fix(source)).toEqual({ source, fixes: [] });
+});
+
+test("a code block without a language is given the text language", () => {
+  expect(yomilo.fix("# 題\n\n```\nx\n```\n").source).toBe("# 題\n\n```text\nx\n```\n");
 });

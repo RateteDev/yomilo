@@ -1,11 +1,14 @@
 export {
+  type AppliedFix,
   type CanonicalResult,
   type CheckOptions,
   type CheckResult,
   createYomilo,
+  type FixResult,
   type FormatResult,
   type HostOf,
   type Problem,
+  spanText,
   type Yomilo,
   type YomiloOptions,
 } from "./create.js";

@@ -448,7 +448,11 @@ class Mapper {
       }
       markerWidth = count + 1;
     } else if (!raw.startsWith("- ")) {
-      throw unsupported(span, "Unordered lists must use '- '");
+      const [from] = this.range(node);
+      const fix = /^[*+] /.test(raw) ? { span: this.source.span(from, from + 1), text: "-" } : null;
+      throw new Failure(
+        diagnostic("unsupported", "unsupported-syntax", span, "Unordered lists must use '- '", fix),
+      );
     } else {
       markerWidth = 1;
     }
@@ -538,12 +542,16 @@ class Mapper {
     }
     const language = node.lang;
     if (language === null || language === undefined || language === "") {
+      const fence = (first?.start ?? from) + (first?.text.length ?? 0) - raw.length + count;
       throw new Failure(
         diagnostic(
           "semantic",
           "missing-code-language",
           span,
           "Code blocks require a language name",
+          node.meta === null || node.meta === undefined
+            ? { span: this.source.span(fence, fence), text: "text" }
+            : null,
         ),
       );
     }
