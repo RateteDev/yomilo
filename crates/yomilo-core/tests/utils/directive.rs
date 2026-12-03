@@ -1,6 +1,6 @@
 use yomilo_core::{
-    AttributeValue, BlockNode, Directive, DirectiveContent, Located, Ratio, RenderAttributeValue,
-    RenderBlockNode, RenderDirective, RenderDirectiveContent, ValidatedSvg,
+    AttributeValue, BlockNode, Directive, DirectiveContent, Located, Ratio, RenderBlockNode,
+    RenderDirective,
 };
 
 pub fn directive<'a>(block: &'a BlockNode, name: &str) -> &'a Directive {
@@ -24,11 +24,7 @@ pub fn attribute<'a>(directive: &'a Directive, name: &str) -> Option<&'a Attribu
 
 pub fn string<'a>(directive: &'a Directive, name: &str) -> Option<&'a str> {
     match attribute(directive, name)? {
-        AttributeValue::String(value)
-        | AttributeValue::Image(value)
-        | AttributeValue::Video(value)
-        | AttributeValue::Page(value)
-        | AttributeValue::Tweet(value) => Some(value),
+        AttributeValue::String(value) => Some(value),
         other => panic!("Attribute {name} is not string-like: {other:?}"),
     }
 }
@@ -44,6 +40,13 @@ pub fn ratio(directive: &Directive, name: &str) -> Option<Ratio> {
     match attribute(directive, name)? {
         AttributeValue::Ratio(value) => Some(*value),
         other => panic!("Attribute {name} is not a ratio: {other:?}"),
+    }
+}
+
+pub fn text(directive: &Directive) -> &str {
+    match &directive.content {
+        DirectiveContent::Text(text) => text,
+        other => panic!("Expected text content, got: {other:?}"),
     }
 }
 
@@ -64,24 +67,10 @@ pub fn render_directive<'a>(block: &'a RenderBlockNode, name: &str) -> &'a Rende
 pub fn render_attribute<'a>(
     directive: &'a RenderDirective,
     name: &str,
-) -> Option<&'a RenderAttributeValue> {
+) -> Option<&'a AttributeValue> {
     directive
         .attributes
         .iter()
         .find(|attribute| attribute.name == name)
         .map(|attribute| &attribute.value)
-}
-
-pub fn svg_body(directive: &Directive) -> &ValidatedSvg {
-    match &directive.content {
-        DirectiveContent::Svg(svg) => svg,
-        other => panic!("Expected SVG content, got: {other:?}"),
-    }
-}
-
-pub fn render_svg_body(directive: &RenderDirective) -> &ValidatedSvg {
-    match &directive.content {
-        RenderDirectiveContent::Svg(svg) => svg,
-        other => panic!("Expected rendered SVG content, got: {other:?}"),
-    }
 }

@@ -16,9 +16,6 @@ mod diagnostic;
 #[path = "unit/link.rs"]
 mod link;
 
-#[path = "unit/svg.rs"]
-mod svg;
-
 #[path = "unit/syntax.rs"]
 mod syntax;
 
@@ -27,9 +24,6 @@ mod prepare;
 
 #[path = "unit/canonical.rs"]
 mod canonical;
-
-#[path = "unit/inputs.rs"]
-mod inputs;
 
 #[path = "unit/segment.rs"]
 mod segment;

@@ -58,6 +58,8 @@ AIエージェントの出力や記事を、読みやすく描ける文書にす
 base=https://github.com/RateteDev/yomilo/releases/download/v0.3.0
 bun add $base/yomilo-wasm-0.3.0.tgz $base/yomilo-core-0.3.0.tgz \
   $base/yomilo-directives-0.3.0.tgz $base/yomilo-html-0.3.0.tgz
+# 同梱の規則を使うときに導入する
+bun add $base/yomilo-rules-0.3.0.tgz
 # 最小テーマのCSSを使うときに導入する
 bun add $base/yomilo-theme-0.3.0.tgz
 ```
@@ -67,23 +69,29 @@ bun add $base/yomilo-theme-0.3.0.tgz
 ```ts
 import { createYomilo } from "@yomilo/core";
 import { callout } from "@yomilo/directives/callout";
+import { image } from "@yomilo/directives/image";
 import { calloutHtml } from "@yomilo/html/directives/callout";
+import { imageHtml } from "@yomilo/html/directives/image";
 import { createHtmlRenderer } from "@yomilo/html/engine";
 import * as engine from "@yomilo/wasm";
 
-const yomilo = createYomilo({ engine, directives: [callout], rules: [] });
-const toHtml = createHtmlRenderer(yomilo, { callout: calloutHtml });
+const yomilo = createYomilo({ engine, directives: [callout, image], rules: [] });
+const toHtml = createHtmlRenderer(yomilo, { callout: calloutHtml, image: imageHtml });
 
 const source = await Bun.file("article.md").text();
 // 判定
 const { segments, problems } = yomilo.check(source);
-// 描画準備（取得結果が空の既定の入力）
-const inputs = engine.defaultPreparationInputs();
+// 描画準備
+const ready = await yomilo.prepare(segments, {
+  image: (src) => ({ kind: "reference", value: { reference: src } }),
+});
 // 描画
-const { html, title, diagnostics } = toHtml(segments.map((s) => engine.prepareSegment(s, inputs)));
+const { html, title, diagnostics } = toHtml(ready);
 ```
 
 記法は`@yomilo/directives`の`callout`・`code-group`・`svg`・`image`・`video`・`url-card`・`tweet-card`から、使うものだけを選びます。
+`image`・`video`・`url-card`・`tweet-card`は描画準備で外部の値を使うため、`prepare`へ取得の手段（`image`・`video`・`page`・`tweet`）を渡します。並べた記法が求める手段が欠けると型の誤りになります。
+規則は`@yomilo/rules`の`cjk-spacing`（日本語と英字の間の空白）と`svg-colors`（SVGの色をテーマに任せる）から選べます。
 1つのページに本文を複数並べるときは、`yomilo.check(source, { idPrefix: "p1-" })`のように本文ごとの接頭辞を渡すと、HTMLのidが重複しません。
 
 `@yomilo/html`はTypeScriptのソースで配るため、BunやバンドラーなどTypeScriptを扱える環境で使います。
@@ -117,6 +125,23 @@ const singleTitle = defineRule({
 });
 
 const yomilo = createYomilo({ engine, directives: [callout, youtube], rules: [singleTitle] });
+```
+
+`prepare`を持たせると、描画準備で外部の値を取ってきて、HTMLの描画に渡せます。取得の手段は使う側が`yomilo.prepare`へ渡します。
+
+```ts
+import { defineDirective, type PrepareContext } from "@yomilo/core";
+
+const githubRepo = defineDirective({
+  name: "github-repo",
+  content: "none",
+  attributes: { repo: { type: "string", required: true } },
+  prepare: async ({ attributes }, { host }: PrepareContext<{ fetch: typeof fetch }>) => {
+    const response = await host.fetch(`https://api.github.com/repos/${attributes.repo}`);
+    const { stargazers_count } = await response.json();
+    return { stars: stargazers_count as number };
+  },
+});
 ```
 
 `check`や規則が報告したセグメントは、拒否されたセグメントとして原文のまま描かれ、`problems`に行と列が返ります。

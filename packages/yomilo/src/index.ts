@@ -4,9 +4,18 @@ export {
   type CheckResult,
   createYomilo,
   type FormatResult,
+  type HostOf,
   type Problem,
   type Yomilo,
   type YomiloOptions,
 } from "./create.js";
-export { type DirectiveNode, type DirectivePlugin, defineDirective } from "./directive.js";
+export {
+  type AnyDirectivePlugin,
+  type CheckedDirective,
+  type DirectiveNode,
+  type DirectivePlugin,
+  defineDirective,
+  type PrepareContext,
+  type PreparedNode,
+} from "./directive.js";
 export { type Body, blockOf, defineRule, headingLevel, type RulePlugin } from "./rule.js";

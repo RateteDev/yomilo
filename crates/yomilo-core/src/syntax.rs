@@ -23,7 +23,6 @@ pub enum ContentKind {
     None,
     Markdown,
     Text,
-    Svg,
     CodeEntries,
 }
 
@@ -46,10 +45,6 @@ pub enum AttributeKind {
     Ratio,
     Reference,
     Url,
-    Image,
-    Video,
-    Page,
-    Tweet,
 }
 
 const RESERVED_NAMES: &[&str] = &["section", "code-block", "table"];

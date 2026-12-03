@@ -106,9 +106,7 @@ fn visit(
                                 next(&mut counters.code, prefix, "code-block", 3, entry.span)?;
                         }
                     }
-                    DirectiveContent::None
-                    | DirectiveContent::Text(_)
-                    | DirectiveContent::Svg(_) => {}
+                    DirectiveContent::None | DirectiveContent::Text(_) => {}
                 }
             }
             BlockNode::Paragraph(_) | BlockNode::ThematicBreak => {}

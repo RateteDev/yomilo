@@ -55,6 +55,11 @@ pub(crate) fn reference(
     Ok(())
 }
 
+pub fn check_reference(value: &str, absolute: bool) -> Result<(), String> {
+    reference(value, SourceSpan::default(), false, absolute)
+        .map_err(|diagnostic| diagnostic.message)
+}
+
 pub(crate) fn text_syntax(
     source: &Source<'_>,
     span: SourceSpan,

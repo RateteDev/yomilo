@@ -2,6 +2,5 @@
 import type { Located } from "./Located.js";
 import type { RenderBlockNode } from "./RenderBlockNode.js";
 import type { RenderCodeEntry } from "./RenderCodeEntry.js";
-import type { ValidatedSvg } from "./ValidatedSvg.js";
 
-export type RenderDirectiveContent = { "kind": "none" } | { "kind": "blocks", "value": Array<Located<RenderBlockNode>> } | { "kind": "text", "value": string } | { "kind": "svg", "value": ValidatedSvg } | { "kind": "code-entries", "value": Array<Located<RenderCodeEntry>> };
+export type RenderDirectiveContent = { "kind": "none" } | { "kind": "blocks", "value": Array<Located<RenderBlockNode>> } | { "kind": "text", "value": string } | { "kind": "code-entries", "value": Array<Located<RenderCodeEntry>> };

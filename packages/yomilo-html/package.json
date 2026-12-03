@@ -8,9 +8,7 @@
     "./fetchers": "./src/fetchers/index.ts",
     "./format-date": "./src/format-date.ts",
     "./frontmatter": "./src/frontmatter.ts",
-    "./markdown": "./src/markdown/index.ts",
     "./phrase-wrap": "./src/phrase-wrap.ts",
-    "./validation": "./src/validation/index.ts",
     "./directives/callout": "./src/directives/callout.ts",
     "./directives/code-group": "./src/directives/code-group.ts",
     "./directives/svg": "./src/directives/svg.ts",
@@ -23,7 +21,8 @@
     "src"
   ],
   "peerDependencies": {
-    "@yomilo/wasm": "workspace:*"
+    "@yomilo/wasm": "workspace:*",
+    "@yomilo/directives": "workspace:*"
   },
   "dependencies": {
     "@types/hast": "^3.0.5",

@@ -1,12 +1,9 @@
 use crate::directive::{render_attribute, render_directive};
-use std::collections::BTreeMap;
 use yomilo_core::{
-    CodeHighlighting, CodeLanguage, FetchState, HeadingLevel, InlineNode, InputState, Located,
-    MediaDelivery, MediaKind, PageFetch, PlainCodeReason, PreparationError, PreparationInputs,
-    RenderAttributeValue, RenderBlockNode, RenderCodeBlock, RenderDirectiveContent,
+    AttributeValue, CodeHighlighting, CodeLanguage, HeadingLevel, InlineNode, InputState, Located,
+    PlainCodeReason, RenderBlockNode, RenderCodeBlock, RenderDirectiveContent,
     RenderSectionHeading, RenderSegment, RenderSegmentContent, SectionFold, Segment,
-    SegmentContent, TweetAuthor, TweetCounts, TweetData, TweetDateTime, TweetState,
-    TweetUnavailableReason, prepare_segment, segment,
+    SegmentContent, prepare_segment, segment,
 };
 
 #[derive(Debug)]
@@ -44,12 +41,12 @@ fn segments(input: &str) -> Vec<Segment> {
     batch.segments
 }
 
-fn prepared(input: &str, inputs: &PreparationInputs) -> Prepared {
+fn prepared(input: &str) -> Prepared {
     Prepared(
         segments(input)
             .iter()
             .map(|segment| {
-                prepare_segment(segment, inputs).unwrap_or_else(|error| {
+                prepare_segment(segment).unwrap_or_else(|error| {
                     panic!("Preparation rejected valid input.\nInput:\n{input}\nActual: {error:#?}")
                 })
             })
@@ -95,7 +92,7 @@ fn assert_section(
 #[test]
 fn title_and_sections_keep_ids_order_and_three_distinct_fold_states() {
     let input = "# 記事タイトル\n\n## 親節\n\n### 通常\n\n### v 開く\n\n### > 閉じる\n";
-    let document = prepared(input, &PreparationInputs::default());
+    let document = prepared(input);
     assert_eq!(
         document
             .0
@@ -130,10 +127,7 @@ fn title_and_sections_keep_ids_order_and_three_distinct_fold_states() {
 
 #[test]
 fn orphan_h3_headings_remain_independent_root_sections() {
-    let document = prepared(
-        "### 孤立した節\n\n### v 開いた孤立節\n",
-        &PreparationInputs::default(),
-    );
+    let document = prepared("### 孤立した節\n\n### v 開いた孤立節\n");
     let sections = section_headings(&document);
     assert_eq!(sections.len(), 2);
     for (section, (id, fold, title)) in sections.iter().zip([
@@ -207,7 +201,7 @@ fn known_code_languages_preserve_utf8_source_and_ordered_role_token_ranges() {
         ),
     ] {
         let input = format!("```{name}\n{body}\n```\n");
-        let document = prepared(&input, &PreparationInputs::default());
+        let document = prepared(&input);
         let code = single_code(&document);
         assert_eq!(code.language, name);
         assert_eq!(code.value, body);
@@ -221,7 +215,7 @@ fn paragraph_soft_breaks_are_copied_without_affecting_code_tokens() {
     let code_source = format!("```typescript\n{body}\n```\n");
     let source = format!("前\n後\n\n{code_source}");
     let structured = segments(&source);
-    let document = prepared(&source, &PreparationInputs::default());
+    let document = prepared(&source);
     assert_eq!(document.blocks().len(), 2);
     let RenderBlockNode::Paragraph(paragraph) = &document.blocks()[0].value else {
         panic!("Expected a prepared paragraph: {document:#?}");
@@ -240,7 +234,7 @@ fn paragraph_soft_breaks_are_copied_without_affecting_code_tokens() {
     };
     assert_eq!(code.value, body);
     assert_highlighted_tokens(code, CodeLanguage::TypeScript);
-    let standalone = prepared(&code_source, &PreparationInputs::default());
+    let standalone = prepared(&code_source);
     assert_eq!(code, single_code(&standalone));
 }
 
@@ -254,7 +248,7 @@ fn representative_language_aliases_and_new_languages_are_highlighted() {
         ("yml", "greeting: \"hello\""),
     ] {
         let input = format!("```{name}\n{body}\n```\n");
-        let document = prepared(&input, &PreparationInputs::default());
+        let document = prepared(&input);
         let code = single_code(&document);
         assert_eq!(code.language, name);
         assert_eq!(code.value, body);
@@ -273,7 +267,7 @@ fn unknown_code_language_succeeds_as_plain_without_losing_source() {
     let body = "未知言語でも本文を保持する🌱";
     for name in ["zzz", "yomilo-test-unknown-language"] {
         let input = format!("```{name}\n{body}\n```\n");
-        let document = prepared(&input, &PreparationInputs::default());
+        let document = prepared(&input);
         let code = single_code(&document);
         assert_eq!(code.language, name);
         assert_eq!(code.value, body);
@@ -292,7 +286,7 @@ fn explicit_plain_language_names_preserve_source_and_explicit_reason() {
     for name in ["text", "plain", "plaintext"] {
         let body = "色付けしない本文🌱";
         let input = format!("```{name}\n{body}\n```\n");
-        let document = prepared(&input, &PreparationInputs::default());
+        let document = prepared(&input);
         let code = single_code(&document);
         assert_eq!(code.language, name);
         assert_eq!(code.value, body);
@@ -308,7 +302,7 @@ fn explicit_plain_language_names_preserve_source_and_explicit_reason() {
 #[test]
 fn code_group_keeps_label_index_code_pairing_and_order() {
     let input = ":::code-group\n```bash npm\nnpm install package\n```\n```text manual\n手動の説明\n```\n:::\n";
-    let document = prepared(input, &PreparationInputs::default());
+    let document = prepared(input);
     assert_eq!(document.blocks().len(), 1);
     let group = render_directive(&document.blocks()[0].value, "code-group");
     let RenderDirectiveContent::CodeEntries(entries) = &group.content else {
@@ -332,229 +326,28 @@ fn code_group_keeps_label_index_code_pairing_and_order() {
 }
 
 #[test]
-fn url_card_title_and_icon_states_are_independent_and_keep_component_kind() {
-    let expected = [
+fn directive_attributes_and_text_content_reach_the_render_directive_unchanged() {
+    let body = "<svg viewBox=\"0 0 10 10\"><rect id=\"shape\" width=\"10\" height=\"10\"/></svg>";
+    let input = format!(
+        ":::svg{{alt=\"図\" zoom}}\n{body}\n:::\n\n::url-card{{href=\"https://example.com/\"}}\n"
+    );
+    let document = prepared(&input);
+    let svg = render_directive(&document.blocks()[0].value, "svg");
+    assert_eq!(
         (
-            "https://example.com/title-only",
-            FetchState::Available("取得したタイトル".to_owned()),
-            FetchState::Missing,
+            render_attribute(svg, "alt"),
+            render_attribute(svg, "zoom"),
+            &svg.content
         ),
         (
-            "https://example.com/icon-only",
-            FetchState::Missing,
-            FetchState::Available(MediaDelivery::Reference {
-                reference: "https://example.com/icon.png".to_owned(),
-            }),
-        ),
-        (
-            "https://example.com/title-failed",
-            FetchState::Failed {
-                message: "Title fetch failed".to_owned(),
-            },
-            FetchState::NotRequested,
-        ),
-        (
-            "https://example.com/icon-failed",
-            FetchState::NotRequested,
-            FetchState::Failed {
-                message: "Icon fetch failed".to_owned(),
-            },
-        ),
-        (
-            "https://example.com/not-requested",
-            FetchState::NotRequested,
-            FetchState::NotRequested,
-        ),
-    ];
-    let input: String = expected
-        .iter()
-        .map(|(href, _, _)| format!("::url-card{{href=\"{href}\"}}\n\n"))
-        .collect();
-    let mut inputs = PreparationInputs::default();
-    for (href, title, icon) in &expected[..4] {
-        inputs.pages.insert(
-            (*href).to_owned(),
-            PageFetch {
-                title: title.clone(),
-                icon: icon.clone(),
-            },
-        );
-    }
-    let document = prepared(&input, &inputs);
-    assert_eq!(document.blocks().len(), 5);
-    for (block, (href, title, icon)) in document.blocks().iter().zip(&expected) {
-        let card = render_directive(&block.value, "url-card");
-        let Some(RenderAttributeValue::Page {
-            href: actual_href,
-            title: actual_title,
-            icon: actual_icon,
-        }) = render_attribute(card, "href")
-        else {
-            panic!("UrlCard lost its page attribute after fetch failure: {block:#?}");
-        };
-        assert_eq!(actual_href, *href);
-        assert_eq!(actual_title, title);
-        assert_eq!(actual_icon, icon);
-    }
-}
-
-fn tweet(id: &str, created_at: TweetDateTime) -> TweetState {
-    TweetState::Available(Box::new(TweetData {
-        id: id.to_owned(),
-        author: TweetAuthor {
-            name: "テスト投稿者".to_owned(),
-            handle: "example".to_owned(),
-            profile_href: "https://x.com/example".to_owned(),
-            avatar: None,
-        },
-        text: "取得したポスト🌱".to_owned(),
-        created_at,
-        counts: TweetCounts {
-            likes: Some(3),
-            ..TweetCounts::default()
-        },
-        links: Vec::new(),
-        media: Vec::new(),
-    }))
-}
-
-#[test]
-fn tweet_card_states_and_source_datetime_values_are_preserved() {
-    let expected = [
-        (
-            "https://x.com/example/status/1",
-            tweet(
-                "1",
-                TweetDateTime::Original("2026-10-12T15:04:05Z".to_owned()),
-            ),
-        ),
-        (
-            "https://x.com/example/status/2",
-            tweet("2", TweetDateTime::UnixSeconds(1_600_000_000)),
-        ),
-        (
-            "https://x.com/example/status/3",
-            tweet("3", TweetDateTime::UnixMilliseconds(1_600_000_000_123)),
-        ),
-        (
-            "https://x.com/example/status/4",
-            TweetState::Unavailable {
-                reason: TweetUnavailableReason::Missing,
-            },
-        ),
-        (
-            "https://x.com/example/status/5",
-            TweetState::Unavailable {
-                reason: TweetUnavailableReason::Failed {
-                    message: "Tweet fetch failed".to_owned(),
-                },
-            },
-        ),
-        ("https://x.com/example/status/6", TweetState::NotRequested),
-    ];
-    let input: String = expected
-        .iter()
-        .map(|(href, _)| format!("::tweet-card{{href=\"{href}\"}}\n\n"))
-        .collect();
-    let mut inputs = PreparationInputs::default();
-    for (href, state) in &expected[..5] {
-        inputs.tweets.insert((*href).to_owned(), state.clone());
-    }
-    let document = prepared(&input, &inputs);
-    assert_eq!(document.blocks().len(), 6);
-    for (block, (href, state)) in document.blocks().iter().zip(&expected) {
-        let card = render_directive(&block.value, "tweet-card");
-        let Some(RenderAttributeValue::Tweet {
-            href: actual_href,
-            state: actual_state,
-        }) = render_attribute(card, "href")
-        else {
-            panic!("TweetCard lost its tweet attribute when unavailable: {block:#?}");
-        };
-        assert_eq!(actual_href, *href);
-        assert_eq!(
-            actual_state, state,
-            "Tweet state or original timestamp was changed"
-        );
-    }
-}
-
-#[test]
-fn image_and_video_keep_reference_and_embedded_delivery() {
-    let input = "::image{src=reference.png}\n\n::image{src=embedded.svg}\n\n::video{src=reference.mp4}\n\n::video{src=embedded.mp4}\n";
-    let image_reference = MediaDelivery::Reference {
-        reference: "https://example.com/reference.png".to_owned(),
-    };
-    let image_embedded = MediaDelivery::Embedded {
-        media_type: "image/svg+xml".to_owned(),
-        bytes: br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1"/></svg>"#.to_vec(),
-    };
-    let video_reference = MediaDelivery::Reference {
-        reference: "https://example.com/reference.mp4".to_owned(),
-    };
-    let video_embedded = MediaDelivery::Embedded {
-        media_type: "video/mp4".to_owned(),
-        bytes: vec![0, 0, 0, 24, b'f', b't', b'y', b'p', b'i', b's', b'o', b'm'],
-    };
-    let inputs = PreparationInputs {
-        images: BTreeMap::from([
-            ("reference.png".to_owned(), image_reference.clone()),
-            ("embedded.svg".to_owned(), image_embedded.clone()),
-        ]),
-        videos: BTreeMap::from([
-            ("reference.mp4".to_owned(), video_reference.clone()),
-            ("embedded.mp4".to_owned(), video_embedded.clone()),
-        ]),
-        ..PreparationInputs::default()
-    };
-    let document = prepared(input, &inputs);
-    assert_eq!(document.blocks().len(), 4);
-    for (index, (src, delivery)) in [
-        ("reference.png", image_reference),
-        ("embedded.svg", image_embedded),
-        ("reference.mp4", video_reference),
-        ("embedded.mp4", video_embedded),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let name = if index < 2 { "image" } else { "video" };
-        let directive = render_directive(&document.blocks()[index].value, name);
-        match render_attribute(directive, "src") {
-            Some(RenderAttributeValue::Image {
-                src: actual,
-                delivery: actual_delivery,
-            })
-            | Some(RenderAttributeValue::Video {
-                src: actual,
-                delivery: actual_delivery,
-            }) => {
-                assert_eq!(actual, src);
-                assert_eq!(actual_delivery, &delivery);
-            }
-            other => panic!("Media component kind or order changed: {other:#?}"),
-        }
-    }
-}
-
-#[test]
-fn image_and_video_without_delivery_input_fail_instead_of_guessing() {
-    for (input, expected_kind, expected_reference) in [
-        ("::image{src=figure.png}\n", MediaKind::Image, "figure.png"),
-        ("::video{src=clip.mp4}\n", MediaKind::Video, "clip.mp4"),
-    ] {
-        let error = prepare_segment(&segments(input)[0], &PreparationInputs::default())
-            .expect_err("Missing media input was accepted");
-        let PreparationError::MissingMediaInput {
-            kind, reference, ..
-        } = &error
-        else {
-            panic!("Expected MissingMediaInput.\nInput:\n{input}\nActual: {error:#?}");
-        };
-        assert_eq!(*kind, expected_kind, "Input:\n{input}\nActual: {error:#?}");
-        assert_eq!(
-            reference, expected_reference,
-            "Input:\n{input}\nActual: {error:#?}"
-        );
-    }
+            Some(&AttributeValue::String("図".to_owned())),
+            Some(&AttributeValue::Boolean(true)),
+            &RenderDirectiveContent::Text(body.to_owned())
+        )
+    );
+    let card = render_directive(&document.blocks()[1].value, "url-card");
+    assert_eq!(
+        render_attribute(card, "href"),
+        Some(&AttributeValue::String("https://example.com/".to_owned()))
+    );
 }

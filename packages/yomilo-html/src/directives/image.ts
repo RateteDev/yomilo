@@ -1,10 +1,11 @@
+import type { ImageData } from "@yomilo/directives/image";
 import { buildImage, EAGER_IMAGE_COUNT } from "../media.js";
 import {
   booleanAttribute,
   type DirectiveHtml,
+  dataOf,
   inlineText,
   ratioAttribute,
-  requiredAttribute,
   resolveEngineMedia,
   stringAttribute,
 } from "../render-parts.js";
@@ -14,7 +15,7 @@ export const imageHtml: DirectiveHtml = (directive, context) => {
   return [
     buildImage(
       {
-        src: resolveEngineMedia(requiredAttribute(directive, "src", "image").delivery),
+        src: resolveEngineMedia(dataOf<ImageData>(directive).delivery),
         alt: stringAttribute(directive, "alt"),
         ratio: ratioAttribute(directive, "ratio"),
         caption: caption === null ? null : inlineText(caption).value,

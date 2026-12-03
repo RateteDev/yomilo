@@ -92,7 +92,7 @@ pub(crate) fn structure(
         }
     }
     let content = content(source, &raw, declaration, diagnostics);
-    let content = diagnostics.capture(content).flatten();
+    let content = diagnostics.capture(content);
     Ok(content.filter(|_| complete).map(|content| Located {
         value: BlockNode::Directive(Directive {
             name: declaration.name.clone(),
@@ -129,18 +129,6 @@ fn value(
         AttributeKind::Url => {
             optional_reference(attributes, name, header, true)?.map(AttributeValue::String)
         }
-        AttributeKind::Image => {
-            optional_reference(attributes, name, header, false)?.map(AttributeValue::Image)
-        }
-        AttributeKind::Video => {
-            optional_reference(attributes, name, header, false)?.map(AttributeValue::Video)
-        }
-        AttributeKind::Page => {
-            optional_reference(attributes, name, header, true)?.map(AttributeValue::Page)
-        }
-        AttributeKind::Tweet => {
-            optional_reference(attributes, name, header, true)?.map(AttributeValue::Tweet)
-        }
     })
 }
 
@@ -149,9 +137,9 @@ fn content(
     raw: &RawDirective,
     declaration: &DirectiveSyntax,
     diagnostics: &mut DiagnosticBag,
-) -> Result<Option<DirectiveContent>, Diagnostic> {
+) -> Result<DirectiveContent, Diagnostic> {
     let body = || raw.body.clone().expect("block body was scanned");
-    Ok(Some(match declaration.content {
+    Ok(match declaration.content {
         ContentKind::None => DirectiveContent::None,
         ContentKind::Markdown => DirectiveContent::Blocks(
             markdown::parse(source, body(), Context::directive(), diagnostics)?.blocks,
@@ -161,10 +149,6 @@ fn content(
                 .trim_matches('\n')
                 .to_owned(),
         ),
-        ContentKind::Svg => match crate::svg::validate(source, body(), diagnostics)? {
-            Some(svg) => DirectiveContent::Svg(svg),
-            None => return Ok(None),
-        },
         ContentKind::CodeEntries => {
             let (nodes, mapper) = markdown::tree(source, body(), false)?;
             if nodes.is_empty() {
@@ -184,7 +168,7 @@ fn content(
             }
             DirectiveContent::CodeEntries(entries)
         }
-    }))
+    })
 }
 
 fn optional_reference(

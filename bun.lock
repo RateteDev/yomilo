@@ -45,7 +45,22 @@
         "unist-util-visit": "^5.0.0",
       },
       "peerDependencies": {
+        "@yomilo/directives": "workspace:*",
         "@yomilo/wasm": "workspace:*",
+      },
+    },
+    "packages/yomilo-rules": {
+      "name": "@yomilo/rules",
+      "dependencies": {
+        "hast-util-from-html-isomorphic": "^2.0.0",
+      },
+      "devDependencies": {
+        "@types/hast": "^3.0.5",
+        "@yomilo/core": "workspace:*",
+        "@yomilo/directives": "workspace:*",
+      },
+      "peerDependencies": {
+        "@yomilo/core": "workspace:*",
       },
     },
     "packages/yomilo-theme": {
@@ -88,6 +103,8 @@
     "@yomilo/directives": ["@yomilo/directives@workspace:packages/yomilo-directives"],
 
     "@yomilo/html": ["@yomilo/html@workspace:packages/yomilo-html"],
+
+    "@yomilo/rules": ["@yomilo/rules@workspace:packages/yomilo-rules"],
 
     "@yomilo/theme": ["@yomilo/theme@workspace:packages/yomilo-theme"],
 

@@ -1,7 +1,6 @@
 export type {
   JsonApiError,
   MediaDelivery,
-  PreparationInputs,
   RenderSegment,
 } from "@yomilo/wasm";
 export {
@@ -22,10 +21,10 @@ export {
   type DirectiveHtml,
   type DirectiveHtmlContext,
   type DirectiveHtmlRenderers,
+  dataOf,
   element,
   inlineText,
   ratioAttribute,
-  requiredAttribute,
   resolveEngineMedia,
   stringAttribute,
 } from "../render-parts.js";

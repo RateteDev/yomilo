@@ -6,6 +6,7 @@ root="$(cd -- "$crate_dir/../.." && pwd)"
 cd -- "$root"
 
 cargo run -p yomilo-core --features typescript --bin export-types -- "$crate_dir/types"
+cargo run -p yomilo-tools --features typescript --bin export-tool-types -- "$crate_dir/types"
 rm -rf "$crate_dir/pkg"
 cargo build -p yomilo-wasm --target wasm32-unknown-unknown --release
 wasm-bindgen --target web --out-dir "$crate_dir/pkg" --out-name yomilo_wasm \

@@ -3,20 +3,20 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type MediaResolveOptions, resolveMedia } from "@yomilo/html";
-import { defaultPreparationInputs, type PreparationInputs } from "@yomilo/wasm";
+
 import { fromHtmlIsomorphic } from "hast-util-from-html-isomorphic";
 import { toHtml } from "hast-util-to-html";
-import { prepareSource, renderHtml } from "../utils/prepare.js";
+import { prepareSource, renderHtml, type TestInputs, testInputs } from "../utils/prepare.js";
 
-async function render(source: string, media: MediaResolveOptions, inputs: PreparationInputs) {
-  const article = renderHtml(prepareSource(source, inputs));
+async function render(source: string, media: MediaResolveOptions, inputs: TestInputs) {
+  const article = renderHtml(await prepareSource(source, inputs));
   const tree = fromHtmlIsomorphic(article.html, { fragment: true });
   await resolveMedia(tree, media);
   return { html: toHtml(tree) };
 }
 
 function imageInput(source: string) {
-  const inputs = defaultPreparationInputs();
+  const inputs = testInputs();
   inputs.images[source] = { kind: "reference", value: { reference: source } };
   return inputs;
 }
@@ -96,7 +96,7 @@ test("embeds the avatars and photos of a tweet card, and leaves the card's own l
   });
   const media = { mode: "inline" as const, baseDir: directory, warn: () => undefined };
   const source = '::tweet-card{href="https://x.com/handle/status/1"}\n';
-  const inputs = defaultPreparationInputs();
+  const inputs = testInputs();
   inputs.tweets[permalink] = {
     state: "available",
     value: {

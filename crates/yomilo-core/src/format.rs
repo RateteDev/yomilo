@@ -89,13 +89,7 @@ fn block_text(block: &BlockNode) -> String {
                 .attributes
                 .iter()
                 .filter_map(|attribute| match &attribute.value {
-                    AttributeValue::String(value)
-                    | AttributeValue::Image(value)
-                    | AttributeValue::Video(value)
-                    | AttributeValue::Page(value)
-                    | AttributeValue::Tweet(value) => {
-                        Some(string_attribute(&attribute.name, value))
-                    }
+                    AttributeValue::String(value) => Some(string_attribute(&attribute.name, value)),
                     AttributeValue::Ratio(ratio) => Some(string_attribute(
                         &attribute.name,
                         &format!("{}/{}", ratio.width(), ratio.height()),
@@ -112,9 +106,6 @@ fn block_text(block: &BlockNode) -> String {
                     block_directive(&directive.name, attributes, &blocks_text(blocks))
                 }
                 DirectiveContent::Text(text) => block_directive(&directive.name, attributes, text),
-                DirectiveContent::Svg(svg) => {
-                    block_directive(&directive.name, attributes, svg.as_str())
-                }
                 DirectiveContent::CodeEntries(entries) => block_directive(
                     &directive.name,
                     attributes,

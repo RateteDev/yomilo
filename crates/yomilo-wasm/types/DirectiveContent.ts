@@ -2,6 +2,5 @@
 import type { BlockNode } from "./BlockNode.js";
 import type { CodeEntry } from "./CodeEntry.js";
 import type { Located } from "./Located.js";
-import type { ValidatedSvg } from "./ValidatedSvg.js";
 
-export type DirectiveContent = { "kind": "none" } | { "kind": "blocks", "value": Array<Located<BlockNode>> } | { "kind": "text", "value": string } | { "kind": "svg", "value": ValidatedSvg } | { "kind": "code-entries", "value": Array<Located<CodeEntry>> };
+export type DirectiveContent = { "kind": "none" } | { "kind": "blocks", "value": Array<Located<BlockNode>> } | { "kind": "text", "value": string } | { "kind": "code-entries", "value": Array<Located<CodeEntry>> };

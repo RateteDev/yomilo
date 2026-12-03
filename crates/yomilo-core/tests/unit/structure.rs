@@ -1,4 +1,4 @@
-use crate::directive::{attribute, blocks, directive, flag, ratio, string};
+use crate::directive::{attribute, blocks, directive, flag, ratio, string, text};
 use std::collections::HashSet;
 use yomilo_core::{
     AttributeValue, BlockNode, ColumnAlignment, DiagnosticClass, DirectiveContent, FoldIntent,
@@ -400,11 +400,8 @@ fn assert_component_meaning(document: &StructuredDocument) {
         ]
     );
     let svg = directive(&blocks[4].value, "svg");
-    let DirectiveContent::Svg(body) = &svg.content else {
-        panic!("SVG was lost");
-    };
     assert_eq!(
-        body.as_str().trim(),
+        text(svg),
         "<svg viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"/></svg>"
     );
     assert_eq!(string(svg, "alt"), Some("静的 図"));
@@ -413,7 +410,7 @@ fn assert_component_meaning(document: &StructuredDocument) {
     let image = directive(&blocks[5].value, "image");
     assert_eq!(
         attribute(image, "src"),
-        Some(&AttributeValue::Image("figure.png".to_owned()))
+        Some(&AttributeValue::String("figure.png".to_owned()))
     );
     assert_eq!(string(image, "alt"), Some("図の 説明"));
     assert_eq!(string(image, "caption"), Some("画像の 説明"));
@@ -423,7 +420,7 @@ fn assert_component_meaning(document: &StructuredDocument) {
     let video = directive(&blocks[6].value, "video");
     assert_eq!(
         attribute(video, "src"),
-        Some(&AttributeValue::Video("clip.mp4".to_owned()))
+        Some(&AttributeValue::String("clip.mp4".to_owned()))
     );
     assert_eq!(string(video, "caption"), Some("動画の 説明"));
     let video_ratio = ratio(video, "ratio").expect("Video ratio was lost");
@@ -432,14 +429,14 @@ fn assert_component_meaning(document: &StructuredDocument) {
     let card = directive(&blocks[7].value, "url-card");
     assert_eq!(
         attribute(card, "href"),
-        Some(&AttributeValue::Page(
+        Some(&AttributeValue::String(
             "https://example.com/article".to_owned()
         ))
     );
     let card = directive(&blocks[8].value, "tweet-card");
     assert_eq!(
         attribute(card, "href"),
-        Some(&AttributeValue::Tweet(
+        Some(&AttributeValue::String(
             "https://x.com/example/status/1".to_owned()
         ))
     );

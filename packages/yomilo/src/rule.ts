@@ -1,6 +1,7 @@
 import type { BlockNode, Segment } from "@yomilo/wasm";
 
 export interface Body {
+  readonly source: string;
   readonly segments: readonly Segment[];
   readonly complete: boolean;
 }

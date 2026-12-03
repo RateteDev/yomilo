@@ -47,8 +47,6 @@ pub enum DiagnosticCode {
     InvalidListNumber,
     InvalidTable,
     UnsafeReference,
-    InvalidSvg,
-    UnsafeSvg,
     NonCanonicalSource,
     ParserFailure,
     MissingPosition,
@@ -222,15 +220,6 @@ impl DiagnosticBag {
             range.end = range.end.max(end);
         }
         self.suppressed.insert(range.start, range.end);
-    }
-
-    pub fn finish(self) -> Result<(), StructureError> {
-        let values = self.into_values()?;
-        if values.is_empty() {
-            Ok(())
-        } else {
-            Err(StructureError::Rejected(Diagnostics(values)))
-        }
     }
 
     /// 入力の違反を位置の順に返す。エンジン自身の不変条件が破れたときだけ失敗する。

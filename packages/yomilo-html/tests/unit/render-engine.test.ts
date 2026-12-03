@@ -1,7 +1,13 @@
 import { expect, test } from "bun:test";
-import { defaultPreparationInputs, prepareSegment, segment } from "@yomilo/wasm";
+import { prepareSegment, segment } from "@yomilo/wasm";
 import { fromHtmlIsomorphic } from "hast-util-from-html-isomorphic";
-import { prepareSource, renderHtml, yomilo } from "../utils/prepare.js";
+import {
+  prepareSource,
+  renderHtml,
+  type TestInputs,
+  testInputs,
+  yomilo,
+} from "../utils/prepare.js";
 
 const SOURCE = `---
 description: 要約
@@ -22,11 +28,11 @@ ticket: INTERNAL-42
 詳細。
 `;
 
-test("rendering preserves Unicode and authored whitespace in highlighted, plain and grouped code", () => {
+test("rendering preserves Unicode and authored whitespace in highlighted, plain and grouped code", async () => {
   const code = '// 日本語🙂\n\tconst message = "こんにちは🙂";  \n\nconsole.log(message);';
   const plain = "\tプレーン🙂  \n\n  末尾\t";
   const source = `# Code\n\n\`\`\`typescript\n${code}\n\`\`\`\n\n:::code-group\n\n\`\`\`typescript TS\n${code}\n\`\`\`\n\n\`\`\`text Text\n${plain}\n\`\`\`\n\n:::\n`;
-  const document = prepareSource(source, defaultPreparationInputs());
+  const document = await prepareSource(source, testInputs());
   const article = renderHtml(document);
   const root = fromHtmlIsomorphic(article.html, { fragment: true });
   expect(article.html).toContain('data-code-role="comment"');
@@ -48,8 +54,8 @@ test("rendering preserves Unicode and authored whitespace in highlighted, plain 
   expect(blocks).toEqual([code, code, plain]);
 });
 
-test("the body-only API shows all authored content without controls, icons or hidden parts", () => {
-  const inputs = defaultPreparationInputs();
+test("the body-only API shows all authored content without controls, icons or hidden parts", async () => {
+  const inputs = testInputs();
   inputs.pages["https://example.com/"] = {
     title: { state: "failed", value: { message: "offline" } },
     icon: { state: "failed", value: { message: "offline" } },
@@ -76,7 +82,7 @@ ${"line\n".repeat(20)}\`\`\`
 <svg viewBox="0 0 10 10"><rect width="8" height="6" fill="currentColor" /></svg>
 :::
 `;
-  const result = renderHtml(prepareSource(source, inputs));
+  const result = renderHtml(await prepareSource(source, inputs));
   expect(result.title).toBe("Title");
   expect(result.html).not.toMatch(/<(?:button|script|style|link)\b|\shidden\b|\sstyle=/);
   expect(result.html.match(/<svg\b/g)).toHaveLength(1);
@@ -89,30 +95,27 @@ ${"line\n".repeat(20)}\`\`\`
   expect(result.html).toMatch(/class="callout caution"[^>]*><span class="callout-label">caution</);
 });
 
-test("a rejected segment is shown as its raw source while the surrounding segments still render", () => {
+test("a rejected segment is shown as its raw source while the surrounding segments still render", async () => {
   const source = "## 節\n\nこれは**重要。**次の<b>文</b>。\n\n- 後の項目\n";
-  const html = renderHtml(prepareSource(source, defaultPreparationInputs())).html;
+  const html = renderHtml(await prepareSource(source, testInputs())).html;
   expect(html).toContain("<h2>節</h2>");
   expect(html).toContain('<p data-rejected="">これは**重要。**次の&#x3C;b>文&#x3C;/b>。</p>');
   expect(html).toContain("<li>後の項目</li>");
 });
 
-test("a second title stays in the body as an h1 and only the first becomes the title", () => {
-  const result = renderHtml(
-    prepareSource("# 回答\n\n本文\n\n# まとめ\n", defaultPreparationInputs()),
-  );
+test("a second title stays in the body as an h1 and only the first becomes the title", async () => {
+  const result = renderHtml(await prepareSource("# 回答\n\n本文\n\n# まとめ\n", testInputs()));
   expect(result.title).toBe("回答");
   expect(result.html).toContain("<h1>まとめ</h1>");
 });
 
 test("a callout type outside note, warning and caution is not drawn even when the check is bypassed", () => {
-  const inputs = defaultPreparationInputs();
   const segments = segment(
     ':::callout{type="tip x"}\n本文\n:::\n',
     null,
     "complete",
     yomilo.syntax,
     "",
-  ).segments.map((item) => prepareSegment(item, inputs));
+  ).segments.map((item) => prepareSegment(item));
   expect(() => renderHtml(segments)).toThrow('Callout type "tip x"');
 });

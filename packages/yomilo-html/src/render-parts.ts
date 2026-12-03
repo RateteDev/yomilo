@@ -1,9 +1,4 @@
-import type {
-  MediaDelivery,
-  RenderAttributeValue,
-  RenderBlockNode,
-  RenderDirective,
-} from "@yomilo/wasm";
+import type { AttributeValue, MediaDelivery, RenderBlockNode, RenderDirective } from "@yomilo/wasm";
 import type { Element, ElementContent, Text } from "hast";
 import { normalizeEngineInlineSoftbreaks } from "./engine-inline-softbreaks.js";
 import type { Diagnostic } from "./types.js";
@@ -165,7 +160,7 @@ export function codeBlock(code: Code, label?: string): Element {
   ]);
 }
 
-function attribute(directive: RenderDirective, name: string): RenderAttributeValue | undefined {
+function attribute(directive: RenderDirective, name: string): AttributeValue | undefined {
   return directive.attributes.find((item) => item.name === name)?.value;
 }
 
@@ -192,14 +187,9 @@ export function ratioAttribute(directive: RenderDirective, name: string): string
     : wrongKind(directive, name, "a ratio");
 }
 
-type AttributeData = { [V in RenderAttributeValue as V["kind"]]: V["value"] };
-
-export function requiredAttribute<K extends keyof AttributeData>(
-  directive: RenderDirective,
-  name: string,
-  kind: K,
-): AttributeData[K] {
-  const value = attribute(directive, name);
-  if (value === undefined || value.kind !== kind) return wrongKind(directive, name, `a ${kind}`);
-  return (value as unknown as { value: AttributeData[K] }).value;
+export function dataOf<T>(directive: RenderDirective): T {
+  if (directive.data === null || directive.data === undefined) {
+    throw new Error(`Directive ${directive.id} was drawn before it was prepared`);
+  }
+  return directive.data as T;
 }

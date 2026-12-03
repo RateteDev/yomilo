@@ -224,7 +224,7 @@ fn block_end(
     source: &Source<'_>,
     lines: &[Line<'_>],
     start: usize,
-    svg: bool,
+    verbatim: bool,
     diagnostics: &mut DiagnosticBag,
     report_nested: bool,
     misplaced: bool,
@@ -233,7 +233,7 @@ fn block_end(
     let mut depth = 0;
     let mut nested_reported = !report_nested;
     for (index, candidate) in lines.iter().copied().enumerate().skip(start + 1) {
-        if !svg && tracker.protected(candidate.text) {
+        if !verbatim && tracker.protected(candidate.text) {
             continue;
         }
         let content = if misplaced {
@@ -260,7 +260,7 @@ fn block_end(
                 depth += 1;
             }
         }
-        if !svg {
+        if !verbatim {
             tracker.open(candidate.text);
         }
     }
@@ -330,12 +330,18 @@ pub(crate) fn scan(
                 |raw| raw.content != ContentKind::None,
             );
             let end_index = if block {
-                let svg = directive
+                let verbatim = directive
                     .as_ref()
-                    .is_some_and(|raw| matches!(raw.content, ContentKind::Text | ContentKind::Svg));
-                let Some(end) =
-                    block_end(source, &lines, i, svg, diagnostics, structural_clean, false)
-                else {
+                    .is_some_and(|raw| raw.content == ContentKind::Text);
+                let Some(end) = block_end(
+                    source,
+                    &lines,
+                    i,
+                    verbatim,
+                    diagnostics,
+                    structural_clean,
+                    false,
+                ) else {
                     if structural_clean
                         && diagnostics.len() == header_end
                         && let Some(raw) = &directive

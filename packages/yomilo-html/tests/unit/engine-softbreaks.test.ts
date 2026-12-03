@@ -1,9 +1,8 @@
 import { expect, test } from "bun:test";
-import { defaultPreparationInputs } from "@yomilo/wasm";
 import type { Element, Root, RootContent } from "hast";
 import { fromHtmlIsomorphic } from "hast-util-from-html-isomorphic";
 import { visit } from "unist-util-visit";
-import { prepareSource, renderHtml } from "../utils/prepare.js";
+import { prepareSource, renderHtml, type TestInputs, testInputs } from "../utils/prepare.js";
 
 function textContent(node: Root | RootContent): string {
   if (node.type === "text") return node.value;
@@ -18,7 +17,7 @@ function elements(html: string, tagName: string): Element[] {
   return result;
 }
 
-test("real engine softbreaks leave no gap beside Japanese text or punctuation but preserve non-Japanese word boundaries and authored spaces", () => {
+test("real engine softbreaks leave no gap beside Japanese text or punctuation but preserve non-Japanese word boundaries and authored spaces", async () => {
   const cases = [
     ["見本である。\n題材は文書。", "見本である。題材は文書。"],
     [
@@ -39,7 +38,7 @@ test("real engine softbreaks leave no gap beside Japanese text or punctuation bu
     ["日本\u00a0語。", "日本\u00a0語。"],
   ] as const;
   const source = `# 題\n\n${cases.map(([input]) => input).join("\n\n")}\n`;
-  const document = prepareSource(source, defaultPreparationInputs());
+  const document = await prepareSource(source, testInputs());
   const original = JSON.stringify(document);
   expect(original).toContain("\\n");
   const article = renderHtml(document);
@@ -49,7 +48,7 @@ test("real engine softbreaks leave no gap beside Japanese text or punctuation bu
   expect(JSON.stringify(document)).toBe(original);
 });
 
-test("softbreak decisions use visible characters across strong, emphasis, code and link boundaries without changing URLs or code", () => {
+test("softbreak decisions use visible characters across strong, emphasis, code and link boundaries without changing URLs or code", async () => {
   const href = "https://example.test/path?q=one%20two&n=1#part";
   const paragraphs = [
     "前。\n**強調**\n後。",
@@ -67,7 +66,7 @@ test("softbreak decisions use visible characters across strong, emphasis, code a
     `**CJK**\n。\n\`ASCII\`\n、\n[link](${href})\n「次」`,
   ];
   const article = renderHtml(
-    prepareSource(`# 題\n\n${paragraphs.join("\n\n")}\n`, defaultPreparationInputs()),
+    await prepareSource(`# 題\n\n${paragraphs.join("\n\n")}\n`, testInputs()),
   );
   expect(elements(article.html, "p").map(textContent)).toEqual([
     "前。強調後。",
@@ -102,7 +101,7 @@ test("softbreak decisions use visible characters across strong, emphasis, code a
   ]);
 });
 
-test("list, quote and callout inline content follows the same softbreak policy without crossing block boundaries", () => {
+test("list, quote and callout inline content follows the same softbreak policy without crossing block boundaries", async () => {
   const source = `# 題
 
 > 引用。
@@ -120,7 +119,7 @@ English
 words
 :::
 `;
-  const article = renderHtml(prepareSource(source, defaultPreparationInputs()));
+  const article = renderHtml(await prepareSource(source, testInputs()));
   expect(elements(article.html, "blockquote").map(textContent)).toEqual(["引用。続き。"]);
   expect(elements(article.html, "li").map(textContent)).toEqual(["項目。続き。", "次。"]);
   expect(elements(article.html, "p").map(textContent)).toEqual([
@@ -130,7 +129,7 @@ words
   ]);
 });
 
-test("titles, headings, TOC and each table cell normalize their own inline text without merging cells", () => {
+test("titles, headings, TOC and each table cell normalize their own inline text without merging cells", async () => {
   const source = `# 題&#10;名
 
 ## 節&#10;次
@@ -143,7 +142,7 @@ test("titles, headings, TOC and each table cell normalize their own inline text 
 | --- | ---: |
 | 語&#10;次 | one&#10;two |
 `;
-  const article = renderHtml(prepareSource(source, defaultPreparationInputs()));
+  const article = renderHtml(await prepareSource(source, testInputs()));
   expect(article.title).toBe("題名");
   expect(article.headings.map((heading) => heading.text)).toEqual([
     "節次",
@@ -157,8 +156,8 @@ test("titles, headings, TOC and each table cell normalize their own inline text 
   expect(elements(article.html, "th")[1]?.properties.dataAlign).toBe("right");
 });
 
-test("the renderer applies the same policy to all caption inputs without changing media references or alternative text", () => {
-  const inputs = defaultPreparationInputs();
+test("the renderer applies the same policy to all caption inputs without changing media references or alternative text", async () => {
+  const inputs = testInputs();
   inputs.images["image.png"] = { kind: "reference", value: { reference: "/assets/image.png?q=1" } };
   inputs.videos["clip.mp4"] = { kind: "reference", value: { reference: "/assets/clip.mp4?q=1" } };
   const source = `# 題
@@ -171,7 +170,7 @@ test("the renderer applies the same policy to all caption inputs without changin
 <svg viewBox="0 0 10 10"><rect width="10" height="10" fill="currentColor" /></svg>
 :::
 `;
-  const document = prepareSource(source, inputs);
+  const document = await prepareSource(source, inputs);
   // 属性記法では改行を書けないため、公開APIへ渡す描画用文書のcaptionを直接指定する。
   for (const { content } of document) {
     if (content.kind !== "block") continue;

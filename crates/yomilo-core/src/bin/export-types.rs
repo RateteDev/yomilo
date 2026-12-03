@@ -1,7 +1,7 @@
 use std::{error::Error, path::PathBuf};
 use ts_rs::{Config, TS};
 use yomilo_core::{
-    InputState, PreparationInputs, RenderSegment, RequiredInputs, SegmentBatch, Syntax,
+    InputState, RenderSegment, SegmentBatch, Syntax,
     json::{CanonicalCheckResult, JsonApiError},
 };
 
@@ -18,8 +18,6 @@ fn main() -> Result<(), Box<dyn Error>> {
     SegmentBatch::export_all(&config)?;
     InputState::export_all(&config)?;
     RenderSegment::export_all(&config)?;
-    PreparationInputs::export_all(&config)?;
-    RequiredInputs::export_all(&config)?;
     JsonApiError::export_all(&config)?;
     CanonicalCheckResult::export_all(&config)?;
     Syntax::export_all(&config)?;

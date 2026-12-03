@@ -34,18 +34,18 @@ export function loadEngine(module) {
           raw.segment(source, JSON.stringify(cursor), input, JSON.stringify(syntax), idPrefix),
         ),
       ),
-    requiredInputs: (segment) =>
-      invoke(() => JSON.parse(raw.requiredInputs(JSON.stringify(segment)))),
-    prepareSegment: (segment, inputs) =>
-      invoke(() =>
-        JSON.parse(raw.prepareSegment(JSON.stringify(segment), JSON.stringify(inputs))),
-      ),
+    prepareSegment: (segment) => invoke(() => JSON.parse(raw.prepareSegment(JSON.stringify(segment)))),
     interpretPageTitle: (html) => invoke(() => JSON.parse(raw.interpretPageTitle(html))),
     interpretTweetResult: (id, json) =>
       invoke(() => JSON.parse(raw.interpretTweetResult(id, json))),
     formatSource: (source, syntax) => invoke(() => raw.formatSource(source, JSON.stringify(syntax))),
     checkCanonical: (source, syntax) =>
       invoke(() => JSON.parse(raw.checkCanonical(source, JSON.stringify(syntax)))),
-    defaultPreparationInputs: () => invoke(() => JSON.parse(raw.defaultPreparationInputs())),
+    checkSvg: (text) => invoke(() => JSON.parse(raw.checkSvg(text))),
+    namespaceSvg: (svg, prefix) => invoke(() => JSON.parse(raw.namespaceSvg(JSON.stringify(svg), prefix))),
+    checkMediaDelivery: (delivery, kind) =>
+      invoke(() => raw.checkMediaDelivery(JSON.stringify(delivery), kind)),
+    checkPageFetch: (fetch) => invoke(() => raw.checkPageFetch(JSON.stringify(fetch))),
+    checkTweetState: (state) => invoke(() => raw.checkTweetState(JSON.stringify(state))),
   };
 }

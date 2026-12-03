@@ -2,11 +2,9 @@ mod policy;
 mod value;
 mod xml;
 
-use crate::diagnostic::DiagnosticBag;
-use crate::source::{Source, normalize_line_endings};
-use crate::{Diagnostic, DiagnosticClass, DiagnosticCode, SourceSpan, ValidatedSvg};
 use policy::Kind;
 use roxmltree::{Attribute, Document, Node, ParsingOptions};
+use serde::{Deserialize, Deserializer, de::Error};
 use std::{
     collections::{BTreeMap, BTreeSet},
     ops::Range,
@@ -18,13 +16,155 @@ const XML_NAMESPACE: &str = "http://www.w3.org/XML/1998/namespace";
 const MAX_SVG_NODES: u32 = 10_000;
 type Ids<'a, 'input> = BTreeMap<String, Node<'a, 'input>>;
 
-pub(crate) fn validate(
-    source: &Source<'_>,
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
+pub struct ValidatedSvg {
+    source: String,
+    #[serde(rename = "elementNames")]
+    elements: Vec<String>,
+    #[serde(rename = "attributeNames")]
+    attributes: Vec<String>,
+}
+
+impl ValidatedSvg {
+    pub fn as_str(&self) -> &str {
+        &self.source
+    }
+
+    pub fn element_names(&self) -> &[String] {
+        &self.elements
+    }
+
+    pub fn attribute_names(&self) -> &[String] {
+        // SMILの対象属性とanimateMotionが変更するtransformも含む。
+        &self.attributes
+    }
+}
+
+impl<'de> Deserialize<'de> for ValidatedSvg {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase", deny_unknown_fields)]
+        struct SvgData {
+            source: String,
+            element_names: Vec<String>,
+            attribute_names: Vec<String>,
+        }
+        let data = SvgData::deserialize(deserializer)?;
+        // JSONから検証済み型を偽造できないよう、本文と使用名一覧を再検査する。
+        let validated = check_svg(&data.source).map_err(|problems| {
+            let problem = &problems[0];
+            D::Error::custom(format!(
+                "{}:{}: {}",
+                problem.line, problem.column, problem.message
+            ))
+        })?;
+        if validated.elements != data.element_names || validated.attributes != data.attribute_names
+        {
+            return Err(D::Error::custom(
+                "SVG vocabulary does not match its validated source",
+            ));
+        }
+        Ok(validated)
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
+pub struct SvgProblem {
+    pub message: String,
+    pub line: usize,
+    pub column: usize,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(tag = "kind", content = "value", rename_all = "kebab-case")]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
+pub enum SvgCheck {
+    Valid(ValidatedSvg),
+    Invalid(Vec<SvgProblem>),
+}
+
+impl From<Result<ValidatedSvg, Vec<SvgProblem>>> for SvgCheck {
+    fn from(result: Result<ValidatedSvg, Vec<SvgProblem>>) -> Self {
+        match result {
+            Ok(svg) => Self::Valid(svg),
+            Err(problems) => Self::Invalid(problems),
+        }
+    }
+}
+
+struct Problem {
     range: Range<usize>,
-    diagnostics: &mut DiagnosticBag,
-) -> Result<Option<ValidatedSvg>, Diagnostic> {
-    let body = &source.text[range.clone()];
-    reject_prolog(source, range.clone())?;
+    message: String,
+}
+
+#[derive(Default)]
+struct Problems {
+    values: Vec<Problem>,
+    seen: BTreeSet<(usize, usize, String)>,
+}
+
+impl Problems {
+    fn len(&self) -> usize {
+        self.values.len()
+    }
+
+    fn push(&mut self, problem: Problem) {
+        if self.seen.insert((
+            problem.range.start,
+            problem.range.end,
+            problem.message.clone(),
+        )) {
+            self.values.push(problem);
+        }
+    }
+
+    fn into_located(mut self, text: &str) -> Vec<SvgProblem> {
+        self.values.sort_by_key(|problem| problem.range.start);
+        let mut line_starts = vec![0];
+        let bytes = text.as_bytes();
+        let mut i = 0;
+        while i < bytes.len() {
+            if bytes[i] == b'\r' {
+                i += usize::from(bytes.get(i + 1) == Some(&b'\n'));
+                line_starts.push(i + 1);
+            } else if bytes[i] == b'\n' {
+                line_starts.push(i + 1);
+            }
+            i += 1;
+        }
+        self.values
+            .into_iter()
+            .map(|problem| {
+                let offset = problem.range.start;
+                let line = line_starts.partition_point(|start| *start <= offset) - 1;
+                SvgProblem {
+                    message: problem.message,
+                    line: line + 1,
+                    column: text[line_starts[line]..offset].chars().count() + 1,
+                }
+            })
+            .collect()
+    }
+}
+
+pub fn check_svg(text: &str) -> Result<ValidatedSvg, Vec<SvgProblem>> {
+    let mut problems = Problems::default();
+    match validate(text, &mut problems) {
+        Ok(Some(svg)) => Ok(svg),
+        Ok(None) => Err(problems.into_located(text)),
+        Err(problem) => {
+            problems.push(problem);
+            Err(problems.into_located(text))
+        }
+    }
+}
+
+fn validate(body: &str, problems: &mut Problems) -> Result<Option<ValidatedSvg>, Problem> {
+    reject_prolog(body)?;
     let document = Document::parse_with_options(
         body,
         ParsingOptions {
@@ -33,19 +173,13 @@ pub(crate) fn validate(
             entity_resolver: None,
         },
     )
-    .map_err(|error| {
-        Diagnostic::new(
-            DiagnosticClass::InvalidSyntax,
-            DiagnosticCode::InvalidSvg,
-            source.span(range.clone()),
-            format!("Invalid SVG XML: {error}"),
-        )
+    .map_err(|error| Problem {
+        range: 0..body.len(),
+        message: format!("Invalid SVG XML: {error}"),
     })?;
     let root = document.root_element();
     if root.tag_name().name() != "svg" {
         return Err(unsafe_svg(
-            source,
-            &range,
             root.range(),
             &format!(
                 "SVG root element {:?} is not allowed; expected svg",
@@ -53,7 +187,7 @@ pub(crate) fn validate(
             ),
         ));
     }
-    let before = diagnostics.len();
+    let before = problems.len();
     let ids = collect_ids(&document);
     let mut elements = BTreeSet::new();
     let mut attributes = BTreeSet::new();
@@ -63,9 +197,7 @@ pub(crate) fn validate(
             continue;
         }
         if node.is_pi() {
-            diagnostics.push(unsafe_svg(
-                source,
-                &range,
+            problems.push(unsafe_svg(
                 node.range(),
                 "Processing instructions are not allowed",
             ));
@@ -84,7 +216,7 @@ pub(crate) fn validate(
                 .copied()
                 .collect::<Vec<_>>()
                 .join(", ");
-            diagnostics.push(unsafe_svg(source, &range, node.range(), &format!(
+            problems.push(unsafe_svg(node.range(), &format!(
                 "SVG element {element:?} with namespace {:?} is not allowed. Allowed examples: {examples}", node.tag_name().namespace())));
             blocked_end = node.range().end;
             continue;
@@ -100,7 +232,7 @@ pub(crate) fn validate(
                 _ => &[],
             } {
                 if node.attribute(*required).is_none() {
-                    diagnostics.push(unsafe_svg(source, &range, node.range(), &format!(
+                    problems.push(unsafe_svg(node.range(), &format!(
                         "Element {element:?} requires attribute {required:?}; safe animation targets include opacity, x, y, fill, and transform")));
                 }
             }
@@ -109,13 +241,11 @@ pub(crate) fn validate(
             let qualified = &body[attribute.range_qname()];
             let Some(kind) = attribute_kind(node, attribute) else {
                 attribute_error(
-                    source,
-                    &range,
                     node,
                     attribute,
                     qualified,
                     "attribute is not in the element allowlist",
-                    diagnostics,
+                    problems,
                 );
                 continue;
             };
@@ -161,15 +291,7 @@ pub(crate) fn validate(
                 Err(reason) => Some(reason.to_owned()),
             };
             if let Some(reason) = reason {
-                attribute_error(
-                    source,
-                    &range,
-                    node,
-                    attribute,
-                    qualified,
-                    &reason,
-                    diagnostics,
-                );
+                attribute_error(node, attribute, qualified, &reason, problems);
                 continue;
             }
             if matches!(kind, Kind::AttributeName) {
@@ -184,10 +306,8 @@ pub(crate) fn validate(
                 && let Some(previous) = ids.get(value)
                 && *previous != node
             {
-                let previous = previous.attribute_node("id").expect("collected ID").range();
-                diagnostics.push(unsafe_svg(source, &range, attribute.range(), &format!(
-                    "Duplicate id={value:?} on element {element:?}; IDs must be unique within one SVG"))
-                    .related(source.span(range.start + previous.start..range.start + previous.end), "First SVG ID declaration"));
+                problems.push(unsafe_svg(attribute.range(), &format!(
+                    "Duplicate id={value:?} on element {element:?}; IDs must be unique within one SVG")));
             }
             let reference_kind = if matches!(kind, Kind::AnimatedValue | Kind::AnimatedValues) {
                 animation_kind(node, &ids).ok()
@@ -207,13 +327,11 @@ pub(crate) fn validate(
             for reference in references {
                 let Some(target) = ids.get(reference) else {
                     attribute_error(
-                        source,
-                        &range,
                         node,
                         attribute,
                         qualified,
                         &format!("reference #{reference} is undefined in this SVG"),
-                        diagnostics,
+                        problems,
                     );
                     continue;
                 };
@@ -222,13 +340,11 @@ pub(crate) fn validate(
                     && target.tag_name().name() != "path"
                 {
                     attribute_error(
-                        source,
-                        &range,
                         node,
                         attribute,
                         qualified,
                         "reference must identify a path element",
-                        diagnostics,
+                        problems,
                     );
                 }
                 if matches!(kind, Kind::Timing)
@@ -236,13 +352,11 @@ pub(crate) fn validate(
                     && !policy::animation(target.tag_name().name())
                 {
                     attribute_error(
-                        source,
-                        &range,
                         node,
                         attribute,
                         qualified,
                         "syncbase reference must identify an animation element",
-                        diagnostics,
+                        problems,
                     );
                 }
                 if policy::animation(element)
@@ -251,13 +365,11 @@ pub(crate) fn validate(
                         || target.tag_name().name() == "mpath")
                 {
                     attribute_error(
-                        source,
-                        &range,
                         node,
                         attribute,
                         qualified,
                         "animations cannot modify other animation elements",
-                        diagnostics,
+                        problems,
                     );
                 }
             }
@@ -267,15 +379,18 @@ pub(crate) fn validate(
             && node.attribute((XLINK_NAMESPACE, "href")).is_none()
             && animation_kind(node, &ids).is_err()
         {
-            diagnostics.push(unsafe_svg(source, &range, node.range(),
+            problems.push(unsafe_svg(node.range(),
                 "animateMotion cannot modify its animation parent; target must be a drawing element"));
         }
     }
-    Ok((diagnostics.len() == before).then(|| {
+    Ok((problems.len() == before).then(|| {
         let normalized = xml::normalize(body, &document);
         attributes.extend(normalized.namespaces);
         ValidatedSvg {
-            source: normalize_line_endings(&normalized.source)
+            source: normalized
+                .source
+                .replace("\r\n", "\n")
+                .replace('\r', "\n")
                 .trim_matches([' ', '\t', '\n'])
                 .to_owned(),
             elements: elements.into_iter().collect(),
@@ -389,50 +504,40 @@ fn animation_value(node: Node<'_, '_>, value: &str, ids: &Ids<'_, '_>) -> bool {
 }
 
 fn attribute_error(
-    source: &Source<'_>,
-    range: &Range<usize>,
     node: Node<'_, '_>,
     attribute: Attribute<'_, '_>,
     qualified: &str,
     reason: &str,
-    diagnostics: &mut DiagnosticBag,
+    problems: &mut Problems,
 ) {
     let examples = if policy::animation(node.tag_name().name()) {
         "attributeName, values, from, to, dur, begin, end, repeatCount"
     } else {
         "id, fill, stroke, opacity, transform, font-size; geometry and filter attributes are element-specific"
     };
-    diagnostics.push(unsafe_svg(source, range, attribute.range(), &format!(
+    problems.push(unsafe_svg(attribute.range(), &format!(
         "SVG element {:?}, attribute {qualified:?}, value {:?}: {reason}. Allowed examples: {examples}", node.tag_name().name(), attribute.value())));
 }
 
-fn unsafe_svg(
-    source: &Source<'_>,
-    body: &Range<usize>,
-    local: Range<usize>,
-    message: &str,
-) -> Diagnostic {
-    Diagnostic::new(
-        DiagnosticClass::Semantic,
-        DiagnosticCode::UnsafeSvg,
-        source.span(body.start + local.start..body.start + local.end),
-        message,
-    )
+fn unsafe_svg(range: Range<usize>, message: &str) -> Problem {
+    Problem {
+        range,
+        message: message.to_owned(),
+    }
 }
 
-pub(crate) fn namespace(
-    svg: &mut ValidatedSvg,
-    prefix: &str,
-    span: SourceSpan,
-) -> Result<(), Diagnostic> {
-    let document = Document::parse(&svg.source).map_err(|error| {
-        Diagnostic::new(
-            DiagnosticClass::Semantic,
-            DiagnosticCode::ParserFailure,
-            span,
-            format!("Validated SVG could not be reparsed: {error}"),
-        )
-    })?;
+pub fn namespace_svg(svg: &ValidatedSvg, prefix: &str) -> Result<ValidatedSvg, String> {
+    if !prefix.starts_with(|ch: char| ch.is_ascii_alphabetic())
+        || !prefix
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+    {
+        return Err(format!(
+            "SVG ID prefix {prefix:?} must start with an ASCII letter and contain only ASCII letters, digits, hyphens and underscores"
+        ));
+    }
+    let document = Document::parse(&svg.source)
+        .map_err(|error| format!("Validated SVG could not be reparsed: {error}"))?;
     let mut ids = BTreeMap::new();
     let targets = collect_ids(&document);
     // 入力IDの出現順で、描画用IDを決定的に割り当てる。
@@ -443,7 +548,7 @@ pub(crate) fn namespace(
         }
     }
     if ids.is_empty() {
-        return Ok(());
+        return Ok(svg.clone());
     }
     let mut edits = Vec::new();
     for node in document.descendants().filter(Node::is_element) {
@@ -488,8 +593,10 @@ pub(crate) fn namespace(
         end = range.end;
     }
     output.push_str(&svg.source[end..]);
-    svg.source = output;
-    Ok(())
+    Ok(ValidatedSvg {
+        source: output,
+        ..svg.clone()
+    })
 }
 
 fn rewrite_value(kind: Kind, value: &str, ids: &BTreeMap<&str, String>) -> Option<String> {
@@ -540,9 +647,8 @@ fn escape_attribute(value: &str) -> String {
     })
 }
 
-fn reject_prolog(source: &Source<'_>, range: Range<usize>) -> Result<(), Diagnostic> {
+fn reject_prolog(text: &str) -> Result<(), Problem> {
     // XML宣言と空DTDはroxmltreeの文書木に残らないため、字句として拒否する。
-    let text = &source.text[range.clone()];
     let mut i = 0;
     while i < text.len() {
         let remaining = &text[i..];
@@ -560,8 +666,6 @@ fn reject_prolog(source: &Source<'_>, range: Range<usize>) -> Result<(), Diagnos
             }
         } else if remaining.starts_with("<?") || remaining.starts_with("<!DOCTYPE") {
             return Err(unsafe_svg(
-                source,
-                &range,
                 i..i + 2,
                 "DTD and processing instructions are not allowed",
             ));

@@ -1,16 +1,15 @@
 import { expect, test } from "bun:test";
-import { defaultPreparationInputs } from "@yomilo/wasm";
 import type { Element, Root, RootContent } from "hast";
 import { fromHtmlIsomorphic } from "hast-util-from-html-isomorphic";
-import { prepareSource, renderHtml } from "../utils/prepare.js";
+import { prepareSource, renderHtml, testInputs } from "../utils/prepare.js";
 
-function render(source: string) {
-  const inputs = defaultPreparationInputs();
+async function render(source: string) {
+  const inputs = testInputs();
   for (const name of ["a.png", "b.png"]) {
     inputs.images[name] = { kind: "reference", value: { reference: name } };
   }
   inputs.videos["a.mp4"] = { kind: "reference", value: { reference: "a.mp4" } };
-  return renderHtml(prepareSource(source, inputs));
+  return renderHtml(await prepareSource(source, inputs));
 }
 
 function elements(node: Root | Element): Element[] {
@@ -31,7 +30,7 @@ function textOf(node: Root | RootContent): string {
 }
 
 test("keeps public heading IDs positional and attaches them to the section containing the body", async () => {
-  const result = render(
+  const result = await render(
     "# Title\n\nIntroduction\n\n## Repeated section\n\nFirst body\n\n### Repeated subsection\n\nFirst detail\n\n## Repeated section\n\nSecond body\n\n### Repeated subsection\n\nSecond detail",
   );
   expect(result.headings).toEqual([
@@ -52,7 +51,7 @@ test("keeps public heading IDs positional and attaches them to the section conta
 });
 
 test("numbers each element kind in document order, including callout contents and code groups", async () => {
-  const result = render(
+  const result = await render(
     [
       ':::callout{type="note"}',
       "",

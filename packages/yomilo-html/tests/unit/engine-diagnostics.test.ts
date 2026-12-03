@@ -1,18 +1,7 @@
 import { expect, test } from "bun:test";
-import { formatEngineError, formatRejectedSegments, type JsonApiError } from "@yomilo/html/engine";
-import { defaultPreparationInputs, prepareSegment, segment, YomiloError } from "@yomilo/wasm";
+import { formatRejectedSegments } from "@yomilo/html/engine";
+import { segment } from "@yomilo/wasm";
 import { yomilo } from "../utils/prepare.js";
-
-function preparationFailure(source: string, inputs = defaultPreparationInputs()): JsonApiError {
-  try {
-    for (const item of segment(source, null, "complete", yomilo.syntax, "").segments)
-      prepareSegment(item, inputs);
-  } catch (error) {
-    if (error instanceof YomiloError) return error.details;
-    throw error;
-  }
-  throw new Error("Expected engine failure");
-}
 
 test("formats every rejected segment's diagnostics with source positions and related declarations", () => {
   const rejected = segment(
@@ -46,10 +35,4 @@ test("formats every rejected segment's diagnostics with source positions and rel
       segment("# Title\n", null, "complete", yomilo.syntax, "").segments,
     ),
   ).toBe(null);
-});
-
-test("formats preparation locations", () => {
-  expect(
-    formatEngineError("article.md", preparationFailure('# Title\n\n::image{src="missing.png"}\n')),
-  ).toContain('3:1  semantic missing-media-input: Missing image delivery input for "missing.png"');
 });

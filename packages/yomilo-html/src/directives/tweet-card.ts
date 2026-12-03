@@ -1,6 +1,11 @@
-import type { TweetData } from "@yomilo/wasm";
+import type { TweetData, TweetState } from "@yomilo/wasm";
 import type { Element } from "hast";
-import { type DirectiveHtml, requiredAttribute, resolveEngineMedia } from "../render-parts.js";
+import {
+  type DirectiveHtml,
+  dataOf,
+  resolveEngineMedia,
+  stringAttribute,
+} from "../render-parts.js";
 import { buildTweetCard } from "../tweet-card-build.js";
 import type { Diagnostic } from "../types.js";
 import { buildUrlCard } from "../url-card.js";
@@ -78,11 +83,13 @@ function tweetCard(href: string, tweet: TweetData, diagnostics: Diagnostic[]): E
 }
 
 export const tweetCardHtml: DirectiveHtml = (directive, context) => {
-  const tweet = requiredAttribute(directive, "href", "tweet");
-  if (tweet.state.state === "available") {
-    return [tweetCard(tweet.href, tweet.state.value, context.diagnostics)];
+  const href = stringAttribute(directive, "href");
+  if (href === null) throw new Error(`Directive ${directive.id} has no href`);
+  const state = dataOf<TweetState>(directive);
+  if (state.state === "available") {
+    return [tweetCard(href, state.value, context.diagnostics)];
   }
-  const card = buildUrlCard(tweet.href, { title: null, favicon: null });
+  const card = buildUrlCard(href, { title: null, favicon: null });
   card.properties.dataIconState = "missing";
   return [card];
 };

@@ -14,7 +14,7 @@ const youtube = defineDirective({
   },
 });
 
-test("a declared directive is drawn by the HTML renderer given for it", () => {
+test("a declared directive is drawn by the HTML renderer given for it", async () => {
   const yomilo = createYomilo({ engine, directives: [youtube], rules: [] });
   const toHtml = createHtmlRenderer(yomilo, {
     youtube: (directive) => {
@@ -34,12 +34,11 @@ test("a declared directive is drawn by the HTML renderer given for it", () => {
     },
   });
   const { segments } = yomilo.check('::youtube{id="dQw4w9WgXcQ" title="手順"}\n');
-  const inputs = engine.defaultPreparationInputs();
-  const html = toHtml(segments.map((segment) => engine.prepareSegment(segment, inputs))).html;
+  const html = toHtml(await yomilo.prepare(segments, {})).html;
   expect(html).toContain('src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"');
 });
 
-test("an element drawn by a plugin is numbered by its directive name without shifting image ids", () => {
+test("an element drawn by a plugin is numbered by its directive name without shifting image ids", async () => {
   const yomilo = createYomilo({ engine, directives: [youtube, image], rules: [] });
   const toHtml = createHtmlRenderer(yomilo, {
     image: imageHtml,
@@ -47,17 +46,20 @@ test("an element drawn by a plugin is numbered by its directive name without shi
       { type: "element", tagName: "figure", properties: { className: ["media"] }, children: [] },
     ],
   });
-  const inputs = engine.defaultPreparationInputs();
-  inputs.images["a.png"] = { kind: "reference", value: { reference: "a.png" } };
+
   const { segments } = yomilo.check(
     '::youtube{id="dQw4w9WgXcQ" title="手順"}\n\n::image{src="a.png" alt="図"}\n',
   );
-  const html = toHtml(segments.map((segment) => engine.prepareSegment(segment, inputs))).html;
+  const html = toHtml(
+    await yomilo.prepare(segments, {
+      image: (src) => ({ kind: "reference", value: { reference: src } }),
+    }),
+  ).html;
   expect(html).toContain('id="youtube-001"');
   expect(html).toContain('id="image-001"');
 });
 
-test("an id prefix given to the check reaches every id in the HTML", () => {
+test("an id prefix given to the check reaches every id in the HTML", async () => {
   const yomilo = createYomilo({ engine, directives: [youtube, image], rules: [] });
   const toHtml = createHtmlRenderer(yomilo, {
     image: imageHtml,
@@ -66,8 +68,11 @@ test("an id prefix given to the check reaches every id in the HTML", () => {
   const { segments } = yomilo.check('## 節\n\n::youtube{id="dQw4w9WgXcQ" title="手順"}\n', {
     idPrefix: "p1-",
   });
-  const inputs = engine.defaultPreparationInputs();
-  const html = toHtml(segments.map((segment) => engine.prepareSegment(segment, inputs))).html;
+  const html = toHtml(
+    await yomilo.prepare(segments, {
+      image: (src) => ({ kind: "reference", value: { reference: src } }),
+    }),
+  ).html;
   expect(html).toContain('id="p1-section-01"');
   expect(html).toContain('id="p1-youtube-001"');
 });

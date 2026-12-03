@@ -1,8 +1,8 @@
-import type { MediaDelivery, PreparationInputs } from "@yomilo/wasm";
+import type { TweetState as EngineTweetState, MediaDelivery, PageFetch } from "@yomilo/wasm";
 import type { FetchedMedia, OgpData } from "./url-card-ogp.js";
 
-export type UrlCardFetch = PreparationInputs["pages"][string];
-export type TweetState = PreparationInputs["tweets"][string];
+export type UrlCardFetch = PageFetch;
+export type TweetState = EngineTweetState;
 
 export type CardFetchResult<T> =
   | { state: "available"; value: T }

@@ -9,11 +9,14 @@ const wasm = readFileSync(createRequire(import.meta.url).resolve("@yomilo/wasm/y
 
 export const {
   segment,
-  requiredInputs,
   prepareSegment,
   interpretPageTitle,
   interpretTweetResult,
   formatSource,
   checkCanonical,
-  defaultPreparationInputs,
+  checkSvg,
+  namespaceSvg,
+  checkMediaDelivery,
+  checkPageFetch,
+  checkTweetState,
 } = loadEngine(wasm);

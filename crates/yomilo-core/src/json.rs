@@ -1,6 +1,6 @@
 use crate::{
-    Cursor, DiagnosticClass, InputState, PreparationError, PreparationInputs, RelatedLocation,
-    Segment, SegmentError, SourceSpan, StructureError, Syntax,
+    Cursor, DiagnosticClass, InputState, PreparationError, RelatedLocation, Segment, SegmentError,
+    SourceSpan, StructureError, Syntax,
 };
 use serde::{Deserialize, Serialize};
 use std::{error::Error, fmt};
@@ -98,15 +98,9 @@ pub fn segment_json(
     serialize(&batch)
 }
 
-pub fn required_inputs_json(segment_json: &str) -> Result<String, JsonApiError> {
+pub fn prepare_segment_json(segment_json: &str) -> Result<String, JsonApiError> {
     let segment: Segment = parse_input(segment_json)?;
-    serialize(&crate::required_inputs(&segment))
-}
-
-pub fn prepare_segment_json(segment_json: &str, inputs_json: &str) -> Result<String, JsonApiError> {
-    let segment: Segment = parse_input(segment_json)?;
-    let inputs: PreparationInputs = parse_input(inputs_json)?;
-    let ready = crate::prepare_segment(&segment, &inputs).map_err(preparation_error)?;
+    let ready = crate::prepare_segment(&segment).map_err(preparation_error)?;
     serialize(&ready)
 }
 
@@ -132,14 +126,6 @@ fn parse_input<T: Serialize + for<'de> Deserialize<'de>>(json: &str) -> Result<T
     Ok(value)
 }
 
-pub fn interpret_page_title_json(html: &str) -> Result<String, JsonApiError> {
-    serialize(&crate::interpret_page_title(html))
-}
-
-pub fn interpret_tweet_result_json(id: &str, json: &str) -> Result<String, JsonApiError> {
-    serialize(&crate::interpret_tweet_result(id, json))
-}
-
 pub fn format_source(source: &str, syntax_json: &str) -> Result<String, JsonApiError> {
     let syntax: Syntax = parse_input(syntax_json)?;
     crate::structure(source, &syntax)
@@ -156,10 +142,6 @@ pub fn check_canonical_json(source: &str, syntax_json: &str) -> Result<String, J
         canonical: error.is_none(),
         error,
     })
-}
-
-pub fn default_preparation_inputs_json() -> Result<String, JsonApiError> {
-    serialize(&PreparationInputs::default())
 }
 
 fn serialize(value: &impl Serialize) -> Result<String, JsonApiError> {
@@ -232,8 +214,6 @@ fn structure_error(error: StructureError) -> JsonApiError {
 
 fn preparation_error(error: PreparationError) -> JsonApiError {
     let (code, span) = match &error {
-        PreparationError::MissingMediaInput { span, .. } => ("missing-media-input", Some(*span)),
-        PreparationError::InvalidInput { span, .. } => ("invalid-preparation-input", Some(*span)),
         PreparationError::InvalidDocument { span, .. } => ("invalid-document", Some(*span)),
         PreparationError::MissingSyntax { .. } => ("missing-syntax", None),
     };

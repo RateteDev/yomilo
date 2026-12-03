@@ -1,78 +1,75 @@
-use yomilo_core::{
-    InputState, MediaDelivery, MediaDimensions, MediaKind, RequiredInputs, TweetDateTime,
-    TweetState, TweetUnavailableReason, interpret_page_title, interpret_tweet_result,
-    required_inputs, segment,
+use yomilo_tools::{
+    MediaDelivery, MediaDimensions, MediaKind, TweetAuthor, TweetCounts, TweetData, TweetDateTime,
+    TweetLink, TweetState, TweetUnavailableReason, check_tweet_state, interpret_tweet_result,
 };
 
-#[test]
-fn required_inputs_are_listed_per_segment_and_ignore_code() {
-    let source = r#"# タイトル
-
-::image{src="b.png" alt="図" ratio="1/1"}
-
-::video{src="clip.mp4" ratio="16/9"}
-
-::url-card{href="https://example.com/"}
-
-::tweet-card{href="https://x.com/example/status/1"}
-
-```html
-<img src="not-media.png">
-```
-"#;
-    let batch = segment(
-        source,
-        None,
-        InputState::Complete,
-        &crate::utils::standard(),
-        "",
-    )
-    .unwrap_or_else(|error| panic!("{error:#?}"));
-    let listed: Vec<_> = batch.segments.iter().map(required_inputs).collect();
-    let none = RequiredInputs::default();
-    assert_eq!(
-        listed,
-        [
-            none.clone(),
-            RequiredInputs {
-                images: vec!["b.png".to_owned()],
-                ..none.clone()
-            },
-            RequiredInputs {
-                videos: vec!["clip.mp4".to_owned()],
-                ..none.clone()
-            },
-            RequiredInputs {
-                pages: vec!["https://example.com/".to_owned()],
-                ..none.clone()
-            },
-            RequiredInputs {
-                tweets: vec!["https://x.com/example/status/1".to_owned()],
-                ..none.clone()
-            },
-            none,
-        ]
-    );
+fn tweet(id: &str, created_at: TweetDateTime) -> TweetData {
+    TweetData {
+        id: id.to_owned(),
+        author: TweetAuthor {
+            name: "テスト投稿者".to_owned(),
+            handle: "example".to_owned(),
+            profile_href: "https://x.com/example".to_owned(),
+            avatar: None,
+        },
+        text: "取得したポスト🌱".to_owned(),
+        created_at,
+        counts: TweetCounts {
+            likes: Some(3),
+            ..TweetCounts::default()
+        },
+        links: Vec::new(),
+        media: Vec::new(),
+    }
 }
 
 #[test]
-fn url_card_title_prefers_og_title_in_either_attribute_order_and_decodes_entities() {
-    assert_eq!(
-        interpret_page_title(
-            r#"<title>Fallback</title><meta property="og:title" content="A &amp; B">"#
-        ),
-        Some("A & B".to_owned())
-    );
-    assert_eq!(
-        interpret_page_title(r#"<META CONTENT='&#x3042;' NAME='og:title'>"#),
-        Some("あ".to_owned())
-    );
-    assert_eq!(
-        interpret_page_title("<title>\n  Page &lt;1&gt;  </title>"),
-        Some("Page <1>".to_owned())
-    );
-    assert_eq!(interpret_page_title("<title>  </title>"), None);
-    assert_eq!(interpret_page_title("<p>no title</p>"), None);
+fn every_tweet_state_and_source_datetime_form_is_accepted() {
+    let states = [
+        TweetState::Available(Box::new(tweet(
+            "1",
+            TweetDateTime::Original("2026-10-12T15:04:05Z".to_owned()),
+        ))),
+        TweetState::Available(Box::new(tweet(
+            "2",
+            TweetDateTime::UnixSeconds(1_600_000_000),
+        ))),
+        TweetState::Available(Box::new(tweet(
+            "3",
+            TweetDateTime::UnixMilliseconds(1_600_000_000_123),
+        ))),
+        TweetState::Unavailable {
+            reason: TweetUnavailableReason::Missing,
+        },
+        TweetState::Unavailable {
+            reason: TweetUnavailableReason::Failed {
+                message: "Tweet fetch failed".to_owned(),
+            },
+        },
+        TweetState::NotRequested,
+    ];
+    for state in states {
+        assert_eq!(check_tweet_state(&state), Ok(()), "{state:?}");
+    }
+}
+
+#[test]
+fn tweet_links_with_overlapping_ranges_are_rejected() {
+    let mut data = tweet("1", TweetDateTime::UnixSeconds(1_600_000_000));
+    data.text = "link one two".to_owned();
+    data.links = vec![
+        TweetLink {
+            start: 0,
+            end: 8,
+            href: "https://example.com/one".to_owned(),
+        },
+        TweetLink {
+            start: 5,
+            end: 12,
+            href: "https://example.com/two".to_owned(),
+        },
+    ];
+    assert!(check_tweet_state(&TweetState::Available(Box::new(data))).is_err());
 }
 
 #[test]

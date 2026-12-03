@@ -5,6 +5,7 @@ import { escapeHtml } from "../html-escape.js";
 import {
   booleanAttribute,
   type DirectiveHtml,
+  dataOf,
   element,
   inlineText,
   stringAttribute,
@@ -48,11 +49,9 @@ function svgFigure(svg: Svg): Element {
 }
 
 export const svgHtml: DirectiveHtml = (directive) => {
-  const content = directive.content;
-  if (content.kind !== "svg") throw new Error(`Directive "${directive.name}" does not hold SVG`);
   return [
     svgFigure({
-      body: content.value,
+      body: dataOf<ValidatedSvg>(directive),
       alt: stringAttribute(directive, "alt"),
       caption: stringAttribute(directive, "caption"),
       zoom: booleanAttribute(directive, "zoom"),

@@ -1,224 +1,8 @@
 use crate::{
-    Frontmatter, HeadingLevel, InlineNode, ListKind, Located, Paragraph, Ratio, ReferenceId,
-    RejectedSegment, SourceSpan, Table, ValidatedSvg,
+    AttributeValue, Frontmatter, HeadingLevel, InlineNode, ListKind, Located, Paragraph,
+    ReferenceId, RejectedSegment, SourceSpan, Table,
 };
-use std::{collections::BTreeMap, error::Error, fmt};
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct PreparationInputs {
-    #[serde(default)]
-    pub pages: BTreeMap<String, PageFetch>,
-    #[serde(default)]
-    pub tweets: BTreeMap<String, TweetState>,
-    #[serde(default)]
-    pub images: BTreeMap<String, MediaDelivery>,
-    #[serde(default)]
-    pub videos: BTreeMap<String, MediaDelivery>,
-}
-
-impl Default for PreparationInputs {
-    fn default() -> Self {
-        Self {
-            pages: BTreeMap::new(),
-            tweets: BTreeMap::new(),
-            images: BTreeMap::new(),
-            videos: BTreeMap::new(),
-        }
-    }
-}
-
-#[derive(Clone, Debug, Default, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(
-    tag = "state",
-    content = "value",
-    rename_all = "kebab-case",
-    deny_unknown_fields
-)]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub enum FetchState<T> {
-    Available(T),
-    Missing,
-    Failed {
-        message: String,
-    },
-    #[default]
-    NotRequested,
-}
-
-impl<T> FetchState<T> {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            Self::Available(_) => "available",
-            Self::Missing => "missing",
-            Self::Failed { .. } => "failed",
-            Self::NotRequested => "not-requested",
-        }
-    }
-}
-
-#[derive(Clone, Debug, Default, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct PageFetch {
-    pub title: FetchState<String>,
-    pub icon: FetchState<MediaDelivery>,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(
-    tag = "kind",
-    content = "value",
-    rename_all = "kebab-case",
-    rename_all_fields = "camelCase"
-)]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub enum MediaDelivery {
-    Reference {
-        reference: String,
-    },
-    Embedded {
-        media_type: String,
-        #[serde(with = "crate::wire::base64_bytes")]
-        #[cfg_attr(feature = "typescript", ts(type = "string"))]
-        bytes: Vec<u8>,
-    },
-}
-
-impl MediaDelivery {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            Self::Reference { .. } => "reference",
-            Self::Embedded { .. } => "embedded",
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "lowercase")]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub enum MediaKind {
-    Image,
-    Video,
-}
-
-impl MediaKind {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Image => "image",
-            Self::Video => "video",
-        }
-    }
-}
-
-#[derive(Clone, Debug, Default, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(
-    tag = "state",
-    content = "value",
-    rename_all = "kebab-case",
-    deny_unknown_fields
-)]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub enum TweetState {
-    Available(Box<TweetData>),
-    Unavailable {
-        reason: TweetUnavailableReason,
-    },
-    #[default]
-    NotRequested,
-}
-
-impl TweetState {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            Self::Available(_) => "available",
-            Self::Unavailable { .. } => "unavailable",
-            Self::NotRequested => "not-requested",
-        }
-    }
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(tag = "kind", content = "value", rename_all = "kebab-case")]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub enum TweetUnavailableReason {
-    Missing,
-    Failed { message: String },
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(tag = "kind", content = "value", rename_all = "kebab-case")]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub enum TweetDateTime {
-    Original(String),
-    UnixSeconds(i64),
-    UnixMilliseconds(i64),
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct TweetData {
-    pub id: String,
-    pub author: TweetAuthor,
-    pub text: String,
-    pub created_at: TweetDateTime,
-    pub counts: TweetCounts,
-    pub links: Vec<TweetLink>,
-    pub media: Vec<TweetMedia>,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct TweetAuthor {
-    pub name: String,
-    pub handle: String,
-    pub profile_href: String,
-    pub avatar: Option<MediaDelivery>,
-}
-
-#[derive(Clone, Debug, Default, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct TweetCounts {
-    pub replies: Option<u64>,
-    pub reposts: Option<u64>,
-    pub likes: Option<u64>,
-    pub quotes: Option<u64>,
-    pub views: Option<u64>,
-    pub bookmarks: Option<u64>,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct TweetLink {
-    // アダプタが元本文に対するUTF-8バイト範囲へ変換する。
-    pub start: usize,
-    pub end: usize,
-    pub href: String,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct TweetMedia {
-    pub kind: MediaKind,
-    pub delivery: MediaDelivery,
-    pub alt: Option<String>,
-    pub dimensions: Option<MediaDimensions>,
-    pub poster: Option<MediaDelivery>,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct MediaDimensions {
-    pub width: u32,
-    pub height: u32,
-}
+use std::{error::Error, fmt};
 
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -298,6 +82,8 @@ pub struct RenderDirective {
     pub id: ReferenceId,
     pub attributes: Vec<RenderDirectiveAttribute>,
     pub content: RenderDirectiveContent,
+    #[cfg_attr(feature = "typescript", ts(type = "unknown"))]
+    pub data: serde_json::Value,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -305,38 +91,7 @@ pub struct RenderDirective {
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 pub struct RenderDirectiveAttribute {
     pub name: String,
-    pub value: RenderAttributeValue,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(
-    tag = "kind",
-    content = "value",
-    rename_all = "kebab-case",
-    rename_all_fields = "camelCase"
-)]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub enum RenderAttributeValue {
-    String(String),
-    Boolean(bool),
-    Ratio(Ratio),
-    Image {
-        src: String,
-        delivery: MediaDelivery,
-    },
-    Video {
-        src: String,
-        delivery: MediaDelivery,
-    },
-    Page {
-        href: String,
-        title: FetchState<String>,
-        icon: FetchState<MediaDelivery>,
-    },
-    Tweet {
-        href: String,
-        state: TweetState,
-    },
+    pub value: AttributeValue,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -346,7 +101,6 @@ pub enum RenderDirectiveContent {
     None,
     Blocks(Vec<Located<RenderBlockNode>>),
     Text(String),
-    Svg(ValidatedSvg),
     CodeEntries(Vec<Located<RenderCodeEntry>>),
 }
 
@@ -496,35 +250,13 @@ pub struct RenderCodeEntry {
 )]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 pub enum PreparationError {
-    MissingMediaInput {
-        kind: MediaKind,
-        reference: String,
-        span: SourceSpan,
-    },
-    InvalidInput {
-        message: String,
-        span: SourceSpan,
-    },
-    InvalidDocument {
-        message: String,
-        span: SourceSpan,
-    },
-    MissingSyntax {
-        syntax_name: String,
-    },
+    InvalidDocument { message: String, span: SourceSpan },
+    MissingSyntax { syntax_name: String },
 }
 
 impl fmt::Display for PreparationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::MissingMediaInput {
-                kind, reference, ..
-            } => write!(
-                f,
-                "Missing {} delivery input for {reference:?}",
-                kind.as_str()
-            ),
-            Self::InvalidInput { message, .. } => write!(f, "Invalid preparation input: {message}"),
             Self::InvalidDocument { message, .. } => {
                 write!(f, "Invalid structured document: {message}")
             }

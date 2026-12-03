@@ -9,7 +9,6 @@ pub mod prepare;
 mod segment;
 mod source;
 mod structure;
-mod svg;
 mod syntax;
 mod validate;
 mod wire;
@@ -28,3 +27,4 @@ pub use segment::{
 pub use source::{SourcePoint, SourceSpan};
 pub use structure::{check_canonical, structure};
 pub use syntax::{AttributeKind, AttributeSyntax, ContentKind, DirectiveSyntax, Syntax};
+pub use validate::check_reference;

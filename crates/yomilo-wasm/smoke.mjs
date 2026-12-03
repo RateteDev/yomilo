@@ -2,10 +2,8 @@ import { strict as assert } from "node:assert";
 import { readFile } from "node:fs/promises";
 import {
   checkCanonical,
-  defaultPreparationInputs,
   formatSource,
   prepareSegment,
-  requiredInputs,
   segment,
   YomiloError,
 } from "./index.js";
@@ -24,33 +22,10 @@ assert.deepEqual(batch, JSON.parse(raw.segment(source, "null", "complete", JSON.
 assert.equal(batch.pending, "");
 for (const item of batch.segments) assert.notEqual(item.content.kind, "rejected");
 
-// エンジンが挙げた入力だけを、スモーク用の配送結果で補う。
-const inputs = defaultPreparationInputs();
-for (const item of batch.segments) {
-  const required = requiredInputs(item);
-  for (const reference of required.images)
-    inputs.images[reference] = { kind: "reference", value: { reference } };
-  for (const reference of required.videos)
-    inputs.videos[reference] = {
-      kind: "embedded",
-      value: { mediaType: "video/mp4", bytes: "AAAAAA==" },
-    };
-  for (const href of required.pages)
-    inputs.pages[href] = {
-      title: { state: "available", value: "Smoke title" },
-      icon: { state: "missing" },
-    };
-  for (const href of required.tweets)
-    inputs.tweets[href] = {
-      state: "unavailable",
-      value: { reason: { kind: "missing" } },
-    };
-}
-
-const ready = batch.segments.map((item) => prepareSegment(item, inputs));
+const ready = batch.segments.map((item) => prepareSegment(item));
 const json = JSON.stringify(
   batch.segments.map((item) =>
-    JSON.parse(raw.prepareSegment(JSON.stringify(item), JSON.stringify(inputs))),
+    JSON.parse(raw.prepareSegment(JSON.stringify(item))),
   ),
 );
 assert.deepEqual(ready, JSON.parse(json));

@@ -23,7 +23,7 @@
     },
     {
       "name": "svg",
-      "content": "svg",
+      "content": "text",
       "attributes": [
         {
           "name": "alt",
@@ -48,7 +48,7 @@
       "attributes": [
         {
           "name": "src",
-          "type": "image",
+          "type": "reference",
           "required": true
         },
         {
@@ -79,7 +79,7 @@
       "attributes": [
         {
           "name": "src",
-          "type": "video",
+          "type": "reference",
           "required": true
         },
         {
@@ -105,7 +105,7 @@
       "attributes": [
         {
           "name": "href",
-          "type": "page",
+          "type": "url",
           "required": true
         }
       ]
@@ -116,7 +116,7 @@
       "attributes": [
         {
           "name": "href",
-          "type": "tweet",
+          "type": "url",
           "required": true
         }
       ]

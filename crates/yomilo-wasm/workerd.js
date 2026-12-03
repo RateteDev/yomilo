@@ -7,11 +7,14 @@ export { YomiloError } from "./api.js";
 
 export const {
   segment,
-  requiredInputs,
   prepareSegment,
   interpretPageTitle,
   interpretTweetResult,
   formatSource,
   checkCanonical,
-  defaultPreparationInputs,
+  checkSvg,
+  namespaceSvg,
+  checkMediaDelivery,
+  checkPageFetch,
+  checkTweetState,
 } = loadEngine(wasm);

@@ -1,4 +1,4 @@
-use crate::directive::{attribute, blocks, directive, flag, is_directive, ratio, string};
+use crate::directive::{attribute, blocks, directive, flag, is_directive, ratio, string, text};
 use std::collections::{BTreeMap, BTreeSet};
 use yomilo_core::{
     AttributeValue, BlockNode, ColumnAlignment, DirectiveContent, FoldIntent, FrontmatterFormat,
@@ -293,21 +293,18 @@ fn assert_attribute_values(document: &StructuredDocument) {
                 );
             }
             BlockNode::Directive(svg) if svg.name == "svg" => {
-                let DirectiveContent::Svg(body) = &svg.content else {
-                    panic!("SVG body was lost");
-                };
                 assert_eq!(string(svg, "alt"), Some("静的 図"));
                 assert_eq!(string(svg, "caption"), Some("SVGの 説明"));
                 assert!(flag(svg, "zoom"));
                 assert_eq!(
-                    body.as_str().trim(),
+                    text(svg),
                     "<svg viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"/></svg>"
                 );
             }
             BlockNode::Directive(image) if image.name == "image" => {
                 assert_eq!(
                     attribute(image, "src"),
-                    Some(&AttributeValue::Image("figure.png".to_owned()))
+                    Some(&AttributeValue::String("figure.png".to_owned()))
                 );
                 assert_eq!(string(image, "alt"), Some("画像の 代替説明"));
                 assert_eq!(string(image, "caption"), Some("画像の 説明"));
@@ -318,7 +315,7 @@ fn assert_attribute_values(document: &StructuredDocument) {
             BlockNode::Directive(video) if video.name == "video" => {
                 assert_eq!(
                     attribute(video, "src"),
-                    Some(&AttributeValue::Video("clip.mp4".to_owned()))
+                    Some(&AttributeValue::String("clip.mp4".to_owned()))
                 );
                 assert_eq!(string(video, "caption"), Some("動画の 説明"));
                 let ratio = ratio(video, "ratio").expect("Video ratio was lost");
@@ -328,7 +325,7 @@ fn assert_attribute_values(document: &StructuredDocument) {
             BlockNode::Directive(card) if card.name == "url-card" => {
                 assert_eq!(
                     attribute(card, "href"),
-                    Some(&AttributeValue::Page(
+                    Some(&AttributeValue::String(
                         "https://example.com/article".to_owned()
                     ))
                 );
@@ -336,7 +333,7 @@ fn assert_attribute_values(document: &StructuredDocument) {
             BlockNode::Directive(card) if card.name == "tweet-card" => {
                 assert_eq!(
                     attribute(card, "href"),
-                    Some(&AttributeValue::Tweet(
+                    Some(&AttributeValue::String(
                         "https://x.com/example/status/1".to_owned()
                     ))
                 );

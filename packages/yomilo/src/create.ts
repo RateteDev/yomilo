@@ -1,6 +1,14 @@
-import type { Diagnostic, RelatedLocation, Segment, SourceSpan, Syntax } from "@yomilo/wasm";
+import type {
+  Diagnostic,
+  RelatedLocation,
+  RenderBlockNode,
+  RenderSegment,
+  Segment,
+  SourceSpan,
+  Syntax,
+} from "@yomilo/wasm";
 import type { Engine } from "@yomilo/wasm/web";
-import type { DirectivePlugin } from "./directive.js";
+import type { AnyDirectivePlugin, DirectivePlugin } from "./directive.js";
 import type { RulePlugin } from "./rule.js";
 
 export interface Problem {
@@ -30,16 +38,33 @@ export interface CheckResult {
   readonly problems: Problem[];
 }
 
-export interface Yomilo<N extends string> {
+type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) extends (
+  value: infer I,
+) => void
+  ? I
+  : never;
+
+export type HostOf<D extends readonly AnyDirectivePlugin[]> = UnionToIntersection<
+  {
+    [K in keyof D]: D[K] extends DirectivePlugin<string, infer H>
+      ? unknown extends H
+        ? never
+        : H
+      : never;
+  }[number]
+>;
+
+export interface Yomilo<N extends string, H = unknown> {
   readonly engine: Engine;
   readonly syntax: Syntax;
   readonly directiveNames: readonly N[];
   check(source: string, options?: CheckOptions): CheckResult;
   format(source: string): FormatResult;
   checkCanonical(source: string): CanonicalResult;
+  prepare(segments: readonly Segment[], host: H): Promise<RenderSegment[]>;
 }
 
-export interface YomiloOptions<D extends readonly DirectivePlugin[]> {
+export interface YomiloOptions<D extends readonly AnyDirectivePlugin[]> {
   readonly engine: Engine;
   readonly directives: D;
   readonly rules: readonly RulePlugin[];
@@ -71,9 +96,9 @@ function reject(source: Uint8Array, segment: Segment, diagnostics: Diagnostic[])
   };
 }
 
-export function createYomilo<const D extends readonly DirectivePlugin[]>(
+export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
   options: YomiloOptions<D>,
-): Yomilo<D[number]["name"]> {
+): Yomilo<D[number]["name"], HostOf<D>> {
   unique(
     "directive",
     options.directives.map((directive) => directive.name),
@@ -96,7 +121,7 @@ export function createYomilo<const D extends readonly DirectivePlugin[]>(
     span: diagnostic.span,
     related: diagnostic.related,
   });
-  const yomilo: Yomilo<D[number]["name"]> = {
+  const yomilo: Yomilo<D[number]["name"], HostOf<D>> = {
     engine: options.engine,
     syntax,
     directiveNames: options.directives.map((directive) => directive.name),
@@ -140,8 +165,11 @@ export function createYomilo<const D extends readonly DirectivePlugin[]>(
           if (plugin === undefined) {
             throw new Error(`The engine returned the undeclared directive "${directive.name}"`);
           }
-          plugin.check(directive, segment.span, (span, message) =>
-            record(plugin.name, segment, span, message),
+          plugin.check(
+            directive,
+            segment.span,
+            (span, message) => record(plugin.name, segment, span, message),
+            options.engine,
           );
         }
         for (const rule of options.rules) {
@@ -149,7 +177,7 @@ export function createYomilo<const D extends readonly DirectivePlugin[]>(
         }
       }
       for (const rule of options.rules) {
-        rule.body?.({ segments: batch.segments, complete: true }, (segment, message) =>
+        rule.body?.({ source, segments: batch.segments, complete: true }, (segment, message) =>
           record(rule.name, segment, segment?.span ?? null, message),
         );
       }
@@ -175,6 +203,34 @@ export function createYomilo<const D extends readonly DirectivePlugin[]>(
         canonical: result.canonical,
         problems: result.error === null ? [] : result.error.diagnostics.map(fromDiagnostic),
       };
+    },
+    async prepare(segments, host) {
+      const visit = async (nodes: readonly RenderBlockNode[]): Promise<void> => {
+        for (const node of nodes) {
+          if (node.kind === "list") {
+            for (const item of node.value.items) await visit(item.blocks);
+          } else if (node.kind === "quote") {
+            await visit(node.value.blocks);
+          } else if (node.kind === "directive") {
+            const plugin = directives.get(node.value.name);
+            if (plugin === undefined) {
+              throw new Error(`The engine returned the undeclared directive "${node.value.name}"`);
+            }
+            node.value.data = await plugin.prepare(node.value, {
+              engine: options.engine,
+              host: host as never,
+            });
+            if (node.value.content.kind === "blocks") await visit(node.value.content.value);
+          }
+        }
+      };
+      return Promise.all(
+        segments.map(async (segment) => {
+          const ready = options.engine.prepareSegment(segment);
+          if (ready.content.kind === "block") await visit([ready.content.value]);
+          return ready;
+        }),
+      );
     },
   };
   return yomilo;

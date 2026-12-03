@@ -1,0 +1,23 @@
+{
+  "name": "@yomilo/rules",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./cjk-spacing": "./src/cjk-spacing.ts",
+    "./svg-colors": "./src/svg-colors.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "peerDependencies": {
+    "@yomilo/core": "workspace:*"
+  },
+  "dependencies": {
+    "hast-util-from-html-isomorphic": "^2.0.0"
+  },
+  "devDependencies": {
+    "@types/hast": "^3.0.5",
+    "@yomilo/core": "workspace:*",
+    "@yomilo/directives": "workspace:*"
+  }
+}

@@ -233,31 +233,6 @@ impl Ratio {
     }
 }
 
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct ValidatedSvg {
-    pub(crate) source: String,
-    #[serde(rename = "elementNames")]
-    pub(crate) elements: Vec<String>,
-    #[serde(rename = "attributeNames")]
-    pub(crate) attributes: Vec<String>,
-}
-impl ValidatedSvg {
-    pub fn as_str(&self) -> &str {
-        &self.source
-    }
-
-    pub fn element_names(&self) -> &[String] {
-        &self.elements
-    }
-
-    pub fn attribute_names(&self) -> &[String] {
-        // SMILの対象属性とanimateMotionが変更するtransformも含む。
-        &self.attributes
-    }
-}
-
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
@@ -284,10 +259,6 @@ pub enum AttributeValue {
     String(String),
     Boolean(bool),
     Ratio(Ratio),
-    Image(String),
-    Video(String),
-    Page(String),
-    Tweet(String),
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -297,7 +268,6 @@ pub enum DirectiveContent {
     None,
     Blocks(Vec<Located<BlockNode>>),
     Text(String),
-    Svg(ValidatedSvg),
     CodeEntries(Vec<Located<CodeEntry>>),
 }
 

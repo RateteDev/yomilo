@@ -20,7 +20,6 @@ export {
   type MediaResolveOptions,
   resolveMedia,
 } from "./media-resolve.js";
-export { stripCjkSpaces } from "./strip-cjk-spaces.js";
 export {
   buildTweetCard,
   extractTweetId,
