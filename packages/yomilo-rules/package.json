@@ -2,6 +2,7 @@
   "name": "@yomilo/rules",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "exports": {
     "./cjk-spacing": "./src/cjk-spacing.ts",
     "./svg-colors": "./src/svg-colors.ts"

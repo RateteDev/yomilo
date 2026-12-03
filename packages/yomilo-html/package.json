@@ -2,6 +2,7 @@
   "name": "@yomilo/html",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
     "./directives/callout": "./src/directives/callout.ts",

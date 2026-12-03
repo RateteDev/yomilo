@@ -2,6 +2,7 @@
   "name": "@yomilo/directives",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "exports": {
     "./callout": "./src/callout.ts",
     "./code-group": "./src/code-group.ts",
