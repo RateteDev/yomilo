@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { Element, Root, RootContent } from "hast";
 import { fromHtmlIsomorphic } from "hast-util-from-html-isomorphic";
 import { visit } from "unist-util-visit";
-import { prepareSource, renderHtml, type TestInputs, testInputs } from "../utils/prepare.js";
+import { prepareSource, renderHtml, testInputs } from "../utils/prepare.js";
 
 function textContent(node: Root | RootContent): string {
   if (node.type === "text") return node.value;

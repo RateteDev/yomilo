@@ -1,13 +1,7 @@
 import { expect, test } from "bun:test";
 import { prepareSegment, segment } from "@yomilo/wasm";
 import { fromHtmlIsomorphic } from "hast-util-from-html-isomorphic";
-import {
-  prepareSource,
-  renderHtml,
-  type TestInputs,
-  testInputs,
-  yomilo,
-} from "../utils/prepare.js";
+import { prepareSource, renderHtml, testInputs, yomilo } from "../utils/prepare.js";
 
 const SOURCE = `---
 description: 要約

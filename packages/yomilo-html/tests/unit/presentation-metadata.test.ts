@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { toHtml } from "hast-util-to-html";
 import { buildTweetCard } from "../../src/tweet-card-build.js";
-import { prepareSource, renderHtml, type TestInputs, testInputs } from "../utils/prepare.js";
+import { prepareSource, renderHtml, testInputs } from "../utils/prepare.js";
 
 test("rendering preserves media and alignment information without enforcing presentation", async () => {
   const inputs = testInputs();
