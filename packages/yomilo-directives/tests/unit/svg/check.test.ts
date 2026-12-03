@@ -346,7 +346,7 @@ describe("rejected SVG", () => {
     expect(rejected('<svg viewBox="0 0 10 10">\n<script>alert(1)</script>\n</svg>')).toEqual([
       {
         message:
-          'SVG element "script" with namespace None is not allowed. Allowed examples: svg, g, defs, symbol, use, switch, a, view, rect, circle, ellipse, line, polyline, polygon, path, text',
+          'SVG element "script" without a namespace is not allowed. Allowed examples: svg, g, defs, symbol, use, switch, a, view, rect, circle, ellipse, line, polyline, polygon, path, text',
         line: 2,
         column: 1,
       },
@@ -549,7 +549,7 @@ describe("namespaceSvg", () => {
         },
         "p",
       ),
-    ).toThrow(/^1:6: SVG element "script" with namespace None is not allowed/);
+    ).toThrow(/^1:6: SVG element "script" without a namespace is not allowed/);
     expect(() => namespaceSvg({ ...real, elementNames: ["svg"] }, "p")).toThrow(
       "SVG vocabulary does not match its validated source",
     );

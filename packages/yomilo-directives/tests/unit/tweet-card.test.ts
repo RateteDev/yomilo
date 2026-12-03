@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { checkTweetState, parseTweetState } from "../../src/tweet-card/state.ts";
+import { checkTweetState, type TweetState } from "../../src/tweet-card/state.ts";
 import { interpretTweetResult } from "../../src/tweet-card.ts";
 
 const reference = (value: string) => ({ kind: "reference", value: { reference: value } });
@@ -33,15 +33,9 @@ const photo = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-function accepts(value: unknown) {
-  const state = parseTweetState(value);
-  checkTweetState(state);
-  return state;
-}
-
 function rejection(value: unknown): string {
   try {
-    accepts(value);
+    checkTweetState(value as TweetState);
   } catch (error) {
     return (error as Error).message;
   }
@@ -53,60 +47,12 @@ const LINKS_MESSAGE =
 
 test("an available tweet is accepted", () => {
   const state = available(data());
-  expect(accepts(state)).toEqual(state as never);
-});
-
-test("a created time in unix seconds is accepted", () => {
-  const state = available(data({ createdAt: { kind: "unix-seconds", value: 1_600_000_000 } }));
-  expect(accepts(state)).toEqual(state as never);
-});
-
-test("a created time in unix milliseconds is accepted", () => {
-  const state = available(
-    data({ createdAt: { kind: "unix-milliseconds", value: 1_600_000_000_123 } }),
-  );
-  expect(accepts(state)).toEqual(state as never);
-});
-
-test("a missing tweet is accepted", () => {
-  const state = { state: "unavailable", value: { reason: { kind: "missing" } } };
-  expect(accepts(state)).toEqual(state as never);
-});
-
-test("a failed tweet is accepted", () => {
-  const state = {
-    state: "unavailable",
-    value: { reason: { kind: "failed", value: { message: "Tweet fetch failed" } } },
-  };
-  expect(accepts(state)).toEqual(state as never);
-});
-
-test("a tweet that was not requested is accepted", () => {
-  expect(accepts({ state: "not-requested" })).toEqual({ state: "not-requested" });
-});
-
-test("absent optional fields are read as null", () => {
-  const state = accepts(
-    available(
-      data({
-        author: { name: "n", handle: "h", profileHref: "https://x.com/h" },
-        counts: {},
-        media: [{ kind: "image", delivery: reference("a.jpg") }],
-      }),
-    ),
-  );
-  expect(state).toMatchObject({
-    value: {
-      author: { avatar: null },
-      counts: { likes: null },
-      media: [{ alt: null, dimensions: null, poster: null }],
-    },
-  });
+  expect(() => checkTweetState(state as TweetState)).not.toThrow();
 });
 
 test("links in order and adjacent to each other are accepted", () => {
   const state = available(data({ text: "one two", links: [link(0, 3), link(3, 4), link(4, 7)] }));
-  expect(accepts(state)).toEqual(state as never);
+  expect(() => checkTweetState(state as TweetState)).not.toThrow();
 });
 
 test("overlapping links are rejected", () => {
@@ -131,12 +77,12 @@ test("a link that ends past the text is rejected", () => {
 
 test("a link that ends exactly at the end of the text is accepted", () => {
   const state = available(data({ text: "abc", links: [link(0, 3)] }));
-  expect(accepts(state)).toEqual(state as never);
+  expect(() => checkTweetState(state as TweetState)).not.toThrow();
 });
 
 test("the range of a link is counted in UTF-8 bytes, so a four-byte character fills 0 to 4", () => {
   const state = available(data({ text: "\u{1f331}", links: [link(0, 4)] }));
-  expect(accepts(state)).toEqual(state as never);
+  expect(() => checkTweetState(state as TweetState)).not.toThrow();
 });
 
 test("a link that ends inside a four-byte character is rejected", () => {
@@ -208,67 +154,6 @@ test("a poster is checked as an image", () => {
       available(data({ media: [photo({ kind: "video", delivery: reference("v.mp4"), poster })] })),
     ),
   ).toBe('Expected an image MIME type, got "video/mp4"');
-});
-
-test("a count above the largest exact JavaScript integer is rejected", () => {
-  expect(rejection(available(data({ counts: { likes: Number.MAX_SAFE_INTEGER + 1 } })))).toBe(
-    "Invalid tweet state.value.counts.likes: expected an integer from 0 to 9007199254740991",
-  );
-});
-
-test("a negative count is rejected", () => {
-  expect(rejection(available(data({ counts: { likes: -1 } })))).toBe(
-    "Invalid tweet state.value.counts.likes: expected an integer from 0 to 9007199254740991",
-  );
-});
-
-test("a fractional count is rejected", () => {
-  expect(rejection(available(data({ counts: { likes: 1.5 } })))).toStartWith(
-    "Invalid tweet state.value.counts.likes: ",
-  );
-});
-
-test("a field of the tweet that does not exist is rejected", () => {
-  expect(rejection(available(data({ verified: true })))).toBe(
-    'Invalid tweet state.value: unknown field "verified"',
-  );
-});
-
-test("a tweet without its text is rejected", () => {
-  expect(rejection(available(data({ text: undefined })))).toBe(
-    'Invalid tweet state.value: missing field "text"',
-  );
-});
-
-test("a created time of an unknown kind is rejected", () => {
-  expect(rejection(available(data({ createdAt: { kind: "iso", value: "x" } })))).toBe(
-    'Invalid tweet state.value.createdAt.kind: expected one of "original", "unix-seconds", "unix-milliseconds"',
-  );
-});
-
-test("a media kind other than image or video is rejected", () => {
-  expect(rejection(available(data({ media: [photo({ kind: "audio" })] })))).toBe(
-    'Invalid tweet state.value.media[0].kind: expected "image" or "video"',
-  );
-});
-
-test("a state that does not exist is rejected", () => {
-  expect(rejection({ state: "deleted" })).toBe(
-    'Invalid tweet state.state: expected one of "available", "unavailable", "not-requested"',
-  );
-});
-
-test("a shape error is reported before an unsafe reference found earlier in the tweet", () => {
-  expect(
-    rejection(
-      available(
-        data({
-          author: { name: "n", handle: "h", profileHref: "javascript:1", avatar: null },
-          counts: { likes: "3" },
-        }),
-      ),
-    ),
-  ).toBe("Invalid tweet state.value.counts.likes: expected an integer from 0 to 9007199254740991");
 });
 
 const RESULT = `{
@@ -368,7 +253,7 @@ test("the links of the text are not read", () => {
 });
 
 test("a read result passes the same check as any other tweet", () => {
-  expect(() => accepts({ state: "available", value: interpreted(RESULT) })).not.toThrow();
+  expect(() => checkTweetState({ state: "available", value: interpreted(RESULT) })).not.toThrow();
 });
 
 test("an entity that is not a string leaves the text unchanged", () => {

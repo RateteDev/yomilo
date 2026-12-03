@@ -90,24 +90,10 @@ test("the url-card plugin refuses an icon with an unsafe reference", async () =>
   );
 });
 
-test("the url-card plugin refuses a page fetch of the wrong shape", async () => {
-  const host = { ...hosts, page: () => ({ title: { state: "missing" } }) as never };
-  await expect(prepared('::url-card{href="https://example.com"}\n', host)).rejects.toThrow(
-    'Invalid page fetch: missing field "icon"',
-  );
-});
-
 test("the tweet-card plugin keeps the state of the host", async () => {
   expect(await prepared('::tweet-card{href="https://x.com/a/status/1"}\n')).toEqual({
     state: "not-requested",
   });
-});
-
-test("the tweet-card plugin refuses a state with an unknown tag", async () => {
-  const host = { ...hosts, tweet: () => ({ state: "deleted" }) as never };
-  await expect(prepared('::tweet-card{href="https://x.com/a/status/1"}\n', host)).rejects.toThrow(
-    'Invalid tweet state.state: expected one of "available", "unavailable", "not-requested"',
-  );
 });
 
 test("the svg plugin renames ids with the directive id and rewrites the references to them", async () => {

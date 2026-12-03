@@ -1,10 +1,8 @@
 import {
-  debugString,
   isAsciiAlphabeticCode,
   isAsciiAlphanumericCode,
   splitAsciiWhitespace,
   trim,
-  wellFormed,
 } from "../text.ts";
 import { animationKind, attributeKind, collectIds, escapeAttribute } from "./attributes.ts";
 import { checkSvg } from "./check.ts";
@@ -61,7 +59,7 @@ function revalidated(svg: ValidatedSvg): ValidatedSvg {
 function scopedId(ids: ReadonlyMap<string, string>, id: string): string {
   const scoped = ids.get(id);
   if (scoped === undefined)
-    throw new Error(`Validated SVG references undeclared ID ${debugString(id)}`);
+    throw new Error(`Validated SVG references undeclared ID ${JSON.stringify(id)}`);
   return scoped;
 }
 
@@ -105,14 +103,13 @@ function checkPrefix(prefix: string): void {
   }
   if (!valid) {
     throw new Error(
-      `SVG ID prefix ${debugString(prefix)} must start with an ASCII letter and contain only ASCII letters, digits, hyphens and underscores`,
+      `SVG ID prefix ${JSON.stringify(prefix)} must start with an ASCII letter and contain only ASCII letters, digits, hyphens and underscores`,
     );
   }
 }
 
-export function namespaceSvg(input: ValidatedSvg, rawPrefix: string): ValidatedSvg {
+export function namespaceSvg(input: ValidatedSvg, prefix: string): ValidatedSvg {
   const svg = revalidated(input);
-  const prefix = wellFormed(rawPrefix);
   checkPrefix(prefix);
   let document: ReturnType<typeof parseXml>;
   try {

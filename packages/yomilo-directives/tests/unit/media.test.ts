@@ -1,13 +1,16 @@
 import { expect, test } from "bun:test";
-import { acceptMediaDelivery, type MediaKind } from "../../src/media.ts";
+import { acceptMediaDelivery, type MediaDelivery, type MediaKind } from "../../src/media.ts";
 
-const reference = (value: string) => ({ kind: "reference", value: { reference: value } });
-const embedded = (mediaType: string, bytes = "QUJD") => ({
+const reference = (value: string): MediaDelivery => ({
+  kind: "reference",
+  value: { reference: value },
+});
+const embedded = (mediaType: string, bytes = "QUJD"): MediaDelivery => ({
   kind: "embedded",
   value: { mediaType, bytes },
 });
 
-function rejection(value: unknown, kind: MediaKind = "image"): string {
+function rejection(value: MediaDelivery, kind: MediaKind = "image"): string {
   try {
     acceptMediaDelivery(value, kind);
   } catch (error) {
@@ -18,27 +21,27 @@ function rejection(value: unknown, kind: MediaKind = "image"): string {
 
 test("an https reference is accepted for an image", () => {
   const delivery = reference("https://example.com/reference.png");
-  expect(acceptMediaDelivery(delivery, "image")).toEqual(delivery as never);
+  expect(acceptMediaDelivery(delivery, "image")).toEqual(delivery);
 });
 
 test("a relative reference is accepted for a video", () => {
   const delivery = reference("clips/reference.mp4");
-  expect(acceptMediaDelivery(delivery, "video")).toEqual(delivery as never);
+  expect(acceptMediaDelivery(delivery, "video")).toEqual(delivery);
 });
 
 test("an embedded image whose MIME type carries parameters is accepted", () => {
   const delivery = embedded("image/svg+xml; charset=utf-8");
-  expect(acceptMediaDelivery(delivery, "image")).toEqual(delivery as never);
+  expect(acceptMediaDelivery(delivery, "image")).toEqual(delivery);
 });
 
 test("the major type of an embedded delivery is compared without regard to ASCII case", () => {
   const delivery = embedded("VIDEO/mp4");
-  expect(acceptMediaDelivery(delivery, "video")).toEqual(delivery as never);
+  expect(acceptMediaDelivery(delivery, "video")).toEqual(delivery);
 });
 
 test("an embedded delivery with empty bytes is accepted", () => {
   const delivery = embedded("image/png", "");
-  expect(acceptMediaDelivery(delivery, "image")).toEqual(delivery as never);
+  expect(acceptMediaDelivery(delivery, "image")).toEqual(delivery);
 });
 
 test("a javascript reference is rejected with the reference and the reason", () => {
@@ -93,46 +96,24 @@ test("a media type with a non-ASCII parameter is rejected", () => {
 
 test("a media type with a control character in a parameter is rejected", () => {
   expect(rejection(embedded("image/png;\u0001"))).toBe(
-    'Expected an image MIME type, got "image/png;\\u{1}"',
+    'Expected an image MIME type, got "image/png;\\u0001"',
   );
 });
 
 test("bytes that are not base64 are rejected", () => {
   expect(rejection(embedded("image/png", "!!!!"))).toBe(
-    "Invalid media delivery.value.bytes: expected canonical base64",
+    "Embedded media bytes must be canonical base64",
   );
 });
 
 test("base64 without its padding is rejected", () => {
   expect(rejection(embedded("image/png", "QQ"))).toBe(
-    "Invalid media delivery.value.bytes: expected canonical base64",
+    "Embedded media bytes must be canonical base64",
   );
 });
 
 test("base64 whose last symbol carries nonzero spare bits is rejected", () => {
   expect(rejection(embedded("image/png", "QR=="))).toBe(
-    "Invalid media delivery.value.bytes: expected canonical base64",
-  );
-});
-
-test("a delivery of an unknown kind is rejected", () => {
-  expect(rejection({ kind: "stream", value: { reference: "a.png" } })).toBe(
-    'Invalid media delivery.kind: expected one of "reference", "embedded"',
-  );
-});
-
-test("a reference delivery without its reference is rejected", () => {
-  expect(rejection({ kind: "reference", value: {} })).toBe(
-    'Invalid media delivery.value: missing field "reference"',
-  );
-});
-
-test("a delivery that is not an object is rejected", () => {
-  expect(rejection("https://example.com/a.png")).toBe("Invalid media delivery: expected an object");
-});
-
-test("a reference with a lone surrogate is rejected", () => {
-  expect(rejection(reference("a\ud800"))).toBe(
-    "Invalid media delivery.value.reference: expected a string without lone surrogates",
+    "Embedded media bytes must be canonical base64",
   );
 });

@@ -1,5 +1,5 @@
 import { SaxesParser } from "saxes";
-import { debugChar, isAsciiHexDigitCode } from "../text.ts";
+import { isAsciiHexDigitCode } from "../text.ts";
 
 export const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 export const XLINK_NAMESPACE = "http://www.w3.org/1999/xlink";
@@ -278,7 +278,7 @@ class Scanner {
       const code = this.text.codePointAt(this.pos) as number;
       if (!isXmlChar(code)) {
         throw new XmlError(
-          `a non-XML character ${debugChar(String.fromCodePoint(code))} found at ${this.position()}`,
+          `a non-XML character ${JSON.stringify(String.fromCodePoint(code))} found at ${this.position()}`,
         );
       }
       if (!accept(code)) break;
@@ -587,7 +587,7 @@ class Scanner {
       const code = this.text.codePointAt(i) as number;
       if (!isXmlChar(code)) {
         throw new XmlError(
-          `a non-XML character ${debugChar(String.fromCodePoint(code))} found at ${this.position(i)}`,
+          `a non-XML character ${JSON.stringify(String.fromCodePoint(code))} found at ${this.position(i)}`,
         );
       }
       i += code > 0xffff ? 2 : 1;

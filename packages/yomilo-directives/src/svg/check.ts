@@ -1,4 +1,4 @@
-import { characterCount, debugOptionalString, debugString, trim, wellFormed } from "../text.ts";
+import { characterCount, trim } from "../text.ts";
 import {
   animationAttributeName,
   animationKind,
@@ -131,7 +131,7 @@ function attributeError(
     unsafeSvg(
       candidate.start,
       candidate.end,
-      `SVG element ${debugString(element.name)}, attribute ${debugString(qualified)}, value ${debugString(candidate.value)}: ${reason}. Allowed examples: ${examples}`,
+      `SVG element ${JSON.stringify(element.name)}, attribute ${JSON.stringify(qualified)}, value ${JSON.stringify(candidate.value)}: ${reason}. Allowed examples: ${examples}`,
     ),
   );
 }
@@ -163,7 +163,7 @@ function validate(body: string, problems: Problems): ValidatedSvg | null {
       unsafeSvg(
         root.start,
         root.end,
-        `SVG root element ${debugString(root.name)} is not allowed; expected svg`,
+        `SVG root element ${JSON.stringify(root.name)} is not allowed; expected svg`,
       ),
     );
   }
@@ -184,7 +184,7 @@ function validate(body: string, problems: Problems): ValidatedSvg | null {
         unsafeSvg(
           node.start,
           node.end,
-          `SVG element ${debugString(element)} with namespace ${debugOptionalString(node.namespace)} is not allowed. Allowed examples: ${examples}`,
+          `SVG element ${JSON.stringify(element)} ${node.namespace === null ? "without a namespace" : `with namespace ${JSON.stringify(node.namespace)}`} is not allowed. Allowed examples: ${examples}`,
         ),
       );
       blockedEnd = node.end;
@@ -199,7 +199,7 @@ function validate(body: string, problems: Problems): ValidatedSvg | null {
             unsafeSvg(
               node.start,
               node.end,
-              `Element ${debugString(element)} requires attribute ${debugString(required)}; safe animation targets include opacity, x, y, fill, and transform`,
+              `Element ${JSON.stringify(element)} requires attribute ${JSON.stringify(required)}; safe animation targets include opacity, x, y, fill, and transform`,
             ),
           );
         }
@@ -294,7 +294,7 @@ function checkAttribute(
         unsafeSvg(
           candidate.start,
           candidate.end,
-          `Duplicate id=${debugString(value)} on element ${debugString(element)}; IDs must be unique within one SVG`,
+          `Duplicate id=${JSON.stringify(value)} on element ${JSON.stringify(element)}; IDs must be unique within one SVG`,
         ),
       );
     }
@@ -363,14 +363,13 @@ function checkAttribute(
 }
 
 export function checkSvg(input: string): SvgCheck {
-  const text = wellFormed(input);
   const problems = new Problems();
   try {
-    const svg = validate(text, problems);
+    const svg = validate(input, problems);
     if (svg !== null) return { kind: "valid", value: svg };
   } catch (error) {
     if (!(error instanceof Rejection)) throw error;
     problems.push(error.problem);
   }
-  return { kind: "invalid", value: problems.located(text) };
+  return { kind: "invalid", value: problems.located(input) };
 }

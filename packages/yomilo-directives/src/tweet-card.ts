@@ -1,5 +1,5 @@
 import { defineDirective, type PrepareContext } from "@yomilo/core";
-import { checkTweetState, parseTweetState, type TweetState } from "./tweet-card/state.ts";
+import { checkTweetState, type TweetState } from "./tweet-card/state.ts";
 
 export { interpretTweetResult } from "./tweet-card/interpret.ts";
 export type {
@@ -24,7 +24,7 @@ export const tweetCard = defineDirective({
     href: { type: "url", required: true },
   },
   prepare: async ({ attributes }, { host }: PrepareContext<TweetHost>): Promise<TweetState> => {
-    const state = parseTweetState(await host.tweet(attributes.href));
+    const state = await host.tweet(attributes.href);
     checkTweetState(state);
     return state;
   },

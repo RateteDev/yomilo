@@ -1,17 +1,6 @@
 import { expect, test } from "bun:test";
-import { checkPageFetch, parsePageFetch } from "../../src/url-card/page.ts";
+import { checkPageFetch } from "../../src/url-card/page.ts";
 import { interpretPageTitle } from "../../src/url-card.ts";
-
-const icon = { state: "available", value: { kind: "reference", value: { reference: "icon.png" } } };
-
-function rejection(value: unknown): string {
-  try {
-    checkPageFetch(parsePageFetch(value));
-  } catch (error) {
-    return (error as Error).message;
-  }
-  throw new Error("The page fetch was accepted");
-}
 
 test("og:title is read when its property comes before the content", () => {
   expect(interpretPageTitle('<meta property="og:title" content="Heading">')).toBe("Heading");
@@ -99,78 +88,14 @@ test("an entity is decoded once", () => {
   expect(interpretPageTitle("<title>&amp;lt;</title>")).toBe("&lt;");
 });
 
-test("a fetch whose title and icon are each in any state is accepted", () => {
-  const titles = [
-    { state: "available", value: "Title" },
-    { state: "missing" },
-    { state: "failed", value: { message: "Title fetch failed" } },
-    { state: "not-requested" },
-  ];
-  const icons = [
-    icon,
-    { state: "missing" },
-    { state: "failed", value: { message: "x" } },
-    { state: "not-requested" },
-  ];
-  for (const title of titles) {
-    for (const state of icons) {
-      expect(parsePageFetch({ title, icon: state })).toEqual({ title, icon: state } as never);
-    }
-  }
-});
-
-test("an icon with an unsafe reference is rejected", () => {
-  const unsafe = {
-    state: "available",
-    value: { kind: "reference", value: { reference: "javascript:alert(1)" } },
-  };
-  expect(rejection({ title: { state: "not-requested" }, icon: unsafe })).toBe(
-    'Unsafe delivery or metadata reference "javascript:alert(1)": Reference must use a safe, unambiguous URI scheme',
-  );
-});
-
 test("an embedded icon of a video type is rejected", () => {
-  const video = {
-    state: "available",
-    value: { kind: "embedded", value: { mediaType: "video/mp4", bytes: "" } },
-  };
-  expect(rejection({ title: { state: "missing" }, icon: video })).toBe(
-    'Expected an image MIME type, got "video/mp4"',
-  );
-});
-
-test("a fetch without an icon is rejected", () => {
-  expect(rejection({ title: { state: "missing" } })).toBe(
-    'Invalid page fetch: missing field "icon"',
-  );
-});
-
-test("a fetch with a field that does not exist is rejected", () => {
-  expect(rejection({ title: { state: "missing" }, icon: { state: "missing" }, extra: 1 })).toBe(
-    'Invalid page fetch: unknown field "extra"',
-  );
-});
-
-test("a state that does not exist is rejected", () => {
-  expect(rejection({ title: { state: "loading" }, icon: { state: "missing" } })).toBe(
-    'Invalid page fetch.title.state: expected one of "available", "missing", "failed", "not-requested"',
-  );
-});
-
-test("an available title without its value is rejected", () => {
-  expect(rejection({ title: { state: "available" }, icon: { state: "missing" } })).toBe(
-    'Invalid page fetch.title: missing field "value"',
-  );
-});
-
-test("a failed state without its message is rejected", () => {
-  expect(rejection({ title: { state: "failed", value: {} }, icon: { state: "missing" } })).toBe(
-    'Invalid page fetch.title.value: missing field "message"',
-  );
-});
-
-test("a missing state that carries a value is rejected", () => {
-  expect(rejection({ title: { state: "missing", value: "x" }, icon: { state: "missing" } })).toBe(
-    "Invalid page fetch.title.value: expected no value",
-  );
+  expect(() =>
+    checkPageFetch({
+      title: { state: "missing" },
+      icon: {
+        state: "available",
+        value: { kind: "embedded", value: { mediaType: "video/mp4", bytes: "" } },
+      },
+    }),
+  ).toThrow('Expected an image MIME type, got "video/mp4"');
 });

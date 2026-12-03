@@ -1,14 +1,6 @@
-const NON_PRINTABLE =
-  /^[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}\p{Zs}\u115F\u1160\u3164\uFFA0]$/u;
-const GRAPHEME_EXTEND = /^(?![\uFF9E\uFF9F])\p{Grapheme_Extend}$/u;
 const ALPHANUMERIC = /^[\p{Alphabetic}\p{N}]$/u;
-const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
 
-export function wellFormed(text: string): string {
-  return text.replace(LONE_SURROGATE, "�");
-}
-
-export function isWhiteSpace(code: number): boolean {
+function isWhiteSpace(code: number): boolean {
   return (
     (code >= 0x09 && code <= 0x0d) ||
     code === 0x20 ||
@@ -109,41 +101,6 @@ export function stripSuffix(value: string, suffix: string): string | null {
 
 export function stripPrefix(value: string, prefix: string): string | null {
   return value.startsWith(prefix) ? value.slice(prefix.length) : null;
-}
-
-function escapeDebug(ch: string, quote: string): string {
-  switch (ch) {
-    case "\0":
-      return "\\0";
-    case "\t":
-      return "\\t";
-    case "\r":
-      return "\\r";
-    case "\n":
-      return "\\n";
-    case "\\":
-      return "\\\\";
-    case quote:
-      return `\\${quote}`;
-  }
-  if (GRAPHEME_EXTEND.test(ch) || (ch !== " " && NON_PRINTABLE.test(ch))) {
-    return `\\u{${(ch.codePointAt(0) ?? 0).toString(16)}}`;
-  }
-  return ch;
-}
-
-export function debugString(value: string): string {
-  let output = '"';
-  for (const ch of value) output += escapeDebug(ch, '"');
-  return `${output}"`;
-}
-
-export function debugChar(ch: string): string {
-  return `'${escapeDebug(ch, "'")}'`;
-}
-
-export function debugOptionalString(value: string | null): string {
-  return value === null ? "None" : `Some(${debugString(value)})`;
 }
 
 export function characterCount(value: string): number {
