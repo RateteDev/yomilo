@@ -27,7 +27,7 @@ AIエージェントの出力や記事を、読みやすく描ける文書にす
 - ⚡ 生成途中の原稿を、確定した要素から順に表示する
 - 🧩 記法と規則をプラグインとして選び、自分で足せる
 - 🎨 本文のHTMLとテーマを分けて配る
-- 🦀 Rustの中核をWASMで、Node・Bun・Workers・ブラウザへ
+- 🔷 TypeScriptだけで書かれ、ビルド済みのバイナリを持たない
 
 ## 例
 
@@ -54,10 +54,10 @@ AIエージェントの出力や記事を、読みやすく描ける文書にす
 パッケージは[GitHub Releases](https://github.com/RateteDev/yomilo/releases)のtarballで配っています。
 
 ```sh
-# 中核のWASM・入口・記法・HTMLの描画部を導入する（版はReleasesの最新に合わせる。例はv0.3.0）
+# 入口・記法・HTMLの描画部を導入する（版はReleasesの最新に合わせる。例はv0.3.0）
 base=https://github.com/RateteDev/yomilo/releases/download/v0.3.0
-bun add $base/yomilo-wasm-0.3.0.tgz $base/yomilo-core-0.3.0.tgz \
-  $base/yomilo-directives-0.3.0.tgz $base/yomilo-html-0.3.0.tgz
+bun add $base/yomilo-core-0.3.0.tgz $base/yomilo-directives-0.3.0.tgz \
+  $base/yomilo-html-0.3.0.tgz
 # 同梱の規則を使うときに導入する
 bun add $base/yomilo-rules-0.3.0.tgz
 # 最小テーマのCSSを使うときに導入する
@@ -73,9 +73,8 @@ import { image } from "@yomilo/directives/image";
 import { calloutHtml } from "@yomilo/html/directives/callout";
 import { imageHtml } from "@yomilo/html/directives/image";
 import { createHtmlRenderer } from "@yomilo/html/engine";
-import * as engine from "@yomilo/wasm";
 
-const yomilo = createYomilo({ engine, directives: [callout, image], rules: [] });
+const yomilo = createYomilo({ directives: [callout, image], rules: [] });
 const toHtml = createHtmlRenderer(yomilo, { callout: calloutHtml, image: imageHtml });
 
 const source = await Bun.file("article.md").text();
@@ -95,7 +94,6 @@ const { html, title, diagnostics } = toHtml(ready);
 1つのページに本文を複数並べるときは、`yomilo.check(source, { idPrefix: "p1-" })`のように本文ごとの接頭辞を渡すと、HTMLのidが重複しません。
 
 `@yomilo/html`はTypeScriptのソースで配るため、BunやバンドラーなどTypeScriptを扱える環境で使います。
-WorkersとブラウザでのWASMの読み込みは[別の文書](docs/WorkersとブラウザでのWASM.md)にあります。
 
 ## 記法と規則を足す
 
@@ -124,7 +122,7 @@ const singleTitle = defineRule({
   },
 });
 
-const yomilo = createYomilo({ engine, directives: [callout, youtube], rules: [singleTitle] });
+const yomilo = createYomilo({ directives: [callout, youtube], rules: [singleTitle] });
 ```
 
 `prepare`を持たせると、描画準備で外部の値を取ってきて、HTMLの描画に渡せます。取得の手段は使う側が`yomilo.prepare`へ渡します。
