@@ -6,7 +6,7 @@ import { gfm } from "micromark-extension-gfm";
 import { gfmExtensions } from "./autolink.ts";
 import { type DiagnosticBag, diagnostic, Failure } from "./diagnostic.ts";
 import { adjustPositions } from "./positions.ts";
-import type { Source } from "./source.ts";
+import type { Line, Source } from "./source.ts";
 import {
   countLeading,
   isAsciiDigit,
@@ -21,6 +21,7 @@ import type {
   BlockNode,
   CodeBlock,
   ColumnAlignment,
+  Fix,
   FoldIntent,
   Frontmatter,
   HeadingLevel,
@@ -210,6 +211,32 @@ function tableColumns(input: string): number {
   const leading = pipes[0] === 0;
   const trailing = pipes.length > 0 && (pipes[pipes.length - 1] as number) + 1 === raw.length;
   return pipes.length + 1 - Number(leading) - Number(trailing);
+}
+
+function tildeFenceFix(lines: readonly Line[], raw: string, span: SourceSpan): Fix | null {
+  const first = lines[0];
+  const last = lines[lines.length - 1];
+  const tildes = countLeading(raw, "~");
+  if (first === undefined || last === undefined || lines.length < 2 || tildes < 3) return null;
+  const closingIndent = countLeading(last.text, " ");
+  const closing = last.text.slice(closingIndent).trimEnd();
+  if (closing.length < tildes || countLeading(closing, "~") !== closing.length) return null;
+  const body = lines.slice(1, -1).map((line) => line.text);
+  const longest = Math.max(
+    0,
+    ...body.map((line) => Math.max(0, ...(line.match(/`+/g) ?? []).map((run) => run.length))),
+  );
+  const fence = "`".repeat(Math.max(3, longest + 1));
+  const indent = first.text.slice(0, first.text.length - raw.length);
+  return {
+    span,
+    text: [
+      `${indent}${fence}${raw.slice(tildes)}`,
+      ...body,
+      `${" ".repeat(closingIndent)}${fence}`,
+    ].join("\n"),
+    unsafe: false,
+  };
 }
 
 function pushInline(nodes: InlineNode[], node: InlineNode): void {
@@ -524,6 +551,7 @@ class Mapper {
           "invalid-code-fence",
           span,
           "Code blocks must use backtick fences",
+          tildeFenceFix(lines, raw, span),
         ),
       );
     }

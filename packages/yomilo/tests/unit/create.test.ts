@@ -125,3 +125,9 @@ test("a hard line break is fixed to a plain line break", () => {
     "# 題\n\n前\n中\n後\n",
   );
 });
+
+test("a tilde code fence becomes a backtick fence longer than any backtick run inside", () => {
+  expect(yomilo.check("# 題\n\n~~~ts\nconst a = ```;\n~~~\n", { fix: "safe" }).source).toBe(
+    "# 題\n\n````ts\nconst a = ```;\n````\n",
+  );
+});
