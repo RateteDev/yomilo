@@ -334,7 +334,6 @@ test("directive declarations decide what is rejected", () => {
   const syntax: Syntax = { directives: [youtube, note] };
   const codes = (source: string) => diagnosticsOf(source, syntax).map((item) => item.code);
   expect(codes('::youtube{id="dQw4w9WgXcQ" title="Demo"}\n')).toEqual([]);
-  expect(codes('::youtube{id="dQw4w9WgXcQ" title="Demo"}\n')).toEqual([]);
   expect(diagnosticsOf('::youtube{id="x" title="Demo"}\n', empty).map((item) => item.code)).toEqual(
     ["unknown-directive"],
   );

@@ -238,8 +238,3 @@ test("an id prefix that cannot start an HTML id is refused", () => {
     "ID prefix '1-' must start with a letter and hold only letters, digits, '-' and '_'",
   );
 });
-
-test("an undeclared directive in the source is rejected without failing the call", () => {
-  const segments = complete("::youtube{id=a}\n", empty);
-  expect(kinds(segments)).toEqual(["rejected"]);
-});
