@@ -1,10 +1,11 @@
-import { prepareCode } from "./code.ts";
 import type {
   BlockNode,
+  CodeBlock,
   CodeEntry,
   Directive,
   InlineNode,
   RenderBlockNode,
+  RenderCodeBlock,
   RenderCodeEntry,
   RenderDirective,
   RenderDirectiveContent,
@@ -32,6 +33,10 @@ function inlines(nodes: readonly InlineNode[]): RenderInlineNode[] {
 
 function row(source: TableRow): RenderTableRow {
   return { cells: source.cells.map((cell) => ({ content: inlines(cell.content) })) };
+}
+
+function prepareCode(code: CodeBlock): RenderCodeBlock {
+  return { id: code.id, language: code.language, value: code.value, tokens: null };
 }
 
 function blocks(source: readonly BlockNode[]): RenderBlockNode[] {

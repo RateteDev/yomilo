@@ -139,13 +139,11 @@ test("unsupported Markdown constructs are rejected with their reasons", () => {
   );
 });
 
-test("code fences must be closed, named and unadorned", () => {
+test("code fences must be closed and unadorned, and may omit the language", () => {
   expect(diagnosticsOf("```rust\nfn main() {\n").map((item) => item.code)).toEqual([
     "unclosed-code-fence",
   ]);
-  expect(diagnosticsOf("```\nno language\n```\n").map((item) => item.code)).toEqual([
-    "missing-code-language",
-  ]);
+  expect(kinds(complete("```\nno language\n```\n"))).toEqual(["code"]);
   expect(diagnosticsOf("```rust extra\nx\n```\n").map((item) => item.code)).toEqual([
     "unexpected-code-metadata",
   ]);

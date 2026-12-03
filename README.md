@@ -57,6 +57,8 @@ AIエージェントの出力や記事を、読みやすく描ける文書にす
 base=https://github.com/RateteDev/yomilo/releases/download/v0.5.0
 bun add $base/yomilo-core-0.5.0.tgz $base/yomilo-directives-0.5.0.tgz \
   $base/yomilo-html-0.5.0.tgz
+# コードに色を付けるときに導入する
+bun add $base/yomilo-highlight-0.5.0.tgz
 # 同梱の規則を使うときに導入する
 bun add $base/yomilo-rules-0.5.0.tgz
 # 最小テーマのCSSを使うときに導入する
@@ -69,11 +71,12 @@ bun add $base/yomilo-theme-0.5.0.tgz
 import { createYomilo, formatProblems } from "@yomilo/core";
 import { callout } from "@yomilo/directives/callout";
 import { image } from "@yomilo/directives/image";
+import { highlight } from "@yomilo/highlight";
 import { calloutHtml } from "@yomilo/html/directives/callout";
 import { imageHtml } from "@yomilo/html/directives/image";
 import { createHtmlRenderer } from "@yomilo/html";
 
-const yomilo = createYomilo({ directives: [callout, image], rules: [] });
+const yomilo = createYomilo({ directives: [callout, image], rules: [], highlight });
 const toHtml = createHtmlRenderer(yomilo, { callout: calloutHtml, image: imageHtml });
 
 const original = await Bun.file("article.md").text();
@@ -92,10 +95,11 @@ if (problems.length > 0) console.error(formatProblems("article.md", problems));
 記法は`@yomilo/directives`の`callout`・`code-group`・`fold`・`svg`・`image`・`video`・`url-card`・`tweet-card`から、使うものだけを選びます。
 `image`・`video`・`url-card`・`tweet-card`は描画準備で外部の値を使うため、`prepare`へ取得の手段（`image`・`video`・`page`・`tweet`）を渡します。並べた記法が求める手段が欠けると型の誤りになります。
 ページとポストを取りに行く手段は、サーバーで使う`@yomilo/directives/url-card/fetch`の`fetchPage`と`@yomilo/directives/tweet-card/fetch`の`fetchTweet`を同梱しています。`@yomilo/html`は描くことだけを受け持ち、ブラウザでも使えます。
-規則は`@yomilo/rules`の`blank-lines`（余分な空行と末尾の改行）・`cjk-spacing`（日本語と英字の間の空白）・`svg-colors`（SVGの色をテーマに任せる）から選べます。
+コードの色付けは`@yomilo/highlight`の`highlight`を`createYomilo`へ渡すと、描画準備で行われます。渡さなければ、コードは色を付けずに描きます。
+規則は`@yomilo/rules`の`blank-lines`（余分な空行と末尾の改行）・`cjk-spacing`（日本語と英字の間の空白）・`code-language`（コードの言語名を必須にする）・`svg-colors`（SVGの色をテーマに任せる）から選べます。
 段落の中の改行は、そのまま改行として描きます。同じ行に描きたい文は1行で書き、段落は空行で分けます。
 `check`は`fix`を渡さなければ指摘だけを返し、`source`は渡した原稿のまま、`fixes`は空になります。
-`fix: "safe"`を渡すと、記法の少しの誤り（`* `の箇条書き、言語名の無いコードフェンス、ハードブレークなど）と、プラグインが直し方を添えた指摘を直してから判定します。`fix: "unsafe"`は、書いた情報を捨てるなど意味が変わりうる直し（コードグループの外のコードのメタ情報の削除など）も行います。
+`fix: "safe"`を渡すと、記法の少しの誤り（`* `の箇条書き、チルダのコードフェンス、ハードブレークなど）と、プラグインが直し方を添えた指摘を直してから判定します。`fix: "unsafe"`は、書いた情報を捨てるなど意味が変わりうる直し（コードグループの外のコードのメタ情報の削除など）も行います。
 `segments`と`problems`の位置は、同じ結果の`source`を指します。`fixes`には直したものが1件ずつ、直す前と後の文字列とともに入ります。直さなかった指摘のうち直せるものは、`problems`の`fix`に直し方が入ります。
 1つのページに本文を複数並べるときは、`yomilo.check(source, { idPrefix: "p1-" })`のように本文ごとの接頭辞を渡すと、HTMLのidが重複しません。
 

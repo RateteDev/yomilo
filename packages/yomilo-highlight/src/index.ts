@@ -1,27 +1,22 @@
 import { createHighlighterCoreSync, type HighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
-import { CODE_LANGUAGES, type CodeLanguageDefinition, PLAIN_LANGUAGE_NAMES } from "./languages.ts";
-import { asciiLowercase, trim, utf8Length } from "./text.ts";
-import type {
-  CodeBlock,
-  CodeHighlighting,
-  CodeLanguage,
-  CodeRole,
-  CodeToken,
-  PlainCodeReason,
-  RenderCodeBlock,
-} from "./types.ts";
+import { CODE_LANGUAGES, type CodeLanguageDefinition } from "./languages.ts";
+
+const encoder = new TextEncoder();
+
+function utf8Length(value: string): number {
+  return encoder.encode(value).length;
+}
+
+import type { CodeRole, CodeToken, Highlight } from "@yomilo/core";
 
 const MAX_LINE_LENGTH = 4000;
 
-export function recognizeCodeLanguage(name: string): CodeLanguage | null {
-  const wanted = asciiLowercase(trim(name));
-  for (const entry of CODE_LANGUAGES) {
-    if (entry.name === wanted || entry.aliases.some((alias) => alias === wanted)) {
-      return entry.language;
-    }
-  }
-  return null;
+function recognizeCodeLanguage(name: string): CodeLanguageDefinition | null {
+  const wanted = name.trim().toLowerCase();
+  return (
+    CODE_LANGUAGES.find((entry) => entry.name === wanted || entry.aliases.includes(wanted)) ?? null
+  );
 }
 
 let highlighter: HighlighterCore | undefined;
@@ -139,9 +134,6 @@ function tokenize(definition: CodeLanguageDefinition, source: string): CodeToken
   let base = 0;
   for (const original of linesWithEndings(source)) {
     const line = original.endsWith("\n") ? original.slice(0, -1) : original;
-    if (line.length > MAX_LINE_LENGTH) {
-      throw new Error(`A line exceeds the ${MAX_LINE_LENGTH} character limit for highlighting`);
-    }
     const result = grammar.tokenizeLine(line, stack);
     stack = result.ruleStack;
     let measuredIndex = 0;
@@ -161,37 +153,9 @@ function tokenize(definition: CodeLanguageDefinition, source: string): CodeToken
   return tokens;
 }
 
-function plain(reason: PlainCodeReason): CodeHighlighting {
-  return { kind: "plain", value: { reason } };
-}
-
-export function prepareCode(code: CodeBlock): RenderCodeBlock {
-  const name = trim(code.language);
-  let highlighting: CodeHighlighting;
-  if (name === "") {
-    highlighting = plain({ kind: "no-language" });
-  } else if (PLAIN_LANGUAGE_NAMES.includes(asciiLowercase(name))) {
-    highlighting = plain({ kind: "explicit-plain" });
-  } else {
-    const language = recognizeCodeLanguage(name);
-    if (language === null) {
-      highlighting = plain({ kind: "unknown-language" });
-    } else {
-      const definition = CODE_LANGUAGES.find(
-        (entry) => entry.language === language,
-      ) as CodeLanguageDefinition;
-      try {
-        highlighting = {
-          kind: "highlighted",
-          value: { language, tokens: tokenize(definition, code.value) },
-        };
-      } catch (error) {
-        highlighting = plain({
-          kind: "tokenization-failed",
-          value: { message: error instanceof Error ? error.message : String(error) },
-        });
-      }
-    }
-  }
-  return { id: code.id, sourceLanguage: code.language, value: code.value, highlighting };
-}
+export const highlight: Highlight = ({ language, value }) => {
+  const definition = recognizeCodeLanguage(language);
+  if (definition === null) return null;
+  if (value.split("\n").some((line) => line.length > MAX_LINE_LENGTH)) return null;
+  return tokenize(definition, value);
+};

@@ -561,22 +561,9 @@ class Mapper {
         ),
       );
     }
-    const language = node.lang;
-    if (language === null || language === undefined || language === "") {
-      const fence = (first?.start ?? from) + (first?.text.length ?? 0) - raw.length + count;
-      throw new Failure(
-        diagnostic(
-          "semantic",
-          "missing-code-language",
-          span,
-          "Code blocks require a language name",
-          node.meta === null || node.meta === undefined
-            ? { span: this.source.span(fence, fence), text: "text", unsafe: false }
-            : null,
-        ),
-      );
-    }
-    if (!/^[A-Za-z0-9_+.#-]+$/.test(language)) {
+    const language =
+      node.lang === null || node.lang === undefined || node.lang === "" ? null : node.lang;
+    if (language !== null && !/^[A-Za-z0-9_+.#-]+$/.test(language)) {
       throw new Failure(
         diagnostic(
           "semantic",
@@ -595,11 +582,11 @@ class Mapper {
           "unexpected-code-metadata",
           span,
           "Code metadata is allowed only inside code entries",
-          { span: this.source.span(info, end), text: language, unsafe: true },
+          { span: this.source.span(info, end), text: language ?? "", unsafe: true },
         ),
       );
     }
-    return { id: "", language, value: normalizeLineEndings(node.value) };
+    return { id: "", language, value: normalizeLineEndings(node.value), span };
   }
 
   private inlines(

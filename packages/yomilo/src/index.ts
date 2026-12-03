@@ -4,6 +4,7 @@ export {
   type CheckResult,
   createYomilo,
   type FixLevel,
+  type Highlight,
   type HostOf,
   type Problem,
   sourceSpan,

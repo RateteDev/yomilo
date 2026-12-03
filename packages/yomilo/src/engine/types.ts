@@ -57,7 +57,6 @@ export type DiagnosticCode =
   | "invalid-inline-syntax"
   | "unclosed-code-fence"
   | "invalid-code-fence"
-  | "missing-code-language"
   | "unexpected-code-metadata"
   | "invalid-code-entries"
   | "missing-code-entry-label"
@@ -146,8 +145,9 @@ export interface Quote {
 
 export interface CodeBlock {
   id: ReferenceId;
-  language: string;
+  language: string | null;
   value: string;
+  span: SourceSpan;
 }
 
 export interface TableCell {
@@ -220,48 +220,6 @@ export interface Segment {
   span: SourceSpan;
 }
 
-export type CodeLanguage =
-  | "bash"
-  | "c"
-  | "clojure"
-  | "cmake"
-  | "cpp"
-  | "csharp"
-  | "css"
-  | "dart"
-  | "diff"
-  | "dockerfile"
-  | "elixir"
-  | "go"
-  | "graphql"
-  | "haskell"
-  | "html"
-  | "ini"
-  | "java"
-  | "javascript"
-  | "json"
-  | "julia"
-  | "kotlin"
-  | "lua"
-  | "makefile"
-  | "markdown"
-  | "perl"
-  | "php"
-  | "python"
-  | "r"
-  | "ruby"
-  | "rust"
-  | "scala"
-  | "scss"
-  | "sql"
-  | "swift"
-  | "terraform"
-  | "toml"
-  | "typescript"
-  | "typescriptreact"
-  | "xml"
-  | "yaml";
-
 export type CodeRole =
   | "comment"
   | "keyword"
@@ -278,21 +236,11 @@ export interface CodeToken {
   role: CodeRole;
 }
 
-export type PlainCodeReason =
-  | { kind: "no-language" }
-  | { kind: "explicit-plain" }
-  | { kind: "unknown-language" }
-  | { kind: "tokenization-failed"; value: { message: string } };
-
-export type CodeHighlighting =
-  | { kind: "highlighted"; value: { language: CodeLanguage; tokens: CodeToken[] } }
-  | { kind: "plain"; value: { reason: PlainCodeReason } };
-
 export interface RenderCodeBlock {
   id: ReferenceId;
-  sourceLanguage: string;
+  language: string | null;
   value: string;
-  highlighting: CodeHighlighting;
+  tokens: CodeToken[] | null;
 }
 
 export interface RenderCodeEntry {

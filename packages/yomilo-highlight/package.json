@@ -1,0 +1,21 @@
+{
+  "name": "@yomilo/highlight",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "peerDependencies": {
+    "@yomilo/core": "workspace:*"
+  },
+  "dependencies": {
+    "shiki": "3.13.0"
+  },
+  "devDependencies": {
+    "@yomilo/core": "workspace:*"
+  }
+}

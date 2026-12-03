@@ -20,10 +20,7 @@ type BlockValue<K extends Exclude<RenderBlockNode["kind"], "thematic-break">> = 
 >["value"];
 type Inline = BlockValue<"paragraph">["content"][number];
 type Code = BlockValue<"code">;
-type CodeRole = Extract<
-  Code["highlighting"],
-  { kind: "highlighted" }
->["value"]["tokens"][number]["role"];
+type CodeRole = NonNullable<Code["tokens"]>[number]["role"];
 
 export const element = (
   tagName: string,
@@ -85,11 +82,11 @@ function codePre(code: Code): Element {
     }
   };
 
-  if (code.highlighting.kind === "highlighted") {
+  if (code.tokens !== null) {
     const bytes = Buffer.from(code.value, "utf8");
     const decoder = new TextDecoder("utf-8", { fatal: true });
     let offset = 0;
-    for (const token of code.highlighting.value.tokens) {
+    for (const token of code.tokens) {
       if (
         !Number.isInteger(token.start) ||
         !Number.isInteger(token.end) ||
@@ -116,7 +113,7 @@ function codePre(code: Code): Element {
   return element(
     "pre",
     {
-      dataLanguage: code.sourceLanguage,
+      dataLanguage: code.language,
       className: ["code-block-body"],
       tabIndex: 0,
     },
@@ -127,7 +124,7 @@ function codePre(code: Code): Element {
 export function codeBlock(code: Code, label?: string): Element {
   const properties = {
     className: ["code-block-wrapper"],
-    dataLanguage: code.sourceLanguage,
+    dataLanguage: code.language,
     id: code.id,
   };
   return element("div", properties, [
@@ -135,7 +132,9 @@ export function codeBlock(code: Code, label?: string): Element {
       ...(label === undefined
         ? []
         : [element("span", { className: ["code-group-label"] }, [text(label)])]),
-      element("span", { className: ["code-lang"] }, [text(code.sourceLanguage)]),
+      ...(code.language === null
+        ? []
+        : [element("span", { className: ["code-lang"] }, [text(code.language)])]),
     ]),
     codePre(code),
   ]);

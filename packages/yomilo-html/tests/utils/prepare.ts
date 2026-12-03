@@ -8,6 +8,7 @@ import { svg } from "@yomilo/directives/svg";
 import { type TweetState, tweetCard } from "@yomilo/directives/tweet-card";
 import { type PageFetch, urlCard } from "@yomilo/directives/url-card";
 import { video } from "@yomilo/directives/video";
+import { highlight } from "@yomilo/highlight";
 import { createHtmlRenderer } from "@yomilo/html";
 import { calloutHtml } from "@yomilo/html/directives/callout";
 import { codeGroupHtml } from "@yomilo/html/directives/code-group";
@@ -21,6 +22,7 @@ import { videoHtml } from "@yomilo/html/directives/video";
 export const yomilo = createYomilo({
   directives: [callout, codeGroup, fold, svg, image, video, urlCard, tweetCard],
   rules: [],
+  highlight,
 });
 
 export const renderHtml = createHtmlRenderer(yomilo, {

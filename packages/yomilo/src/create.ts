@@ -5,10 +5,12 @@ import { segmentSource } from "./engine/segment.ts";
 import { indexOfByte, Source } from "./engine/source.ts";
 import { wellFormed } from "./engine/text.ts";
 import type {
+  CodeToken,
   Diagnostic,
   Fix,
   RelatedLocation,
   RenderBlockNode,
+  RenderCodeBlock,
   RenderSegment,
   Segment,
   SourceSpan,
@@ -76,9 +78,15 @@ export interface Yomilo<N extends string, H = unknown> {
   prepare(segments: readonly Segment[], host: H): Promise<RenderSegment[]>;
 }
 
+export type Highlight = (code: {
+  readonly language: string;
+  readonly value: string;
+}) => CodeToken[] | null;
+
 export interface YomiloOptions<D extends readonly AnyDirectivePlugin[]> {
   readonly directives: D;
   readonly rules: readonly RulePlugin[];
+  readonly highlight?: Highlight;
 }
 
 const encoder = new TextEncoder();
@@ -207,7 +215,7 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
         const directive = content.value.value;
         const plugin = directives.get(directive.name);
         if (plugin === undefined) {
-          throw new Error(`The engine returned the undeclared directive "${directive.name}"`);
+          throw new Error(`Undeclared directive "${directive.name}" was parsed`);
         }
         plugin.check(directive, segment.span, (span, message, fix) =>
           record(plugin.name, segment, span, message, fix),
@@ -252,19 +260,29 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
       throw new Error(`The fixes did not settle after ${FIX_PASSES} passes`);
     },
     async prepare(segments, host) {
+      const highlight = (code: RenderCodeBlock): void => {
+        if (options.highlight === undefined || code.language === null) return;
+        code.tokens = options.highlight({ language: code.language, value: code.value });
+      };
       const visit = async (nodes: readonly RenderBlockNode[]): Promise<void> => {
         for (const node of nodes) {
-          if (node.kind === "list") {
+          if (node.kind === "code") {
+            highlight(node.value);
+          } else if (node.kind === "list") {
             for (const item of node.value.items) await visit(item.blocks);
           } else if (node.kind === "quote") {
             await visit(node.value.blocks);
           } else if (node.kind === "directive") {
             const plugin = directives.get(node.value.name);
             if (plugin === undefined) {
-              throw new Error(`The engine returned the undeclared directive "${node.value.name}"`);
+              throw new Error(`Undeclared directive "${node.value.name}" was parsed`);
             }
             node.value.data = await plugin.prepare(node.value, { host: host as never });
-            if (node.value.content.kind === "blocks") await visit(node.value.content.value);
+            const content = node.value.content;
+            if (content.kind === "blocks") await visit(content.value);
+            if (content.kind === "code-entries") {
+              for (const entry of content.value) highlight(entry.code);
+            }
           }
         }
       };

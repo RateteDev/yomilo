@@ -21,9 +21,10 @@ check:
 ts-ci: check
     bunx tsc --project packages/yomilo/tsconfig.json --noEmit
     bunx tsc --project packages/yomilo-directives/tsconfig.json --noEmit
+    bunx tsc --project packages/yomilo-highlight/tsconfig.json --noEmit
     bunx tsc --project packages/yomilo-html/tsconfig.json --noEmit
     bunx tsc --project packages/yomilo-rules/tsconfig.json --noEmit
-    bun test packages/yomilo/tests/unit/ packages/yomilo-directives/tests/unit/ packages/yomilo-html/tests/unit/ packages/yomilo-rules/tests/unit/
+    bun test packages/yomilo/tests/unit/ packages/yomilo-directives/tests/unit/ packages/yomilo-highlight/tests/unit/ packages/yomilo-html/tests/unit/ packages/yomilo-rules/tests/unit/
 
 # Run every local check
 [group('CI')]

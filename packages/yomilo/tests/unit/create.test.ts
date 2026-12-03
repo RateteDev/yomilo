@@ -98,12 +98,6 @@ test("a problem without a fix leaves the source as it is", () => {
   expect([result.source, result.fixes]).toEqual([source, []]);
 });
 
-test("a code block without a language is given the text language", () => {
-  expect(yomilo.check("# 題\n\n```\nx\n```\n", { fix: "safe" }).source).toBe(
-    "# 題\n\n```text\nx\n```\n",
-  );
-});
-
 test("code metadata outside a code group is removed only when unsafe fixes are asked for", () => {
   const source = "# 題\n\n```ts title=a\nx\n```\n";
   expect([
