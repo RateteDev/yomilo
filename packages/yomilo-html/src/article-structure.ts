@@ -117,45 +117,38 @@ function wrapSections(
  * 組み上がった要素が、書き手の書いた何にあたるか。名前はコンポーネントならその名前、
  * Markdownの記法ならその記法の名前とし、原稿を見ればidが分かるようにする。
  */
-function kindOf(node: Element): string | null {
+function kindOf(node: Element, origins: DirectiveOrigins): string | null {
+  const origin = origins.get(node);
+  if (origin !== undefined) return origin.name;
   const classes = classesOf(node);
-  if (node.tagName === "figure" && classes.includes("media")) {
-    if (classes.includes("svg-figure")) {
-      return "svg";
-    }
-    return node.children.some((child) => isElement(child) && child.tagName === "video")
-      ? "video"
-      : "image";
-  }
   if (node.tagName === "div") {
-    if (classes.includes("callout")) return "callout";
-    if (classes.includes("code-group")) return "code-group";
-    if (classes.includes("code-block-wrapper")) {
-      return "code-block";
-    }
+    if (classes.includes("code-block-wrapper")) return "code-block";
     if (classes.includes("table-wrap")) return "table";
   }
   if (node.tagName === "pre") return "code-block";
   if (node.tagName === "table") return "table";
-  if (classes.includes("url-card")) return "url-card";
-  if (classes.includes("tweet-card")) return "tweet-card";
   return null;
 }
 
-/** 中に別の要素を持てる種類。それ以外は1つの部品として扱い、中を数えない。 */
-const CONTAINER_KINDS = new Set(["callout", "code-group"]);
+export interface DirectiveOrigin {
+  readonly name: string;
+  readonly container: boolean;
+}
+
+export type DirectiveOrigins = ReadonlyMap<Element, DirectiveOrigin>;
 
 function assignElementIds(
   children: (RootContent | ElementContent)[],
   counts: Map<string, number>,
+  origins: DirectiveOrigins,
 ): void {
   for (const child of children) {
     if (!isElement(child)) {
       continue;
     }
-    const kind = kindOf(child);
+    const kind = kindOf(child, origins);
     if (kind === null) {
-      assignElementIds(child.children, counts);
+      assignElementIds(child.children, counts, origins);
       continue;
     }
     const number = (counts.get(kind) ?? 0) + 1;
@@ -170,8 +163,8 @@ function assignElementIds(
       ...child.properties,
       id: `${kind}-${String(number).padStart(ELEMENT_NUMBER_DIGITS, "0")}`,
     };
-    if (CONTAINER_KINDS.has(kind)) {
-      assignElementIds(child.children, counts);
+    if (origins.get(child)?.container === true) {
+      assignElementIds(child.children, counts, origins);
     }
   }
 }
@@ -182,9 +175,9 @@ function assignElementIds(
  * どの部品も組み上がった後に通すこと。見出しのidは`rehypeHeadingSlug`が振ったものを
  * そのまま移し、ここでは採番しない。
  */
-export function rehypeArticleStructure() {
+export function rehypeArticleStructure(origins: DirectiveOrigins) {
   return (tree: Root | Element): void => {
     tree.children = wrapSections(tree.children) as typeof tree.children;
-    assignElementIds(tree.children, new Map());
+    assignElementIds(tree.children, new Map(), origins);
   };
 }

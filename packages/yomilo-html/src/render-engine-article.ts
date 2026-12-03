@@ -4,7 +4,7 @@
 import type { RenderBlockNode, RenderSegment } from "@yomilo/wasm";
 import type { Element, ElementContent, Root } from "hast";
 import { toHtml } from "hast-util-to-html";
-import { rehypeArticleStructure } from "./article-structure.js";
+import { type DirectiveOrigin, rehypeArticleStructure } from "./article-structure.js";
 import { createHeadingIdGenerator, extractHeadingText } from "./heading-slug.js";
 import { readEngineFrontmatter } from "./render-engine-frontmatter.js";
 import {
@@ -50,6 +50,7 @@ function buildArticleTree(
   let title = "";
   let seenTitle = false;
   const sequences = new Map<string, number>();
+  const origins = new Map<Element, DirectiveOrigin>();
 
   const blocks = (nodes: RenderBlockNode[], tight = false): ElementContent[] =>
     nodes.flatMap((node) => {
@@ -141,7 +142,11 @@ function buildArticleTree(
             throw new Error(`No HTML renderer is given for the directive "${node.value.name}"`);
           }
           const content = node.value.content;
-          return render(node.value, {
+          const origin = {
+            name: node.value.name,
+            container: content.kind === "blocks" || content.kind === "code-entries",
+          };
+          const rendered = render(node.value, {
             children: content.kind === "blocks" ? blocks(content.value) : [],
             diagnostics,
             sequence: (name) => {
@@ -150,6 +155,10 @@ function buildArticleTree(
               return count;
             },
           });
+          for (const item of rendered) {
+            if (item.type === "element") origins.set(item, origin);
+          }
+          return rendered;
         }
         default:
           return unreachable(node);
@@ -174,7 +183,7 @@ function buildArticleTree(
   };
   rehypeTableWrap()(root);
   rehypeHeadingPhraseWrap()(root);
-  rehypeArticleStructure()(root);
+  rehypeArticleStructure(origins)(root);
   return { root, title, headings, diagnostics };
 }
 
