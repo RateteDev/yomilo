@@ -2,8 +2,8 @@ use crate::directive::{attribute, blocks, directive, flag, ratio, string};
 use std::collections::HashSet;
 use yomilo_core::{
     AttributeValue, BlockNode, ColumnAlignment, DiagnosticClass, DirectiveContent, FoldIntent,
-    FrontmatterFormat, HeadingLevel, InlineNode, ListKind, Located, ModelVersion, StructureError,
-    StructuredDocument, SyntaxVersion, check_canonical, format, structure,
+    FrontmatterFormat, HeadingLevel, InlineNode, ListKind, Located, StructureError,
+    StructuredDocument, check_canonical, format, structure,
 };
 
 const MARKDOWN: &str = r#"---
@@ -239,8 +239,6 @@ fn canonical_format_is_idempotent() {
 }
 
 fn assert_markdown_meaning(document: &StructuredDocument) {
-    assert_eq!(document.syntax_version(), SyntaxVersion::V0);
-    assert_eq!(document.model_version(), ModelVersion::V0);
     let frontmatter = &document.frontmatter().expect("Frontmatter was lost").value;
     assert_eq!(frontmatter.format, FrontmatterFormat::Yaml);
     assert_eq!(

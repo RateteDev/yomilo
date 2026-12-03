@@ -1,23 +1,5 @@
 use crate::SourceSpan;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct SyntaxVersion(u16);
-impl SyntaxVersion {
-    pub const V0: Self = Self(0);
-    pub fn number(self) -> u16 {
-        self.0
-    }
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct ModelVersion(u16);
-impl ModelVersion {
-    pub const V0: Self = Self(0);
-    pub fn number(self) -> u16 {
-        self.0
-    }
-}
-
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(transparent)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
@@ -40,19 +22,11 @@ impl ReferenceId {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct StructuredDocument {
-    pub(crate) syntax_version: SyntaxVersion,
-    pub(crate) model_version: ModelVersion,
     pub(crate) frontmatter: Option<Located<Frontmatter>>,
     pub(crate) blocks: Vec<Located<BlockNode>>,
 }
 
 impl StructuredDocument {
-    pub fn syntax_version(&self) -> SyntaxVersion {
-        self.syntax_version
-    }
-    pub fn model_version(&self) -> ModelVersion {
-        self.model_version
-    }
     pub fn frontmatter(&self) -> Option<&Located<Frontmatter>> {
         self.frontmatter.as_ref()
     }
@@ -61,10 +35,7 @@ impl StructuredDocument {
     }
 
     pub fn same_meaning(&self, other: &Self) -> bool {
-        self.syntax_version == other.syntax_version
-            && self.model_version == other.model_version
-            && self.frontmatter.as_ref().map(|v| &v.value)
-                == other.frontmatter.as_ref().map(|v| &v.value)
+        self.frontmatter.as_ref().map(|v| &v.value) == other.frontmatter.as_ref().map(|v| &v.value)
             && blocks_equal(&self.blocks, &other.blocks)
     }
 }

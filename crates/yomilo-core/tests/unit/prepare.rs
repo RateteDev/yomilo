@@ -3,9 +3,9 @@ use std::collections::BTreeMap;
 use yomilo_core::{
     CodeHighlighting, CodeLanguage, FetchState, HeadingLevel, InlineNode, InputState, Located,
     MediaDelivery, MediaKind, PageFetch, PlainCodeReason, PreparationError, PreparationInputs,
-    PreparationVersions, RenderAttributeValue, RenderBlockNode, RenderCodeBlock,
-    RenderDirectiveContent, RenderSectionHeading, RenderSegment, RenderSegmentContent, SectionFold,
-    Segment, SegmentContent, TweetAuthor, TweetCounts, TweetData, TweetDateTime, TweetState,
+    RenderAttributeValue, RenderBlockNode, RenderCodeBlock, RenderDirectiveContent,
+    RenderSectionHeading, RenderSegment, RenderSegmentContent, SectionFold, Segment,
+    SegmentContent, TweetAuthor, TweetCounts, TweetData, TweetDateTime, TweetState,
     TweetUnavailableReason, prepare_segment, segment,
 };
 
@@ -90,16 +90,6 @@ fn assert_section(
 fn title_and_sections_keep_ids_order_and_three_distinct_fold_states() {
     let input = "# 記事タイトル\n\n## 親節\n\n### 通常\n\n### v 開く\n\n### > 閉じる\n";
     let document = prepared(input, &PreparationInputs::default());
-    for segment in &document.0 {
-        assert_eq!(
-            segment.versions,
-            PreparationVersions {
-                syntax_version: 0,
-                model_version: 0,
-                preparation_version: 0,
-            }
-        );
-    }
     assert_eq!(
         document
             .0
@@ -559,46 +549,6 @@ fn image_and_video_without_delivery_input_fail_instead_of_guessing() {
         assert_eq!(
             reference, expected_reference,
             "Input:\n{input}\nActual: {error:#?}"
-        );
-    }
-}
-
-#[test]
-fn each_preparation_version_mismatch_is_rejected() {
-    let input = "# 版の検査\n";
-    let segments = segments(input);
-    let expected = PreparationVersions {
-        syntax_version: 0,
-        model_version: 0,
-        preparation_version: 0,
-    };
-    for actual in [
-        PreparationVersions {
-            syntax_version: 1,
-            model_version: 0,
-            preparation_version: 0,
-        },
-        PreparationVersions {
-            syntax_version: 0,
-            model_version: 1,
-            preparation_version: 0,
-        },
-        PreparationVersions {
-            syntax_version: 0,
-            model_version: 0,
-            preparation_version: 1,
-        },
-    ] {
-        let inputs = PreparationInputs {
-            versions: actual,
-            ..PreparationInputs::default()
-        };
-        let error = prepare_segment(&segments[0], &inputs)
-            .expect_err("Incompatible preparation versions were accepted");
-        assert_eq!(
-            error,
-            PreparationError::VersionMismatch { expected, actual },
-            "Input:\n{input}\nActual versions: {actual:#?}"
         );
     }
 }

@@ -1,35 +1,13 @@
 use crate::{
-    Frontmatter, HeadingLevel, InlineNode, ListKind, Located, ModelVersion, Paragraph, Ratio,
-    ReferenceId, RejectedSegment, SourceSpan, SyntaxVersion, Table, ValidatedSvg,
+    Frontmatter, HeadingLevel, InlineNode, ListKind, Located, Paragraph, Ratio, ReferenceId,
+    RejectedSegment, SourceSpan, Table, ValidatedSvg,
 };
 use std::{collections::BTreeMap, error::Error, fmt};
-
-pub const PREPARATION_VERSION: u16 = 0;
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct PreparationVersions {
-    pub syntax_version: u16,
-    pub model_version: u16,
-    pub preparation_version: u16,
-}
-
-impl PreparationVersions {
-    pub fn current() -> Self {
-        Self {
-            syntax_version: SyntaxVersion::V0.number(),
-            model_version: ModelVersion::V0.number(),
-            preparation_version: PREPARATION_VERSION,
-        }
-    }
-}
 
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 pub struct PreparationInputs {
-    pub versions: PreparationVersions,
     #[serde(default)]
     pub pages: BTreeMap<String, PageFetch>,
     #[serde(default)]
@@ -43,7 +21,6 @@ pub struct PreparationInputs {
 impl Default for PreparationInputs {
     fn default() -> Self {
         Self {
-            versions: PreparationVersions::current(),
             pages: BTreeMap::new(),
             tweets: BTreeMap::new(),
             images: BTreeMap::new(),
@@ -247,8 +224,6 @@ pub struct MediaDimensions {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 pub struct RenderSegment {
-    #[serde(deserialize_with = "crate::wire::deserialize_versions")]
-    pub versions: PreparationVersions,
     pub index: usize,
     pub content: RenderSegmentContent,
 }
@@ -521,10 +496,6 @@ pub struct RenderCodeEntry {
 )]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 pub enum PreparationError {
-    VersionMismatch {
-        expected: PreparationVersions,
-        actual: PreparationVersions,
-    },
     MissingMediaInput {
         kind: MediaKind,
         reference: String,
@@ -546,10 +517,6 @@ pub enum PreparationError {
 impl fmt::Display for PreparationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::VersionMismatch { expected, actual } => write!(
-                f,
-                "Preparation version mismatch: expected {expected:?}, got {actual:?}"
-            ),
             Self::MissingMediaInput {
                 kind, reference, ..
             } => write!(

@@ -99,7 +99,6 @@ console.error(
     ok: true,
     jsonBytes: Buffer.byteLength(json),
     segments: ready.length,
-    versions: ready[0]?.versions,
     kinds,
   }),
 );

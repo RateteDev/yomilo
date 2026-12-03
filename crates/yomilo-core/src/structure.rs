@@ -1,7 +1,6 @@
 use crate::{
-    Diagnostic, DiagnosticClass, DiagnosticCode, Diagnostics, InputState, Located, ModelVersion,
-    SegmentContent, SegmentError, StructureError, StructuredDocument, SyntaxVersion,
-    source::Source, syntax::Syntax,
+    Diagnostic, DiagnosticClass, DiagnosticCode, Diagnostics, InputState, Located, SegmentContent,
+    SegmentError, StructureError, StructuredDocument, source::Source, syntax::Syntax,
 };
 
 /// 原稿全体を1つの文書として構造化する。セグメントが1つでも規約に反すれば全体を拒否する。
@@ -44,8 +43,6 @@ fn structure_once(text: &str, syntax: &Syntax) -> Result<StructuredDocument, Str
             }
         })?;
     let mut document = StructuredDocument {
-        syntax_version: SyntaxVersion::V0,
-        model_version: ModelVersion::V0,
         frontmatter: None,
         blocks: Vec::new(),
     };

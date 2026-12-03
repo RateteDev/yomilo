@@ -5,29 +5,11 @@ use crate::markdown::{self, Context};
 use crate::source::Source;
 use crate::syntax::Syntax;
 use crate::{
-    BlockNode, Diagnostic, DiagnosticClass, DiagnosticCode, Located, ModelVersion, SourceSpan,
-    StructureError, SyntaxVersion,
+    BlockNode, Diagnostic, DiagnosticClass, DiagnosticCode, Located, SourceSpan, StructureError,
 };
 use std::{error::Error, fmt, ops::Range};
 
 const MAX_SOURCE_BYTES: usize = 8 * 1024 * 1024;
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
-pub struct StructureVersions {
-    pub syntax_version: u16,
-    pub model_version: u16,
-}
-
-impl StructureVersions {
-    pub fn current() -> Self {
-        Self {
-            syntax_version: SyntaxVersion::V0.number(),
-            model_version: ModelVersion::V0.number(),
-        }
-    }
-}
 
 /// 原稿がこの先も続くかどうか。続く原稿では、最後の要素がまだ伸びうるため確定しない。
 #[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -43,7 +25,6 @@ pub enum InputState {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 pub struct Cursor {
-    versions: StructureVersions,
     offset: usize,
     next_index: usize,
     ids: IdCounters,
@@ -52,7 +33,6 @@ pub struct Cursor {
 impl Cursor {
     fn start() -> Self {
         Self {
-            versions: StructureVersions::current(),
             offset: 0,
             next_index: 0,
             ids: IdCounters::default(),
@@ -64,7 +44,6 @@ impl Cursor {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 pub struct Segment {
-    pub versions: StructureVersions,
     pub index: usize,
     pub content: SegmentContent,
     /// 原稿の中での位置。JSONを経ると中の要素の位置は失われるため、描画準備の誤りはこの位置で示す。
@@ -148,15 +127,6 @@ pub fn segment(
         .validate()
         .map_err(|message| SegmentError::InvalidSyntax { message })?;
     let mut cursor = cursor.cloned().unwrap_or_else(Cursor::start);
-    if cursor.versions != StructureVersions::current() {
-        return Err(SegmentError::InvalidCursor {
-            message: format!(
-                "The cursor was made for versions {:?}, but this engine uses {:?}",
-                cursor.versions,
-                StructureVersions::current()
-            ),
-        });
-    }
     if source.len() > MAX_SOURCE_BYTES {
         return Err(Diagnostic::new(
             DiagnosticClass::Semantic,
@@ -248,7 +218,6 @@ pub fn segment(
             ));
         }
         segments.push(Segment {
-            versions: cursor.versions,
             index: cursor.next_index,
             content: content.unwrap_or_else(|| {
                 SegmentContent::Rejected(RejectedSegment {

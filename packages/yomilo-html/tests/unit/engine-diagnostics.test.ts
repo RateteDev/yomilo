@@ -46,13 +46,8 @@ test("formats every rejected segment's diagnostics with source positions and rel
   ).toBe(null);
 });
 
-test("formats preparation locations and does not invent a source location when none exists", () => {
+test("formats preparation locations", () => {
   expect(
     formatEngineError("article.md", preparationFailure('# Title\n\n::image{src="missing.png"}\n')),
   ).toContain('3:1  semantic missing-media-input: Missing image delivery input for "missing.png"');
-  const inputs = defaultPreparationInputs();
-  inputs.versions.syntaxVersion += 1;
-  const error = preparationFailure("# Title\n", inputs);
-  expect(error.preparation?.kind).toBe("version-mismatch");
-  expect(formatEngineError("article.md", error)).toContain("?:?");
 });

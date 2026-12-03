@@ -20,14 +20,6 @@ pub fn prepare_segment(
     segment: &Segment,
     inputs: &PreparationInputs,
 ) -> Result<RenderSegment, PreparationError> {
-    let expected = PreparationVersions::current();
-    let actual = PreparationVersions {
-        syntax_version: segment.versions.syntax_version,
-        model_version: segment.versions.model_version,
-        preparation_version: PREPARATION_VERSION,
-    };
-    check_versions(expected, actual)?;
-    check_versions(expected, inputs.versions)?;
     let content = match &segment.content {
         SegmentContent::Frontmatter(frontmatter) => {
             RenderSegmentContent::Frontmatter(frontmatter.clone())
@@ -39,26 +31,9 @@ pub fn prepare_segment(
         SegmentContent::Rejected(rejected) => RenderSegmentContent::Rejected(rejected.clone()),
     };
     Ok(RenderSegment {
-        versions: actual,
         index: segment.index,
         content,
     })
-}
-
-pub fn check_preparation_versions(actual: PreparationVersions) -> Result<(), PreparationError> {
-    check_versions(PreparationVersions::current(), actual)
-}
-
-// TODO(version-freeze): 版が変わったときに公開済みの記事をどう保つか（古いエンジンを残すか、出力を固定するか）は未決定。
-fn check_versions(
-    expected: PreparationVersions,
-    actual: PreparationVersions,
-) -> Result<(), PreparationError> {
-    if expected == actual {
-        Ok(())
-    } else {
-        Err(PreparationError::VersionMismatch { expected, actual })
-    }
 }
 
 struct Builder<'a> {

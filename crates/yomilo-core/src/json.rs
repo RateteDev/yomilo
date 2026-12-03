@@ -226,7 +226,6 @@ fn structure_error(error: StructureError) -> JsonApiError {
 
 fn preparation_error(error: PreparationError) -> JsonApiError {
     let (code, span) = match &error {
-        PreparationError::VersionMismatch { .. } => ("version-mismatch", None),
         PreparationError::MissingMediaInput { span, .. } => ("missing-media-input", Some(*span)),
         PreparationError::InvalidInput { span, .. } => ("invalid-preparation-input", Some(*span)),
         PreparationError::InvalidDocument { span, .. } => ("invalid-document", Some(*span)),

@@ -23,7 +23,7 @@ pub use model::*;
 pub use prepare::*;
 pub use segment::{
     Cursor, InputState, RejectedSegment, Segment, SegmentBatch, SegmentContent, SegmentError,
-    StructureVersions, segment,
+    segment,
 };
 pub use source::{SourcePoint, SourceSpan};
 pub use structure::{check_canonical, structure};

@@ -1,4 +1,4 @@
-use crate::{PreparationVersions, Ratio, ValidatedSvg, check_preparation_versions};
+use crate::{Ratio, ValidatedSvg};
 use serde::{Deserialize, Deserializer, de::Error};
 
 pub(crate) mod base64_bytes {
@@ -14,14 +14,6 @@ pub(crate) mod base64_bytes {
             .decode(String::deserialize(deserializer)?)
             .map_err(D::Error::custom)
     }
-}
-
-pub(crate) fn deserialize_versions<'de, D: Deserializer<'de>>(
-    deserializer: D,
-) -> Result<PreparationVersions, D::Error> {
-    let versions = PreparationVersions::deserialize(deserializer)?;
-    check_preparation_versions(versions).map_err(D::Error::custom)?;
-    Ok(versions)
 }
 
 impl<'de> Deserialize<'de> for Ratio {
