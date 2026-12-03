@@ -18,7 +18,7 @@ check:
 
 # Check the TS workspace: formatting, types and unit tests
 [group('TS')]
-html-ci: check
+ts-ci: check
     bunx tsc --project packages/yomilo/tsconfig.json --noEmit
     bunx tsc --project packages/yomilo-directives/tsconfig.json --noEmit
     bunx tsc --project packages/yomilo-html/tsconfig.json --noEmit
@@ -27,7 +27,7 @@ html-ci: check
 
 # Run every local check
 [group('CI')]
-ci-local: html-ci
+ci-local: ts-ci
 
 # Pack each package into dist/ as the tarballs attached to a GitHub Release
 [group('Release')]
