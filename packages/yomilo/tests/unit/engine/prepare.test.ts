@@ -1,16 +1,14 @@
 import { expect, setDefaultTimeout, test } from "bun:test";
-import {
-  type CodeHighlighting,
-  codeLanguages,
-  PLAIN_LANGUAGE_NAMES,
-  prepareSegment,
-  type RenderBlockNode,
-  type RenderCodeBlock,
-  recognizeCodeLanguage,
-  type Segment,
-  segment,
-  YomiloError,
-} from "../../../src/engine/index.ts";
+import { recognizeCodeLanguage } from "../../../src/engine/code.ts";
+import { CODE_LANGUAGES, PLAIN_LANGUAGE_NAMES } from "../../../src/engine/languages.ts";
+import { prepareSegmentValue as prepareSegment } from "../../../src/engine/prepare.ts";
+import { segmentSource as segment } from "../../../src/engine/segment.ts";
+import type {
+  CodeHighlighting,
+  RenderBlockNode,
+  RenderCodeBlock,
+  Segment,
+} from "../../../src/engine/types.ts";
 import { conformance, standard } from "./support.ts";
 
 setDefaultTimeout(60000);
@@ -66,18 +64,8 @@ function slices(language: string, value: string) {
   ]);
 }
 
-function failure(call: () => unknown): YomiloError {
-  try {
-    call();
-  } catch (error) {
-    if (error instanceof YomiloError) return error;
-    throw error;
-  }
-  throw new Error("Expected the call to throw a YomiloError");
-}
-
 test("the language set is closed and every alias resolves to its language", () => {
-  expect(codeLanguages().map((entry) => entry.language)).toEqual([
+  expect(CODE_LANGUAGES.map((entry) => entry.language)).toEqual([
     "bash",
     "c",
     "clojure",
@@ -119,16 +107,16 @@ test("the language set is closed and every alias resolves to its language", () =
     "xml",
     "yaml",
   ]);
-  for (const entry of codeLanguages()) {
+  for (const entry of CODE_LANGUAGES) {
     expect(recognizeCodeLanguage(entry.name)).toBe(entry.language);
     expect(recognizeCodeLanguage(` ${entry.name.toUpperCase()} `)).toBe(entry.language);
     for (const alias of entry.aliases) expect(recognizeCodeLanguage(alias)).toBe(entry.language);
   }
-  expect(codeLanguages().find((entry) => entry.language === "typescriptreact")?.aliases).toEqual([
+  expect(CODE_LANGUAGES.find((entry) => entry.language === "typescriptreact")?.aliases).toEqual([
     "tsx",
     "typescript-react",
   ]);
-  expect(codeLanguages().find((entry) => entry.language === "csharp")?.aliases).toEqual([
+  expect(CODE_LANGUAGES.find((entry) => entry.language === "csharp")?.aliases).toEqual([
     "c#",
     "cs",
     "csharp",
@@ -409,135 +397,4 @@ test("preparing does not modify its input or share its inline nodes", () => {
     paragraph.value.value.content.length = 0;
   }
   expect(JSON.stringify(batch.segments)).toBe(before);
-});
-
-test("a section heading without an assigned ID is a preparation error at the segment", () => {
-  const error = failure(() =>
-    prepareSegment({
-      index: 0,
-      content: {
-        kind: "block",
-        value: {
-          kind: "heading",
-          value: { level: "h2", fold: "none", content: [], id: null },
-        },
-      },
-      span: {
-        start: { byteOffset: 0, line: 1, column: 1 },
-        end: { byteOffset: 4, line: 1, column: 5 },
-      },
-    }),
-  );
-  expect(error.details.kind).toBe("preparation");
-  expect(error.message).toBe(
-    "Invalid structured document: A section heading must have a Core-assigned ID",
-  );
-  expect(error.details.preparation).toEqual({
-    kind: "invalid-document",
-    value: {
-      message: "A section heading must have a Core-assigned ID",
-      span: {
-        start: { byteOffset: 0, line: 1, column: 1 },
-        end: { byteOffset: 4, line: 1, column: 5 },
-      },
-    },
-  });
-  expect(error.details.diagnostics[0]).toMatchObject({
-    class: "semantic",
-    code: "invalid-document",
-    span:
-      error.details.preparation?.kind === "invalid-document"
-        ? error.details.preparation.value.span
-        : null,
-  });
-});
-
-test("an invalid code entry group is reported where the segment says", () => {
-  const span = {
-    start: { byteOffset: 3, line: 2, column: 1 },
-    end: { byteOffset: 9, line: 4, column: 4 },
-  };
-  const code = { id: "code-block-001", language: "bash", value: "x" };
-  const directive = (entries: { label: string; code: typeof code }[]): Segment => ({
-    index: 0,
-    content: {
-      kind: "block",
-      value: {
-        kind: "directive",
-        value: {
-          name: "code-group",
-          id: "code-group-001",
-          attributes: [],
-          content: { kind: "code-entries", value: entries },
-        },
-      },
-    },
-    span,
-  });
-  const none = failure(() => prepareSegment(directive([])));
-  expect(none.message).toBe(
-    "Invalid structured document: Code entries must contain at least one labelled code block",
-  );
-  expect(none.details.preparation).toMatchObject({ kind: "invalid-document", value: { span } });
-  const twice = failure(() =>
-    prepareSegment(
-      directive([
-        { label: "a", code },
-        { label: "a", code },
-      ]),
-    ),
-  );
-  expect(twice.message).toBe(
-    "Invalid structured document: Code entry labels must be nonempty and unique",
-  );
-  expect(twice.details.preparation).toMatchObject({
-    value: {
-      span: {
-        start: { byteOffset: 0, line: 0, column: 0 },
-        end: { byteOffset: 0, line: 0, column: 0 },
-      },
-    },
-  });
-  expect(failure(() => prepareSegment(directive([{ label: " ", code }]))).message).toContain(
-    "nonempty and unique",
-  );
-});
-
-test("a segment that is not valid JSON-shaped input is refused like serde would", () => {
-  const missing = failure(() => prepareSegment({ index: 0 } as never));
-  expect(missing.details.kind).toBe("invalid-input");
-  expect(missing.message).toBe("missing field `content` at line 1 column 11");
-  const extra = failure(() =>
-    prepareSegment({
-      index: 0,
-      content: { kind: "frontmatter", value: { format: "yaml", value: "" } },
-      span: {
-        start: { byteOffset: 0, line: 1, column: 1 },
-        end: { byteOffset: 0, line: 1, column: 1 },
-      },
-      extra: true,
-    } as never),
-  );
-  expect(extra.message).toStartWith(
-    "unknown field `extra`, expected one of `index`, `content`, `span`",
-  );
-  const variant = failure(() =>
-    prepareSegment({
-      index: 0,
-      content: { kind: "nope", value: null },
-      span: {
-        start: { byteOffset: 0, line: 1, column: 1 },
-        end: { byteOffset: 0, line: 1, column: 1 },
-      },
-    } as never),
-  );
-  expect(variant.message).toStartWith(
-    "unknown variant `nope`, expected one of `frontmatter`, `block`, `rejected`",
-  );
-  const deep = Array.from({ length: 30 }, (_, level) => `${"  ".repeat(level)}- level`).join("\n");
-  const batch = segment(`${deep}\n`, null, "complete", standard, "");
-  expect(batch.segments[0]?.content.kind).toBe("block");
-  const tooDeep = failure(() => prepareSegment(batch.segments[0] as Segment));
-  expect(tooDeep.message).toStartWith("recursion limit exceeded at line 1 column ");
-  expect(tooDeep.details.diagnostics[0]?.code).toBe("invalid-input-json");
 });

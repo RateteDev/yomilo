@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { checkReference } from "../../../src/engine/index.ts";
+import { checkReference } from "@yomilo/core";
 
 const MESSAGE = "Reference must use a safe, unambiguous URI scheme";
 

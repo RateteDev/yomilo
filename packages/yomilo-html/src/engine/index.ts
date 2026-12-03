@@ -1,4 +1,4 @@
-export type { JsonApiError, RenderSegment } from "@yomilo/core";
+export type { RenderSegment } from "@yomilo/core";
 export type { MediaDelivery } from "@yomilo/directives/media";
 export {
   type CardFetchResult,
@@ -7,7 +7,7 @@ export {
   toEngineUrlCardFetch,
   type UrlCardFetch,
 } from "../engine-card-inputs.js";
-export { formatEngineError, formatRejectedSegments } from "../format-engine-error.js";
+export { formatRejectedSegments } from "../format-rejected-segments.js";
 export {
   createHtmlRenderer,
   type RenderArticleBodyResult,

@@ -37,7 +37,7 @@ function next(
         "semantic",
         "resource-limit",
         span,
-        `IdNumberOverflow: ${kind} holds at most ${limit} entries. Split the document.`,
+        `${kind} holds at most ${limit} entries. Split the document.`,
       ),
     );
   }

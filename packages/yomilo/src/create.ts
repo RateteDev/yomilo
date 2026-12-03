@@ -1,4 +1,10 @@
 import type { AnyDirectivePlugin, DirectivePlugin } from "./directive.js";
+import { StructureError } from "./engine/diagnostic.ts";
+import { formatDocument } from "./engine/format.ts";
+import { prepareSegmentValue } from "./engine/prepare.ts";
+import { segmentSource } from "./engine/segment.ts";
+import { checkCanonicalSource, structureSource } from "./engine/structure.ts";
+import { wellFormed } from "./engine/text.ts";
 import type {
   Diagnostic,
   RelatedLocation,
@@ -7,13 +13,7 @@ import type {
   Segment,
   SourceSpan,
   Syntax,
-} from "./engine/index.ts";
-import {
-  checkCanonical,
-  formatSource,
-  prepareSegment,
-  segment as segmentSource,
-} from "./engine/index.ts";
+} from "./engine/types.ts";
 import type { RulePlugin } from "./rule.js";
 
 export interface Problem {
@@ -112,12 +112,7 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
   );
   const syntax: Syntax = { directives: options.directives.map((directive) => directive.syntax) };
   const directives = new Map(options.directives.map((directive) => [directive.name, directive]));
-  const fromDiagnostic = (diagnostic: {
-    readonly code: string;
-    readonly message: string;
-    readonly span: SourceSpan | null;
-    readonly related: readonly RelatedLocation[];
-  }): Problem => ({
+  const fromDiagnostic = (diagnostic: Diagnostic): Problem => ({
     plugin: null,
     code: diagnostic.code,
     message: diagnostic.message,
@@ -128,7 +123,13 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
     syntax,
     directiveNames: options.directives.map((directive) => directive.name),
     check(source, checkOptions) {
-      const batch = segmentSource(source, null, "complete", syntax, checkOptions?.idPrefix ?? "");
+      const batch = segmentSource(
+        wellFormed(source),
+        null,
+        "complete",
+        syntax,
+        checkOptions?.idPrefix ?? "",
+      );
       const reports = new Map<number, Diagnostic[]>();
       const problems: Problem[] = [];
       const record = (
@@ -186,16 +187,21 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
     format(source) {
       const { problems } = yomilo.check(source);
       if (problems.length > 0) return { formatted: null, problems };
-      return { formatted: formatSource(source, syntax), problems: [] };
+      return {
+        formatted: formatDocument(structureSource(wellFormed(source), syntax)),
+        problems: [],
+      };
     },
     checkCanonical(source) {
       const { problems } = yomilo.check(source);
       if (problems.length > 0) return { canonical: false, problems };
-      const result = checkCanonical(source, syntax);
-      return {
-        canonical: result.canonical,
-        problems: result.error === null ? [] : result.error.diagnostics.map(fromDiagnostic),
-      };
+      try {
+        checkCanonicalSource(wellFormed(source), syntax);
+        return { canonical: true, problems: [] };
+      } catch (error) {
+        if (!(error instanceof StructureError)) throw error;
+        return { canonical: false, problems: error.diagnostics.map(fromDiagnostic) };
+      }
     },
     async prepare(segments, host) {
       const visit = async (nodes: readonly RenderBlockNode[]): Promise<void> => {
@@ -216,7 +222,7 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
       };
       return Promise.all(
         segments.map(async (segment) => {
-          const ready = prepareSegment(segment);
+          const ready = prepareSegmentValue(segment);
           if (ready.content.kind === "block") await visit([ready.content.value]);
           return ready;
         }),

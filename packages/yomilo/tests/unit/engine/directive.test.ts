@@ -1,15 +1,15 @@
 import { expect, test } from "bun:test";
-import { type Diagnostic, type Syntax, segment, YomiloError } from "../../../src/engine/index.ts";
-import { block, standard } from "./support.ts";
+import type { Diagnostic, Syntax } from "../../../src/engine/types.ts";
+import { block, complete, standard } from "./support.ts";
 
 function diagnosticsOf(source: string, syntax: Syntax = standard): Diagnostic[] {
-  return segment(source, null, "complete", syntax, "").segments.flatMap((item) =>
+  return complete(source, syntax).flatMap((item) =>
     item.content.kind === "rejected" ? item.content.value.diagnostics : [],
   );
 }
 
 function attributesOf(source: string) {
-  const [first] = segment(source, null, "complete", standard, "").segments;
+  const [first] = complete(source);
   const directive = block(first);
   if (directive.kind !== "directive") throw new Error("Expected a directive");
   return Object.fromEntries(
@@ -19,9 +19,9 @@ function attributesOf(source: string) {
 
 function declaration(syntax: Syntax): string {
   try {
-    segment("a\n", null, "complete", syntax, "");
+    complete("a\n", syntax);
   } catch (error) {
-    if (error instanceof YomiloError) return error.message;
+    if (error instanceof Error) return error.message;
     throw error;
   }
   return "";
@@ -100,23 +100,11 @@ test("attribute values are checked against their declared type", () => {
 });
 
 test("block directives keep their text verbatim and their blocks structured", () => {
-  const [svg] = segment(
-    ":::svg{alt=x}\n\n\n<svg>\n  <g/>\n</svg>\n\n\n:::\n",
-    null,
-    "complete",
-    standard,
-    "",
-  ).segments;
+  const [svg] = complete(":::svg{alt=x}\n\n\n<svg>\n  <g/>\n</svg>\n\n\n:::\n");
   const directive = block(svg);
   if (directive.kind !== "directive") throw new Error("Expected a directive");
   expect(directive.value.content).toEqual({ kind: "text", value: "<svg>\n  <g/>\n</svg>" });
-  const [callout] = segment(
-    ":::callout\n- 項目\n\n本文\n:::\n",
-    null,
-    "complete",
-    standard,
-    "",
-  ).segments;
+  const [callout] = complete(":::callout\n- 項目\n\n本文\n:::\n");
   const blocks = block(callout);
   if (blocks.kind !== "directive" || blocks.value.content.kind !== "blocks") {
     throw new Error("Expected block content");
@@ -169,41 +157,4 @@ test("syntax declarations are validated before any source is read", () => {
     ),
   ).toBe("Boolean attribute 'b' of directive 'a' cannot be required");
   expect(declaration(make([{ ...base, name: "ok-name" }]))).toBe("");
-});
-
-test("syntax declarations reject unknown fields and wrong types like serde", () => {
-  const unknown = (): string => {
-    try {
-      segment(
-        "a\n",
-        null,
-        "complete",
-        { directives: [{ name: "a", content: "none", attributes: [], extra: 1 }] } as never,
-        "",
-      );
-    } catch (error) {
-      return (error as YomiloError).message;
-    }
-    return "";
-  };
-  expect(unknown()).toBe(
-    "unknown field `extra`, expected one of `name`, `content`, `attributes` at line 1 column 67",
-  );
-  const kind = (): string => {
-    try {
-      segment(
-        "a\n",
-        null,
-        "complete",
-        { directives: [{ name: "a", content: "html", attributes: [] }] } as never,
-        "",
-      );
-    } catch (error) {
-      return (error as YomiloError).message;
-    }
-    return "";
-  };
-  expect(kind()).toBe(
-    "unknown variant `html`, expected one of `none`, `markdown`, `text`, `code-entries` at line 1 column 43",
-  );
 });

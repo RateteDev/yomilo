@@ -1,4 +1,4 @@
-import type { BlockNode, Segment } from "./engine/index.ts";
+import type { BlockNode, Segment } from "./engine/types.ts";
 
 export interface Body {
   readonly source: string;

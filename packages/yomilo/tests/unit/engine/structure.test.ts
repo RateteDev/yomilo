@@ -1,33 +1,22 @@
 import { expect, test } from "bun:test";
+import type { Diagnostic, Syntax } from "../../../src/engine/types.ts";
 import {
-  checkCanonical,
-  type Diagnostic,
+  block,
+  canonicalProblems,
+  complete,
+  conformance,
+  empty,
   formatSource,
-  type Segment,
-  type Syntax,
-  segment,
-  YomiloError,
-} from "../../../src/engine/index.ts";
-import { block, conformance, empty, kinds, note, standard, youtube } from "./support.ts";
-
-function complete(source: string, syntax: Syntax = standard): Segment[] {
-  return segment(source, null, "complete", syntax, "").segments;
-}
+  kinds,
+  note,
+  standard,
+  youtube,
+} from "./support.ts";
 
 function diagnosticsOf(source: string, syntax: Syntax = standard): Diagnostic[] {
   return complete(source, syntax).flatMap((item) =>
     item.content.kind === "rejected" ? item.content.value.diagnostics : [],
   );
-}
-
-function failure(call: () => unknown): YomiloError {
-  try {
-    call();
-  } catch (error) {
-    if (error instanceof YomiloError) return error;
-    throw error;
-  }
-  throw new Error("Expected the call to throw a YomiloError");
 }
 
 function inlineText(value: unknown): string {
@@ -48,7 +37,7 @@ test("paragraph soft breaks keep newlines in every line ending style", () => {
     if (paragraph.kind !== "paragraph") return;
     expect(paragraph.value.content).toEqual([{ kind: "text", value: expected }]);
     expect(formatSource(input, standard)).toBe(`${expected}\n`);
-    expect(checkCanonical(`${expected}\n`, standard)).toEqual({ canonical: true, error: null });
+    expect(canonicalProblems(`${expected}\n`, standard)).toEqual([]);
   }
 });
 
@@ -74,7 +63,7 @@ test("soft breaks survive inline boundaries and link labels", () => {
   const canonical = formatSource(input, standard);
   expect(canonical.startsWith("前\n**強い\n強調**\n*斜体\n文字*\n")).toBe(true);
   expect(formatSource(canonical, standard)).toBe(canonical);
-  expect(checkCanonical(canonical, standard).canonical).toBe(true);
+  expect(canonicalProblems(canonical, standard)).toEqual([]);
 });
 
 test("canonical formatting is idempotent over structured documents", () => {
@@ -149,7 +138,7 @@ pnpm add package
   ]) {
     const once = formatSource(input, standard);
     expect(formatSource(once, standard)).toBe(once);
-    expect(checkCanonical(once, standard)).toEqual({ canonical: true, error: null });
+    expect(canonicalProblems(once, standard)).toEqual([]);
   }
   expect(formatSource("a\n\n\n\nb", standard)).toBe("a\n\nb\n");
   expect(formatSource("", standard)).toBe("");
@@ -181,40 +170,31 @@ test("continuation syntax and adjacent spaces stay text in canonical output", ()
     "| 前&#10;後 |\n| --- |\n",
   ]) {
     expect(formatSource(source, standard)).toBe(source);
-    expect(checkCanonical(source, standard).canonical).toBe(true);
+    expect(canonicalProblems(source, standard)).toEqual([]);
   }
 });
 
 test("a non canonical source reports the whole source", () => {
-  const result = checkCanonical("x\n\n\ny", standard);
-  expect(result.canonical).toBe(false);
-  expect(result.error?.kind).toBe("structure");
-  expect(result.error?.message).toBe(
-    "NonCanonicalSource at 1:1: Source does not match canonical formatting",
-  );
-  expect(result.error?.diagnostics[0]).toEqual({
-    class: "non-canonical",
-    code: "non-canonical-source",
-    message: "Source does not match canonical formatting",
-    span: {
-      start: { byteOffset: 0, line: 1, column: 1 },
-      end: { byteOffset: 5, line: 4, column: 2 },
+  expect(canonicalProblems("x\n\n\ny", standard)).toEqual([
+    {
+      class: "non-canonical",
+      code: "non-canonical-source",
+      message: "Source does not match canonical formatting",
+      span: {
+        start: { byteOffset: 0, line: 1, column: 1 },
+        end: { byteOffset: 5, line: 4, column: 2 },
+      },
+      related: [],
     },
-    related: [],
-  });
+  ]);
 });
 
-test("a rejected source fails formatting with every diagnostic", () => {
-  const error = failure(() => formatSource("#### 見出し\n\n![image](figure.png)\n", standard));
-  expect(error.details.kind).toBe("structure");
-  expect(error.details.diagnostics.map((item) => item.message)).toEqual([
-    "Only h1, h2, and h3 headings are supported",
-    "Markdown images are not supported",
+test("a rejected source fails the canonical check with every diagnostic", () => {
+  const found = canonicalProblems("#### 見出し\n\n![image](figure.png)\n", standard);
+  expect(found.map((item) => [item.message, item.span.start.byteOffset])).toEqual([
+    ["Only h1, h2, and h3 headings are supported", 0],
+    ["Markdown images are not supported", 16],
   ]);
-  expect(error.details.diagnostics.map((item) => item.span?.start.byteOffset)).toEqual([0, 16]);
-  const checked = checkCanonical("#### 見出し\n", standard);
-  expect(checked.canonical).toBe(false);
-  expect(checked.error?.diagnostics[0]?.class).toBe("unsupported");
 });
 
 test("independent errors are collected in document order", () => {
@@ -458,42 +438,4 @@ test("NUL characters stay in the text", () => {
   const paragraph = block(complete("a\u0000b\n")[0]);
   if (paragraph.kind !== "paragraph") throw new Error("Expected a paragraph");
   expect(paragraph.value.content).toEqual([{ kind: "text", value: "a\u0000b" }]);
-});
-
-test("an invalid syntax declaration is an invariant violation when formatting", () => {
-  const duplicated: Syntax = {
-    directives: [
-      { name: "a", content: "none", attributes: [] },
-      { name: "a", content: "none", attributes: [] },
-    ],
-  };
-  const error = failure(() => formatSource("a", duplicated));
-  expect(error.details).toEqual({
-    kind: "invariant-violation",
-    message: "InvalidSyntaxDeclaration at 1:1: Directive 'a' is declared twice",
-    diagnostics: [
-      {
-        class: "semantic",
-        code: "invalid-syntax-declaration",
-        message: "Directive 'a' is declared twice",
-        span: {
-          start: { byteOffset: 0, line: 1, column: 1 },
-          end: { byteOffset: 1, line: 1, column: 2 },
-        },
-        related: [],
-      },
-    ],
-    preparation: null,
-    inputLocation: null,
-  });
-  const checked = checkCanonical("a", duplicated);
-  expect(checked.canonical).toBe(false);
-  expect(checked.error).toEqual(error.details);
-});
-
-test("lone surrogates become replacement characters like they do when crossing into WASM", () => {
-  const paragraph = block(complete("a\ud800b\udc00c\n")[0]);
-  if (paragraph.kind !== "paragraph") throw new Error("Expected a paragraph");
-  expect(paragraph.value.content).toEqual([{ kind: "text", value: "a�b�c" }]);
-  expect(formatSource("a\ud800b\n", standard)).toBe("a�b\n");
 });

@@ -116,10 +116,3 @@ export function wellFormed(text: string): string {
 export function normalizeLineEndings(text: string): string {
   return text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
 }
-
-export function pascalCase(code: string): string {
-  return code
-    .split("-")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join("");
-}

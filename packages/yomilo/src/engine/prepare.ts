@@ -1,4 +1,4 @@
-import { PreparationFailure, prepareCode } from "./code.ts";
+import { prepareCode } from "./code.ts";
 import type {
   BlockNode,
   CodeEntry,
@@ -12,46 +12,25 @@ import type {
   RenderSegmentContent,
   SectionFold,
   Segment,
-  SourceSpan,
 } from "./types.ts";
-
-const ZERO_SPAN: SourceSpan = {
-  start: { byteOffset: 0, line: 0, column: 0 },
-  end: { byteOffset: 0, line: 0, column: 0 },
-};
 
 function sectionFold(fold: FoldIntent): SectionFold {
   return fold === "none" ? "none" : fold === "initially-open" ? "open" : "closed";
 }
 
 function blocks(source: readonly BlockNode[]): RenderBlockNode[] {
-  return source.map((block) => renderBlock(block, ZERO_SPAN));
+  return source.map(renderBlock);
 }
 
-function codeEntries(group: readonly CodeEntry[], span: SourceSpan): RenderCodeEntry[] {
-  if (group.length === 0) {
-    throw new PreparationFailure({
-      kind: "invalid-document",
-      value: {
-        message: "Code entries must contain at least one labelled code block",
-        span,
-      },
-    });
-  }
-  const labels = new Set<string>();
-  return group.map((entry, index) => {
-    if (/^\p{White_Space}*$/u.test(entry.label) || labels.has(entry.label)) {
-      throw new PreparationFailure({
-        kind: "invalid-document",
-        value: { message: "Code entry labels must be nonempty and unique", span: ZERO_SPAN },
-      });
-    }
-    labels.add(entry.label);
-    return { index, label: entry.label, code: prepareCode(entry.code) };
-  });
+function codeEntries(group: readonly CodeEntry[]): RenderCodeEntry[] {
+  return group.map((entry, index) => ({
+    index,
+    label: entry.label,
+    code: prepareCode(entry.code),
+  }));
 }
 
-function renderDirective(directive: Directive, span: SourceSpan): RenderDirective {
+function renderDirective(directive: Directive): RenderDirective {
   const content = directive.content;
   let rendered: RenderDirectiveContent;
   switch (content.kind) {
@@ -65,7 +44,7 @@ function renderDirective(directive: Directive, span: SourceSpan): RenderDirectiv
       rendered = { kind: "text", value: content.value };
       break;
     case "code-entries":
-      rendered = { kind: "code-entries", value: codeEntries(content.value, span) };
+      rendered = { kind: "code-entries", value: codeEntries(content.value) };
       break;
   }
   return {
@@ -80,7 +59,7 @@ function renderDirective(directive: Directive, span: SourceSpan): RenderDirectiv
   };
 }
 
-function renderBlock(block: BlockNode, span: SourceSpan): RenderBlockNode {
+function renderBlock(block: BlockNode): RenderBlockNode {
   switch (block.kind) {
     case "heading": {
       const heading = block.value;
@@ -88,12 +67,7 @@ function renderBlock(block: BlockNode, span: SourceSpan): RenderBlockNode {
       if (heading.level === "h1") {
         return { kind: "title", value: { fold, content: structuredClone(heading.content) } };
       }
-      if (heading.id === null) {
-        throw new PreparationFailure({
-          kind: "invalid-document",
-          value: { message: "A section heading must have a Core-assigned ID", span },
-        });
-      }
+      if (heading.id === null) throw new Error("A section heading must have a Core-assigned ID");
       return {
         kind: "section-heading",
         value: {
@@ -127,7 +101,7 @@ function renderBlock(block: BlockNode, span: SourceSpan): RenderBlockNode {
     case "thematic-break":
       return { kind: "thematic-break" };
     case "directive":
-      return { kind: "directive", value: renderDirective(block.value, span) };
+      return { kind: "directive", value: renderDirective(block.value) };
   }
 }
 
@@ -139,7 +113,7 @@ export function prepareSegmentValue(segment: Segment): RenderSegment {
       rendered = { kind: "frontmatter", value: structuredClone(content.value) };
       break;
     case "block":
-      rendered = { kind: "block", value: renderBlock(content.value, segment.span) };
+      rendered = { kind: "block", value: renderBlock(content.value) };
       break;
     case "rejected":
       rendered = { kind: "rejected", value: structuredClone(content.value) };

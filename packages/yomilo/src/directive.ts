@@ -8,7 +8,7 @@ import type {
   RenderDirective,
   RenderDirectiveContent,
   SourceSpan,
-} from "./engine/index.ts";
+} from "./engine/types.ts";
 
 interface AttributeDeclaration {
   readonly type: AttributeKind;

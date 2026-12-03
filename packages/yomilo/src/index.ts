@@ -18,6 +18,6 @@ export {
   type PrepareContext,
   type PreparedNode,
 } from "./directive.js";
-export type * from "./engine/index.ts";
-export { checkReference } from "./engine/index.ts";
+export type * from "./engine/types.ts";
+export { checkReference } from "./engine/validate.ts";
 export { type Body, blockOf, defineRule, headingLevel, type RulePlugin } from "./rule.js";

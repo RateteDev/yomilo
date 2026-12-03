@@ -1,4 +1,3 @@
-import { pascalCase } from "./text.ts";
 import type {
   Diagnostic,
   DiagnosticClass,
@@ -33,24 +32,13 @@ export class Failure {
   }
 }
 
-export function fail(
-  diagnosticClass: DiagnosticClass,
-  code: DiagnosticCode,
-  span: SourceSpan,
-  message: string,
-): never {
-  throw new Failure(diagnostic(diagnosticClass, code, span, message));
-}
-
 export class StructureError extends Error {
   readonly invariant: boolean;
   readonly diagnostics: Diagnostic[];
 
   constructor(diagnostics: Diagnostic[], invariant: boolean) {
     const first = diagnostics[0] as Diagnostic;
-    super(
-      `${pascalCase(first.code)} at ${first.span.start.line}:${first.span.start.column}: ${first.message}`,
-    );
+    super(`${first.code} at ${first.span.start.line}:${first.span.start.column}: ${first.message}`);
     this.name = "StructureError";
     this.invariant = invariant;
     this.diagnostics = diagnostics;

@@ -1,16 +1,7 @@
 import { expect, test } from "bun:test";
-import {
-  type Cursor,
-  type InputState,
-  type Segment,
-  segment,
-  YomiloError,
-} from "../../../src/engine/index.ts";
-import { block, conformance, empty, kinds, standard } from "./support.ts";
-
-function complete(source: string, prefix = ""): Segment[] {
-  return segment(source, null, "complete", standard, prefix).segments;
-}
+import { segmentSource as segment } from "../../../src/engine/segment.ts";
+import type { Cursor, Segment } from "../../../src/engine/types.ts";
+import { block, complete, conformance, empty, kinds, standard } from "./support.ts";
 
 function streamed(source: string, step: number): Segment[] {
   const encoder = new TextEncoder();
@@ -33,16 +24,6 @@ function streamed(source: string, step: number): Segment[] {
   }
   segments.push(...segment(source, cursor, "complete", standard, "").segments);
   return segments;
-}
-
-function failure(call: () => unknown): YomiloError {
-  try {
-    call();
-  } catch (error) {
-    if (error instanceof YomiloError) return error;
-    throw error;
-  }
-  throw new Error("Expected the call to throw a YomiloError");
 }
 
 test("streamed input confirms the same segments as the complete source", () => {
@@ -103,17 +84,14 @@ test("the cursor carries a UTF-8 byte offset and the next index", () => {
 
 test("a cursor from another source is refused instead of misreading", () => {
   const batch = segment("一つ目の段落。\n\n二つ目\n", null, "partial", standard, "");
-  const error = failure(() => segment("短い", batch.cursor, "partial", standard, ""));
-  expect(error.details.kind).toBe("invalid-input");
-  expect(error.details.diagnostics[0]?.code).toBe("invalid-cursor");
-  const inside = failure(() =>
+  const message = "The cursor does not point to a segment boundary of this source";
+  expect(() => segment("短い", batch.cursor, "partial", standard, "")).toThrow(message);
+  expect(() =>
     segment("あ\n\nい\n", { ...batch.cursor, offset: 1 }, "partial", standard, ""),
-  );
-  expect(inside.details.diagnostics[0]?.code).toBe("invalid-cursor");
-  const midLine = failure(() =>
+  ).toThrow(message);
+  expect(() =>
     segment("abc\n\ndef\n", { ...batch.cursor, offset: 2 }, "partial", standard, ""),
-  );
-  expect(midLine.details.diagnostics[0]?.code).toBe("invalid-cursor");
+  ).toThrow(message);
 });
 
 test("spans use UTF-8 byte offsets with line and code point columns", () => {
@@ -150,7 +128,7 @@ test("frontmatter is recognised only at the start of the document", () => {
 test("reference IDs follow the section hierarchy and the id prefix", () => {
   const source =
     "# 題\n\n## 一\n\n### 一の一\n\n```text\nx\n```\n\n### 一の二\n\n## 二\n\n### 二の一\n\n| a |\n| - |\n";
-  const ids = complete(source, "doc_1-").map((item) => {
+  const ids = complete(source, standard, "doc_1-").map((item) => {
     const value = block(item);
     if (value.kind === "heading") return value.value.id;
     if (value.kind === "code" || value.kind === "table") return value.value.id;
@@ -209,7 +187,7 @@ test("counts that overflow a reference ID reject the segment and keep counting",
   expect(last.content.value.diagnostics[0]).toMatchObject({
     class: "semantic",
     code: "resource-limit",
-    message: "IdNumberOverflow: section holds at most 99 entries. Split the document.",
+    message: "section holds at most 99 entries. Split the document.",
   });
   const codes = Array.from({ length: 1000 }, (_, index) => `\`\`\`text\n${index}\n\`\`\``).join(
     "\n\n",
@@ -219,7 +197,7 @@ test("counts that overflow a reference ID reject the segment and keep counting",
   expect(final.content.kind).toBe("rejected");
   if (final.content.kind === "rejected") {
     expect(final.content.value.diagnostics[0]?.message).toBe(
-      "IdNumberOverflow: code-block holds at most 999 entries. Split the document.",
+      "code-block holds at most 999 entries. Split the document.",
     );
   }
 });
@@ -238,12 +216,8 @@ test("a directive named like a built-in counter keeps its own counter", () => {
 });
 
 test("the source must stay within the supported size", () => {
-  const error = failure(() =>
-    segment("a".repeat(8 * 1024 * 1024 + 1), null, "complete", empty, ""),
-  );
-  expect(error.details.kind).toBe("structure");
-  expect(error.details.message).toBe(
-    "ResourceLimit at 1:1: Source exceeds the supported byte limit",
+  expect(() => complete("a".repeat(8 * 1024 * 1024 + 1), empty)).toThrow(
+    "resource-limit at 1:1: Source exceeds the supported byte limit",
   );
 });
 
@@ -259,85 +233,13 @@ test("nesting beyond the supported depth is rejected, not parsed", () => {
   }
 });
 
-test("invalid arguments fail with a structured YomiloError", () => {
-  const prefix = failure(() => segment("a", null, "complete", empty, "1-"));
-  expect(prefix.name).toBe("YomiloError");
-  expect(prefix.details).toEqual({
-    kind: "invalid-input",
-    message: "ID prefix '1-' must start with a letter and hold only letters, digits, '-' and '_'",
-    diagnostics: [
-      {
-        class: "semantic",
-        code: "invalid-id-prefix",
-        message:
-          "ID prefix '1-' must start with a letter and hold only letters, digits, '-' and '_'",
-        span: null,
-        related: [],
-      },
-    ],
-    preparation: null,
-    inputLocation: null,
-  });
-  const state = failure(() => segment("a", null, "xx" as InputState, empty, ""));
-  expect(state.details.diagnostics[0]?.code).toBe("invalid-input-state");
-  expect(state.message).toBe("unknown variant `xx`, expected `partial` or `complete`");
-  const twice = failure(() =>
-    segment(
-      "a",
-      null,
-      "complete",
-      {
-        directives: [
-          { name: "a", content: "none", attributes: [] },
-          { name: "a", content: "none", attributes: [] },
-        ],
-      },
-      "",
-    ),
-  );
-  expect(twice.details.diagnostics[0]?.code).toBe("invalid-syntax");
-  expect(twice.message).toBe("Directive 'a' is declared twice");
-});
-
-test("malformed JSON arguments are reported the way serde reports them", () => {
-  const unknown = failure(() =>
-    segment("a", null, "complete", { directives: [], extra: 1 } as never, ""),
-  );
-  expect(unknown.details.diagnostics[0]?.code).toBe("invalid-input-json");
-  expect(unknown.message).toBe("unknown field `extra`, expected `directives` at line 1 column 24");
-  expect(unknown.details.inputLocation).toEqual({ line: 1, column: 24 });
-  const type = failure(() => segment("a", null, "complete", { directives: 5 } as never, ""));
-  expect(type.message).toBe("invalid type: integer `5`, expected a sequence at line 1 column 15");
-  const missing = failure(() => segment("a", null, "complete", {} as never, ""));
-  expect(missing.message).toBe("missing field `directives` at line 1 column 2");
-  const cursor = {
-    offset: -1,
-    nextIndex: 0,
-    ids: { section: 0, parent: null, child: 0, code: 0, table: 0, directives: {} },
-  };
-  expect(failure(() => segment("a", cursor, "complete", empty, "")).message).toBe(
-    "invalid value: integer `-1`, expected usize at line 1 column 12",
-  );
-  expect(failure(() => segment("a", "x" as never, "complete", empty, "")).message).toBe(
-    'invalid type: string "x", expected struct Cursor at line 1 column 3',
+test("an id prefix that cannot start an HTML id is refused", () => {
+  expect(() => complete("a", empty, "1-")).toThrow(
+    "ID prefix '1-' must start with a letter and hold only letters, digits, '-' and '_'",
   );
 });
 
 test("an undeclared directive in the source is rejected without failing the call", () => {
-  const segments = segment("::youtube{id=a}\n", null, "complete", empty, "").segments;
+  const segments = complete("::youtube{id=a}\n", empty);
   expect(kinds(segments)).toEqual(["rejected"]);
-});
-
-test("reference ID counters are bounded by 32-bit integers", () => {
-  const ids = (section: number): Cursor => ({
-    offset: 0,
-    nextIndex: 0,
-    ids: { section, parent: null, child: 0, code: 0, table: 0, directives: {} },
-  });
-  expect(failure(() => segment("## a\n", ids(4294967296), "complete", empty, "")).message).toBe(
-    "invalid value: integer `4294967296`, expected usize at line 1 column 53",
-  );
-  const batch = segment("## a\n\n## b\n", ids(98), "complete", empty, "");
-  expect(kinds(batch.segments)).toEqual(["heading", "rejected"]);
-  expect(batch.cursor.ids).toMatchObject({ section: 99, parent: 99 });
 });

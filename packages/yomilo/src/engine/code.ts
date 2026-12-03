@@ -9,29 +9,10 @@ import type {
   CodeRole,
   CodeToken,
   PlainCodeReason,
-  PreparationError,
   RenderCodeBlock,
 } from "./types.ts";
 
 const MAX_LINE_LENGTH = 4000;
-
-export class PreparationFailure extends Error {
-  readonly error: PreparationError;
-
-  constructor(error: PreparationError) {
-    super(
-      error.kind === "invalid-document"
-        ? `Invalid structured document: ${error.value.message}`
-        : `Selected code syntax ${JSON.stringify(error.value.syntaxName)} is missing from the embedded syntax set`,
-    );
-    this.name = "PreparationFailure";
-    this.error = error;
-  }
-}
-
-export function codeLanguages(): readonly CodeLanguageDefinition[] {
-  return CODE_LANGUAGES;
-}
 
 export function recognizeCodeLanguage(name: string): CodeLanguage | null {
   const wanted = asciiLowercase(trim(name));
@@ -199,12 +180,6 @@ export function prepareCode(code: CodeBlock): RenderCodeBlock {
       const definition = CODE_LANGUAGES.find(
         (entry) => entry.language === language,
       ) as CodeLanguageDefinition;
-      if (!sharedHighlighter().getLoadedLanguages().includes(grammarName(definition))) {
-        throw new PreparationFailure({
-          kind: "missing-syntax",
-          value: { syntaxName: grammarName(definition) },
-        });
-      }
       try {
         highlighting = {
           kind: "highlighted",
