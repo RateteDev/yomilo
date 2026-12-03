@@ -1,39 +1,28 @@
 import { decodeEntities } from "../entities.ts";
 import type { MediaDelivery } from "../media.ts";
-import { trim, wellFormed } from "../text.ts";
-import {
-  type JsonNumber,
-  type JsonObject,
-  JsonSyntaxError,
-  type JsonValue,
-  parseJson,
-} from "./json.ts";
+import { trim } from "../text.ts";
 import type { TweetCounts, TweetMedia, TweetState } from "./state.ts";
 
-const MAX_U32 = 4294967295n;
-const MAX_SAFE_INTEGER = BigInt(Number.MAX_SAFE_INTEGER);
+const MAX_U32 = 4294967295;
 
-function isObject(value: JsonValue | undefined): value is JsonObject {
-  return value instanceof Map;
+function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function member(value: JsonValue | undefined, key: string): JsonValue | undefined {
-  return isObject(value) ? value.get(key) : undefined;
+function member(value: unknown, key: string): unknown {
+  return isObject(value) && Object.hasOwn(value, key) ? value[key] : undefined;
 }
 
-function stringOf(value: JsonValue | undefined, key: string): string | null {
+function stringOf(value: unknown, key: string): string | null {
   const found = member(value, key);
   return typeof found === "string" ? found : null;
 }
 
-function unsignedOf(value: JsonValue | undefined): bigint | null {
-  if (typeof value !== "object" || value === null || Array.isArray(value) || isObject(value)) {
-    return null;
-  }
-  return (value as JsonNumber).unsigned;
+function unsignedOf(value: unknown): number | null {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
 }
 
-function arrayOf(value: JsonValue | undefined): readonly JsonValue[] {
+function arrayOf(value: unknown): readonly unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
@@ -44,7 +33,7 @@ function replaceFirst(text: string, pattern: string, replacement: string): strin
     : text.slice(0, index) + replacement + text.slice(index + pattern.length);
 }
 
-function tweetText(root: JsonValue): string {
+function tweetText(root: unknown): string {
   let text = decodeEntities(stringOf(root, "text") ?? "");
   const entities = (key: string) => arrayOf(member(member(root, "entities"), key));
   for (const url of entities("urls")) {
@@ -63,20 +52,20 @@ function reference(url: string): MediaDelivery {
   return { kind: "reference", value: { reference: url } };
 }
 
-function count(root: JsonValue, key: string): number {
-  const value = unsignedOf(member(root, key)) ?? 0n;
-  if (value > MAX_SAFE_INTEGER) {
+function count(root: unknown, key: string): number {
+  const value = unsignedOf(member(root, key)) ?? 0;
+  if (!Number.isSafeInteger(value)) {
     throw new Error("JSON integers must fit JavaScript's exact integer range");
   }
-  return Number(value);
+  return value;
 }
 
-function size(item: JsonValue, key: string): number {
+function size(item: unknown, key: string): number {
   const value = unsignedOf(member(member(item, "original_info"), key));
-  return value !== null && value <= MAX_U32 ? Number(value) : 0;
+  return value !== null && value <= MAX_U32 ? value : 0;
 }
 
-function mediaOf(root: JsonValue): TweetMedia[] {
+function mediaOf(root: unknown): TweetMedia[] {
   return arrayOf(member(root, "mediaDetails")).flatMap((item) => {
     const url = stringOf(item, "media_url_https");
     if (url === null) return [];
@@ -101,12 +90,11 @@ function failed(message: string): TweetState {
 const MISSING: TweetState = { state: "unavailable", value: { reason: { kind: "missing" } } };
 
 export function interpretTweetResult(id: string, json: string): TweetState {
-  let root: JsonValue;
+  let root: unknown;
   try {
-    root = parseJson(json);
+    root = JSON.parse(json);
   } catch (error) {
-    if (error instanceof JsonSyntaxError)
-      return failed(`Invalid tweet result JSON: ${error.message}`);
+    if (error instanceof SyntaxError) return failed(`Invalid tweet result JSON: ${error.message}`);
     throw error;
   }
   const user = member(root, "user");
@@ -129,7 +117,7 @@ export function interpretTweetResult(id: string, json: string): TweetState {
   return {
     state: "available",
     value: {
-      id: stringOf(root, "id_str") ?? wellFormed(id),
+      id: stringOf(root, "id_str") ?? id,
       author: {
         name,
         handle,

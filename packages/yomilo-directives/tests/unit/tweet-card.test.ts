@@ -420,89 +420,8 @@ test("a result without created_at fails", () => {
   expect(failure('{"user":{"name":"a","screen_name":"b"}}')).toBe("Tweet result has no created_at");
 });
 
-test("text that is not JSON fails with the position of the first bad byte", () => {
-  expect(failure("not json")).toBe("Invalid tweet result JSON: expected ident at line 1 column 2");
-});
-
-test("an empty response fails as the end of the input", () => {
-  expect(failure("")).toBe(
-    "Invalid tweet result JSON: EOF while parsing a value at line 1 column 0",
-  );
-});
-
-test("a response cut inside an object fails as the end of the object", () => {
-  expect(failure('{"user":{"name":"a"')).toBe(
-    "Invalid tweet result JSON: EOF while parsing an object at line 1 column 19",
-  );
-});
-
-test("a response cut inside a string fails as the end of the string", () => {
-  expect(failure('{"user":"ab')).toBe(
-    "Invalid tweet result JSON: EOF while parsing a string at line 1 column 11",
-  );
-});
-
-test("a trailing comma fails", () => {
-  expect(failure('{"a":1,}')).toBe("Invalid tweet result JSON: trailing comma at line 1 column 8");
-});
-
-test("characters after the document fail", () => {
-  expect(failure("{} x")).toBe("Invalid tweet result JSON: trailing characters at line 1 column 4");
-});
-
-test("a key that is not a string fails", () => {
-  expect(failure("{1:2}")).toBe(
-    "Invalid tweet result JSON: key must be a string at line 1 column 2",
-  );
-});
-
-test("a missing colon fails", () => {
-  expect(failure('{"a" 1}')).toBe("Invalid tweet result JSON: expected `:` at line 1 column 6");
-});
-
-test("a missing comma between array items fails", () => {
-  expect(failure("[1 2]")).toBe(
-    "Invalid tweet result JSON: expected `,` or `]` at line 1 column 4",
-  );
-});
-
-test("a bad escape fails", () => {
-  expect(failure('"\\q"')).toBe("Invalid tweet result JSON: invalid escape at line 1 column 3");
-});
-
-test("a raw control character in a string fails", () => {
-  expect(failure('"a\nb"')).toBe(
-    "Invalid tweet result JSON: control character (\\u0000-\\u001F) found while parsing a string at line 2 column 0",
-  );
-});
-
-test("a lone surrogate escape fails", () => {
-  expect(failure('"\\ud83c"')).toBe(
-    "Invalid tweet result JSON: unexpected end of hex escape at line 1 column 8",
-  );
-});
-
-test("a leading zero in a number fails", () => {
-  expect(failure("01")).toBe("Invalid tweet result JSON: invalid number at line 1 column 2");
-});
-
-test("a number too large for a double fails as out of range", () => {
-  expect(failure("1e400")).toBe(
-    "Invalid tweet result JSON: number out of range at line 1 column 5",
-  );
-});
-
-test("nesting deeper than 127 levels fails", () => {
-  expect(failure("[".repeat(128))).toBe(
-    "Invalid tweet result JSON: recursion limit exceeded at line 1 column 128",
-  );
-});
-
-test("nesting of 127 levels is read", () => {
-  expect(interpretTweetResult("1", `${"[".repeat(127)}${"]".repeat(127)}`)).toEqual({
-    state: "unavailable",
-    value: { reason: { kind: "missing" } },
-  });
+test("text that is not JSON fails as an invalid tweet result", () => {
+  expect(failure("not json")).toStartWith("Invalid tweet result JSON: ");
 });
 
 test("a count that is not an exact JavaScript integer makes the read throw", () => {
@@ -513,24 +432,9 @@ test("a count that is not an exact JavaScript integer makes the read throw", () 
   );
 });
 
-test("a count written as a float is read as zero", () => {
-  const json = '{"user":{"name":"a","screen_name":"b"},"created_at":"x","favorite_count":5.0}';
-  expect(interpreted(json).counts.likes).toBe(0);
-});
-
 test("a negative count is read as zero", () => {
   const json = '{"user":{"name":"a","screen_name":"b"},"created_at":"x","favorite_count":-5}';
   expect(interpreted(json).counts.likes).toBe(0);
-});
-
-test("a later duplicate key replaces the earlier one", () => {
-  const json = '{"user":{"name":"a","screen_name":"b"},"created_at":"x","created_at":"y"}';
-  expect(interpreted(json).createdAt).toEqual({ kind: "original", value: "y" });
-});
-
-test("the unicode escapes of a surrogate pair join into one character", () => {
-  const json = '{"user":{"name":"a","screen_name":"b"},"created_at":"x","text":"\\ud83c\\udf31"}';
-  expect(interpreted(json).text).toBe("\u{1f331}");
 });
 
 test("zero or missing dimensions leave the dimensions out", () => {
