@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { formatRejectedSegments } from "@yomilo/html/engine";
+import { formatRejectedSegments } from "@yomilo/html";
 import { yomilo } from "../utils/prepare.js";
 
 test("formats every rejected segment's diagnostics with source positions and related declarations", () => {

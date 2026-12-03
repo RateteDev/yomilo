@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { createYomilo, defineDirective } from "@yomilo/core";
 import { image } from "@yomilo/directives/image";
+import { createHtmlRenderer } from "@yomilo/html";
 import { imageHtml } from "@yomilo/html/directives/image";
-import { createHtmlRenderer } from "@yomilo/html/engine";
 
 const youtube = defineDirective({
   name: "youtube",

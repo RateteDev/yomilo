@@ -1,7 +1,3 @@
-import type { Frontmatter } from "./frontmatter.js";
-
-export type { Frontmatter };
-
 export type DiagnosticLevel = "error" | "warning" | "info";
 
 export interface Diagnostic {

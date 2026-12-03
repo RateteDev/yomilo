@@ -71,7 +71,7 @@ import { callout } from "@yomilo/directives/callout";
 import { image } from "@yomilo/directives/image";
 import { calloutHtml } from "@yomilo/html/directives/callout";
 import { imageHtml } from "@yomilo/html/directives/image";
-import { createHtmlRenderer } from "@yomilo/html/engine";
+import { createHtmlRenderer } from "@yomilo/html";
 
 const yomilo = createYomilo({ directives: [callout, image], rules: [] });
 const toHtml = createHtmlRenderer(yomilo, { callout: calloutHtml, image: imageHtml });
