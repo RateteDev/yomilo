@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
+import { interpretTweetResult } from "../../src/tweet-card/fetch.ts";
 import { checkTweetState, type TweetState } from "../../src/tweet-card/state.ts";
-import { interpretTweetResult } from "../../src/tweet-card.ts";
 
 const reference = (value: string) => ({ kind: "reference", value: { reference: value } });
 

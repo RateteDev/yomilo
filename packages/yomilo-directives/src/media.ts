@@ -10,6 +10,32 @@ export type MediaDelivery =
       readonly value: { readonly mediaType: string; readonly bytes: string };
     };
 
+export interface FetchedMedia {
+  readonly url: string;
+  readonly mediaType: string;
+  readonly bytes: string;
+}
+
+const MEDIA_TYPES: Readonly<Record<string, string>> = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
+  ".svg": "image/svg+xml",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".mov": "video/quicktime",
+};
+
+export function mediaTypeOf(reference: string): string | null {
+  const path = reference.split(/[?#]/)[0] ?? "";
+  const dot = path.lastIndexOf(".");
+  if (dot === -1 || dot < path.lastIndexOf("/")) return null;
+  return MEDIA_TYPES[path.slice(dot).toLowerCase()] ?? null;
+}
+
 export interface MediaDimensions {
   readonly width: number;
   readonly height: number;

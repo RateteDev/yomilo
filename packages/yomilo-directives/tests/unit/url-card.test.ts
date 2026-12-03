@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
+import { interpretPageTitle } from "../../src/url-card/fetch.ts";
 import { checkPageFetch } from "../../src/url-card/page.ts";
-import { interpretPageTitle } from "../../src/url-card.ts";
 
 test("og:title is read when its property comes before the content", () => {
   expect(interpretPageTitle('<meta property="og:title" content="Heading">')).toBe("Heading");

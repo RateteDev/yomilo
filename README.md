@@ -89,6 +89,7 @@ const { html, title, diagnostics } = toHtml(ready);
 
 記法は`@yomilo/directives`の`callout`・`code-group`・`svg`・`image`・`video`・`url-card`・`tweet-card`から、使うものだけを選びます。
 `image`・`video`・`url-card`・`tweet-card`は描画準備で外部の値を使うため、`prepare`へ取得の手段（`image`・`video`・`page`・`tweet`）を渡します。並べた記法が求める手段が欠けると型の誤りになります。
+ページとポストを取りに行く手段は、サーバーで使う`@yomilo/directives/url-card/fetch`の`fetchPage`と`@yomilo/directives/tweet-card/fetch`の`fetchTweet`を同梱しています。`@yomilo/html`は描くことだけを受け持ち、ブラウザでも使えます。
 規則は`@yomilo/rules`の`cjk-spacing`（日本語と英字の間の空白）と`svg-colors`（SVGの色をテーマに任せる）から選べます。
 段落の中の改行は、そのまま改行として描きます。同じ行に描きたい文は1行で書き、段落は空行で分けます。
 `check`は`fix`を渡さなければ指摘だけを返し、`source`は渡した原稿のまま、`fixes`は空になります。

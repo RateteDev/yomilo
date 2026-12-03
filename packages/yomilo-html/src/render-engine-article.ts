@@ -1,10 +1,9 @@
 /// <reference path="./hast-raw.d.ts" />
-import type { RenderBlockNode, RenderSegment } from "@yomilo/core";
+import type { Frontmatter, RenderBlockNode, RenderSegment } from "@yomilo/core";
 import type { Element, ElementContent, Root } from "hast";
 import { toHtml } from "hast-util-to-html";
 import { rehypeArticleStructure } from "./article-structure.js";
 import { extractHeadingText } from "./heading-slug.js";
-import { readEngineFrontmatter } from "./render-engine-frontmatter.js";
 import {
   codeBlock,
   type DirectiveHtml,
@@ -21,7 +20,7 @@ export interface RenderArticleBodyResult {
   html: string;
   title: string;
   headings: Heading[];
-  frontmatter: unknown;
+  frontmatter: Frontmatter | null;
   diagnostics: Diagnostic[];
 }
 
@@ -185,7 +184,10 @@ export function renderArticleBody(
     html: toHtml(root, { allowDangerousHtml: true }),
     title,
     headings,
-    frontmatter: readEngineFrontmatter(segments),
+    frontmatter:
+      segments.flatMap((segment) =>
+        segment.content.kind === "frontmatter" ? [segment.content.value] : [],
+      )[0] ?? null,
     diagnostics,
   };
 }

@@ -94,34 +94,3 @@ export function buildVideo(attributes: MediaAttributes): HastElement {
   };
   return buildFigure(video, attributes.caption);
 }
-
-const MEDIA_MIME_TYPES: Record<string, string> = {
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".gif": "image/gif",
-  ".webp": "image/webp",
-  ".avif": "image/avif",
-  ".svg": "image/svg+xml",
-  ".mp4": "video/mp4",
-  ".webm": "video/webm",
-  ".mov": "video/quicktime",
-};
-
-function mediaExtensionOf(reference: string): string {
-  const path = reference.split(/[?#]/)[0] ?? "";
-  const dot = path.lastIndexOf(".");
-  const slash = path.lastIndexOf("/");
-  if (dot === -1 || dot < slash) {
-    return "";
-  }
-  return path.slice(dot).toLowerCase();
-}
-
-export function mediaTypeOf(reference: string): string | null {
-  return MEDIA_MIME_TYPES[mediaExtensionOf(reference)] ?? null;
-}
-
-export function isVideoReference(reference: string): boolean {
-  return mediaTypeOf(reference)?.startsWith("video/") === true;
-}

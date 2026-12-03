@@ -10,7 +10,9 @@
     "./image": "./src/image.ts",
     "./video": "./src/video.ts",
     "./url-card": "./src/url-card.ts",
+    "./url-card/fetch": "./src/url-card/fetch.ts",
     "./tweet-card": "./src/tweet-card.ts",
+    "./tweet-card/fetch": "./src/tweet-card/fetch.ts",
     "./media": "./src/media.ts"
   },
   "files": [

@@ -1,7 +1,4 @@
 import type { Element, ElementContent } from "hast";
-import type { OgpData } from "./url-card-ogp.js";
-
-export type FetchOgp = (url: string) => Promise<OgpData>;
 
 export function buildUrlCard(
   url: string,
