@@ -204,7 +204,7 @@ export async function resolveMedia(tree: HastRoot, options: MediaResolveOptions)
     if (local.length > 0) {
       const listed = local.map((reference) => reference.source).join(", ");
       throw new Error(
-        `--media link keeps references as written, and these cannot be reached from anywhere but this machine: ${listed}. Use --media inline, or move the files to a URL.`,
+        `The link media mode keeps references as written, and these cannot be reached from anywhere but this machine: ${listed}. Use the inline media mode, or move the files to a URL.`,
       );
     }
     return;

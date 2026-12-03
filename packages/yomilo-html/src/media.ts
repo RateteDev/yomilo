@@ -27,19 +27,15 @@ function ratioAttributes(ratio: string | null): HastElement["properties"] {
   }
   const normalized = normalizeRatio(ratio);
   if (normalized === null) {
-    throw new Error(
-      `<Image>/<Video> ratio must be written as <width>/<height>, e.g. ratio="16/9". Got "${ratio}". Validate the source before rendering it.`,
-    );
+    throw new Error(`A media ratio must be written as <width>/<height>, got "${ratio}"`);
   }
   const [width, height] = normalized.split(" / ");
   return { dataRatioWidth: width, dataRatioHeight: height };
 }
 
-function requireSrc(source: string | null, component: string): string {
+function requireSrc(source: string | null, kind: string): string {
   if (source === null || source === "") {
-    throw new Error(
-      `<${component}> requires a src attribute written as a string. Validate the source before rendering it.`,
-    );
+    throw new Error(`The ${kind} directive requires a src`);
   }
   return source;
 }
@@ -71,7 +67,7 @@ export function buildImage(attributes: MediaAttributes, options: BuildImageOptio
     type: "element",
     tagName: "img",
     properties: {
-      src: requireSrc(attributes.src, "Image"),
+      src: requireSrc(attributes.src, "image"),
       alt: attributes.alt ?? "",
       ...ratioAttributes(attributes.ratio),
       decoding: "async",
@@ -87,7 +83,7 @@ export function buildVideo(attributes: MediaAttributes): HastElement {
     type: "element",
     tagName: "video",
     properties: {
-      src: requireSrc(attributes.src, "Video"),
+      src: requireSrc(attributes.src, "video"),
       ...ratioAttributes(attributes.ratio),
       controls: true,
       preload: "metadata",
