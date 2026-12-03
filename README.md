@@ -93,7 +93,7 @@ const { html, title, diagnostics } = toHtml(ready);
 規則は`@yomilo/rules`の`cjk-spacing`（日本語と英字の間の空白）と`svg-colors`（SVGの色をテーマに任せる）から選べます。
 1つのページに本文を複数並べるときは、`yomilo.check(source, { idPrefix: "p1-" })`のように本文ごとの接頭辞を渡すと、HTMLのidが重複しません。
 
-`@yomilo/html`はTypeScriptのソースで配るため、BunやバンドラーなどTypeScriptを扱える環境で使います。
+各パッケージはTypeScriptのソースで配るため、BunやバンドラーなどTypeScriptを扱える環境で使います。
 
 ## 記法と規則を足す
 
