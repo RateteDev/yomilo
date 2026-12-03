@@ -27,7 +27,6 @@ function readCache(directory: string, url: string): OgpData | null {
   if (!existsSync(file)) return null;
   try {
     const raw = JSON.parse(readFileSync(file, "utf-8"));
-    if (typeof raw.favicon === "string") return null;
     return { title: raw.title, favicon: raw.favicon };
   } catch {
     return null;
