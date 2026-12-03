@@ -1,7 +1,3 @@
-import type { ValidatedSvg } from "@yomilo/wasm";
-import { animationKind, attributeKind, collectIds, escapeAttribute } from "./attributes.ts";
-import { checkSvg } from "./check.ts";
-import type { Kind } from "./policy.ts";
 import {
   debugString,
   isAsciiAlphabeticCode,
@@ -9,7 +5,11 @@ import {
   splitAsciiWhitespace,
   trim,
   wellFormed,
-} from "./text.ts";
+} from "../text.ts";
+import { animationKind, attributeKind, collectIds, escapeAttribute } from "./attributes.ts";
+import { checkSvg } from "./check.ts";
+import type { Kind } from "./policy.ts";
+import type { ValidatedSvg } from "./types.ts";
 import { fragment, timingReference, urlFragment } from "./value.ts";
 import { attribute, parseXml, XmlError } from "./xml.ts";
 

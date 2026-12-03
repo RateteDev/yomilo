@@ -1,5 +1,5 @@
 import { defineDirective, type PrepareContext } from "@yomilo/core";
-import type { MediaDelivery } from "@yomilo/wasm";
+import { acceptMediaDelivery, type MediaDelivery } from "./media.ts";
 
 export interface ImageHost {
   image(src: string): MediaDelivery | Promise<MediaDelivery>;
@@ -19,12 +19,7 @@ export const image = defineDirective({
     caption: { type: "string" },
     zoom: { type: "boolean" },
   },
-  prepare: async (
-    { attributes },
-    { engine, host }: PrepareContext<ImageHost>,
-  ): Promise<ImageData> => {
-    const delivery = await host.image(attributes.src);
-    engine.checkMediaDelivery(delivery, "image");
-    return { delivery };
-  },
+  prepare: async ({ attributes }, { host }: PrepareContext<ImageHost>): Promise<ImageData> => ({
+    delivery: acceptMediaDelivery(await host.image(attributes.src), "image"),
+  }),
 });

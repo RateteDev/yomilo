@@ -1,5 +1,5 @@
+import { trim } from "../text.ts";
 import { ANIMATABLE, animation, type Kind, kind as policyKind } from "./policy.ts";
-import { trim } from "./text.ts";
 import { fragment, numbers, transformArguments, valid } from "./value.ts";
 import {
   attribute,

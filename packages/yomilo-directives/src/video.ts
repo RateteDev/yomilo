@@ -1,5 +1,5 @@
 import { defineDirective, type PrepareContext } from "@yomilo/core";
-import type { MediaDelivery } from "@yomilo/wasm";
+import { acceptMediaDelivery, type MediaDelivery } from "./media.ts";
 
 export interface VideoHost {
   video(src: string): MediaDelivery | Promise<MediaDelivery>;
@@ -18,12 +18,7 @@ export const video = defineDirective({
     caption: { type: "string" },
     loop: { type: "boolean" },
   },
-  prepare: async (
-    { attributes },
-    { engine, host }: PrepareContext<VideoHost>,
-  ): Promise<VideoData> => {
-    const delivery = await host.video(attributes.src);
-    engine.checkMediaDelivery(delivery, "video");
-    return { delivery };
-  },
+  prepare: async ({ attributes }, { host }: PrepareContext<VideoHost>): Promise<VideoData> => ({
+    delivery: acceptMediaDelivery(await host.video(attributes.src), "video"),
+  }),
 });

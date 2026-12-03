@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import type { SvgCheck, ValidatedSvg } from "@yomilo/wasm";
 import * as engine from "@yomilo/wasm";
 import { checkSvg, namespaceSvg } from "../../../src/svg/index.ts";
-import { debugString } from "../../../src/svg/text.ts";
 import { id } from "../../../src/svg/value.ts";
+import { debugString } from "../../../src/text.ts";
 import {
   type Case,
   generatedDocuments,

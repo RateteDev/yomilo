@@ -1,4 +1,4 @@
-import type { SvgCheck, SvgProblem, ValidatedSvg } from "@yomilo/wasm";
+import { characterCount, debugOptionalString, debugString, trim, wellFormed } from "../text.ts";
 import {
   animationAttributeName,
   animationKind,
@@ -10,7 +10,7 @@ import {
 } from "./attributes.ts";
 import { normalize } from "./normalize.ts";
 import { animation, ELEMENTS, type Kind } from "./policy.ts";
-import { characterCount, debugOptionalString, debugString, trim, wellFormed } from "./text.ts";
+import type { SvgCheck, SvgProblem, ValidatedSvg } from "./types.ts";
 import { expected, references, syncbase, valid } from "./value.ts";
 import {
   attribute,

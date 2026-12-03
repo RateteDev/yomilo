@@ -1,5 +1,5 @@
+import { isAsciiWhitespaceCode } from "../text.ts";
 import { animationAttributeName, attributeName, escapeAttribute } from "./attributes.ts";
-import { isAsciiWhitespaceCode } from "./text.ts";
 import {
   lookupNamespace,
   SVG_NAMESPACE,

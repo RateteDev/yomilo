@@ -1,4 +1,3 @@
-import type { EnumKind, Kind } from "./policy.ts";
 import {
   asciiLowercase,
   isAlphanumeric,
@@ -13,7 +12,8 @@ import {
   stripSuffix,
   trim,
   trimStartMatching,
-} from "./text.ts";
+} from "../text.ts";
+import type { EnumKind, Kind } from "./policy.ts";
 
 const COLORS: readonly string[] = [
   "aliceblue",
