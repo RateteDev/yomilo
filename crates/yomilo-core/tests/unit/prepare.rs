@@ -25,10 +25,16 @@ impl Prepared {
 }
 
 fn segments(input: &str) -> Vec<Segment> {
-    let batch = segment(input, None, InputState::Complete, &crate::utils::standard())
-        .unwrap_or_else(|error| {
-            panic!("Preparation fixture was rejected by Core.\nInput:\n{input}\nActual: {error:#?}")
-        });
+    let batch = segment(
+        input,
+        None,
+        InputState::Complete,
+        &crate::utils::standard(),
+        "",
+    )
+    .unwrap_or_else(|error| {
+        panic!("Preparation fixture was rejected by Core.\nInput:\n{input}\nActual: {error:#?}")
+    });
     for segment in &batch.segments {
         assert!(
             !matches!(segment.content, SegmentContent::Rejected(_)),

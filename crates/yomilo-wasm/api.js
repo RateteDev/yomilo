@@ -28,9 +28,11 @@ function invoke(call) {
 export function loadEngine(module) {
   raw.initSync({ module });
   return {
-    segment: (source, cursor, input, syntax) =>
+    segment: (source, cursor, input, syntax, idPrefix) =>
       invoke(() =>
-        JSON.parse(raw.segment(source, JSON.stringify(cursor), input, JSON.stringify(syntax))),
+        JSON.parse(
+          raw.segment(source, JSON.stringify(cursor), input, JSON.stringify(syntax), idPrefix),
+        ),
       ),
     requiredInputs: (segment) =>
       invoke(() => JSON.parse(raw.requiredInputs(JSON.stringify(segment)))),

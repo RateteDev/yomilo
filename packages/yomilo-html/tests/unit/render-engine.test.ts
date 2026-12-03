@@ -112,6 +112,7 @@ test("a callout type outside note, warning and caution is not drawn even when th
     null,
     "complete",
     yomilo.syntax,
+    "",
   ).segments.map((item) => prepareSegment(item, inputs));
   expect(() => renderHtml(segments)).toThrow('Callout type "tip x"');
 });

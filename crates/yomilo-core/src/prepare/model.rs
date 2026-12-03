@@ -295,7 +295,7 @@ pub enum RenderBlockNode {
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 pub struct RenderDirective {
     pub name: String,
-    pub id: Option<ReferenceId>,
+    pub id: ReferenceId,
     pub attributes: Vec<RenderDirectiveAttribute>,
     pub content: RenderDirectiveContent,
 }

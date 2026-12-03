@@ -146,15 +146,7 @@ impl Builder<'_> {
             }
             DirectiveContent::Text(text) => RenderDirectiveContent::Text(text.clone()),
             DirectiveContent::Svg(svg) => {
-                let id =
-                    directive
-                        .id
-                        .as_ref()
-                        .ok_or_else(|| PreparationError::InvalidDocument {
-                            message: "A directive holding SVG must have a Core-assigned ID"
-                                .to_owned(),
-                            span,
-                        })?;
+                let id = &directive.id;
                 let mut svg = svg.clone();
                 crate::svg::namespace(&mut svg, &format!("yomilo-{}", id.as_str()), span).map_err(
                     |diagnostic| PreparationError::InvalidDocument {

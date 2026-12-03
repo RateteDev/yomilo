@@ -25,6 +25,7 @@ fn required_inputs_are_listed_per_segment_and_ignore_code() {
         None,
         InputState::Complete,
         &crate::utils::standard(),
+        "",
     )
     .unwrap_or_else(|error| panic!("{error:#?}"));
     let listed: Vec<_> = batch.segments.iter().map(required_inputs).collect();

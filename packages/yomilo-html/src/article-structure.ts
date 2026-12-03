@@ -8,26 +8,8 @@ type CollapseState = "closed" | "open";
  * 長い記録を開くエージェントへ、構成と読むべき箇所を案内する説明書から範囲を指させるため、
  * 見出しから次の同じ階層の見出しまでを`<section>`で囲み、見出しのidをその箱へ移す。idの
  * 指す要素を取り出せば本文まで過不足なく手に入るので、範囲の決まりを道具ごとに持たせずに
- * 済む。書き手が書いたコンポーネント・コードブロック・表にも、種類ごとの連番idを振る。
- *
- * どの部品も組み上がった後の木を受け取る。webとCLIは同じ木の形を作るため、この変換を
- * 最後に通せば同じidになる。
+ * 済む。
  */
-
-/** 見出し以外の要素の番号の桁数。画面に番号を出さないため、長い記録でも足りる3桁とする。 */
-export const ELEMENT_NUMBER_DIGITS = 3;
-
-function classesOf(node: Element): string[] {
-  const className: unknown = node.properties?.className;
-  if (Array.isArray(className)) {
-    return className.map(String);
-  }
-  if (typeof className === "string") {
-    return className.split(/\s+/);
-  }
-  const raw = node.properties?.class;
-  return typeof raw === "string" ? raw.split(/\s+/) : [];
-}
 
 function isElement(node: RootContent | ElementContent | undefined): node is Element {
   return node?.type === "element";
@@ -113,71 +95,8 @@ function wrapSections(
   return result;
 }
 
-/**
- * 組み上がった要素が、書き手の書いた何にあたるか。名前はコンポーネントならその名前、
- * Markdownの記法ならその記法の名前とし、原稿を見ればidが分かるようにする。
- */
-function kindOf(node: Element, origins: DirectiveOrigins): string | null {
-  const origin = origins.get(node);
-  if (origin !== undefined) return origin.name;
-  const classes = classesOf(node);
-  if (node.tagName === "div") {
-    if (classes.includes("code-block-wrapper")) return "code-block";
-    if (classes.includes("table-wrap")) return "table";
-  }
-  if (node.tagName === "pre") return "code-block";
-  if (node.tagName === "table") return "table";
-  return null;
-}
-
-export interface DirectiveOrigin {
-  readonly name: string;
-  readonly container: boolean;
-}
-
-export type DirectiveOrigins = ReadonlyMap<Element, DirectiveOrigin>;
-
-function assignElementIds(
-  children: (RootContent | ElementContent)[],
-  counts: Map<string, number>,
-  origins: DirectiveOrigins,
-): void {
-  for (const child of children) {
-    if (!isElement(child)) {
-      continue;
-    }
-    const kind = kindOf(child, origins);
-    if (kind === null) {
-      assignElementIds(child.children, counts, origins);
-      continue;
-    }
-    const number = (counts.get(kind) ?? 0) + 1;
-    const limit = 10 ** ELEMENT_NUMBER_DIGITS - 1;
-    if (number > limit) {
-      throw new Error(
-        `IdNumberOverflow: an article holds at most ${limit} ${kind} elements. Split the article.`,
-      );
-    }
-    counts.set(kind, number);
-    child.properties = {
-      ...child.properties,
-      id: `${kind}-${String(number).padStart(ELEMENT_NUMBER_DIGITS, "0")}`,
-    };
-    if (origins.get(child)?.container === true) {
-      assignElementIds(child.children, counts, origins);
-    }
-  }
-}
-
-/**
- * 見出しのidを`<section>`へ移し、書き手が書いた要素へ種類ごとの連番idを振る。
- *
- * どの部品も組み上がった後に通すこと。見出しのidは`rehypeHeadingSlug`が振ったものを
- * そのまま移し、ここでは採番しない。
- */
-export function rehypeArticleStructure(origins: DirectiveOrigins) {
+export function rehypeArticleStructure() {
   return (tree: Root | Element): void => {
     tree.children = wrapSections(tree.children) as typeof tree.children;
-    assignElementIds(tree.children, new Map(), origins);
   };
 }

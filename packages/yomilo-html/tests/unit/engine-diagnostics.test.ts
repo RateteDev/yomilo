@@ -5,7 +5,7 @@ import { yomilo } from "../utils/prepare.js";
 
 function preparationFailure(source: string, inputs = defaultPreparationInputs()): JsonApiError {
   try {
-    for (const item of segment(source, null, "complete", yomilo.syntax).segments)
+    for (const item of segment(source, null, "complete", yomilo.syntax, "").segments)
       prepareSegment(item, inputs);
   } catch (error) {
     if (error instanceof YomiloError) return error.details;
@@ -20,6 +20,7 @@ test("formats every rejected segment's diagnostics with source positions and rel
     null,
     "complete",
     yomilo.syntax,
+    "",
   );
   const message = formatRejectedSegments("article.md", rejected.segments);
   expect(message).toStartWith("article.md\n  structure: 2 segment(s)");
@@ -34,6 +35,7 @@ test("formats every rejected segment's diagnostics with source positions and rel
     null,
     "complete",
     yomilo.syntax,
+    "",
   );
   const related = formatRejectedSegments("duplicate.md", duplicate.segments);
   expect(related).toContain("related: First declaration");
@@ -41,7 +43,7 @@ test("formats every rejected segment's diagnostics with source positions and rel
   expect(
     formatRejectedSegments(
       "valid.md",
-      segment("# Title\n", null, "complete", yomilo.syntax).segments,
+      segment("# Title\n", null, "complete", yomilo.syntax, "").segments,
     ),
   ).toBe(null);
 });

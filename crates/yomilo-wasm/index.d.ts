@@ -55,6 +55,7 @@ export function segment(
   cursor: Cursor | null,
   input: InputState,
   syntax: Syntax,
+  idPrefix: string,
 ): SegmentBatch;
 /** セグメントが描画準備に求める画像・動画・カードを返す。取得も読み込みもしない。 */
 export function requiredInputs(segment: Segment): RequiredInputs;

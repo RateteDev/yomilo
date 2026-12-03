@@ -84,6 +84,7 @@ const { html, title, diagnostics } = toHtml(segments.map((s) => engine.prepareSe
 ```
 
 記法は`@yomilo/directives`の`callout`・`code-group`・`svg`・`image`・`video`・`url-card`・`tweet-card`から、使うものだけを選びます。
+1つのページに本文を複数並べるときは、`yomilo.check(source, { idPrefix: "p1-" })`のように本文ごとの接頭辞を渡すと、HTMLのidが重複しません。
 
 `@yomilo/html`はTypeScriptのソースで配るため、BunやバンドラーなどTypeScriptを扱える環境で使います。
 WorkersとブラウザでのWASMの読み込みは[別の文書](docs/WorkersとブラウザでのWASM.md)にあります。

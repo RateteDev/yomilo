@@ -19,8 +19,8 @@ const syntax = JSON.parse(
   await readFile(new URL("../yomilo-core/tests/fixtures/syntax.json", import.meta.url), "utf8"),
 );
 
-const batch = segment(source, null, "complete", syntax);
-assert.deepEqual(batch, JSON.parse(raw.segment(source, "null", "complete", JSON.stringify(syntax))));
+const batch = segment(source, null, "complete", syntax, "");
+assert.deepEqual(batch, JSON.parse(raw.segment(source, "null", "complete", JSON.stringify(syntax), "")));
 assert.equal(batch.pending, "");
 for (const item of batch.segments) assert.notEqual(item.content.kind, "rejected");
 
@@ -83,11 +83,11 @@ function noSpans(value) {
 }
 noSpans(ready);
 
-const unsupported = segment("#### Unsupported heading\n", null, "complete", { directives: [] }).segments;
+const unsupported = segment("#### Unsupported heading\n", null, "complete", { directives: [] }, "").segments;
 assert.equal(unsupported[0].content.kind, "rejected");
 assert.equal(unsupported[0].content.value.diagnostics[0].span.start.line, 1);
 try {
-  segment("", { ...batch.cursor, offset: 1 }, "partial", { directives: [] });
+  segment("", { ...batch.cursor, offset: 1 }, "partial", { directives: [] }, "");
   throw new Error("A cursor outside the source was accepted");
 } catch (error) {
   assert.ok(error instanceof YomiloError);

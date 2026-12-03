@@ -3,4 +3,4 @@ import type { ReferenceId } from "./ReferenceId.js";
 import type { RenderDirectiveAttribute } from "./RenderDirectiveAttribute.js";
 import type { RenderDirectiveContent } from "./RenderDirectiveContent.js";
 
-export type RenderDirective = { name: string, id: ReferenceId | null, attributes: Array<RenderDirectiveAttribute>, content: RenderDirectiveContent, };
+export type RenderDirective = { name: string, id: ReferenceId, attributes: Array<RenderDirectiveAttribute>, content: RenderDirectiveContent, };

@@ -83,15 +83,16 @@ pub struct SegmentBatch {
 pub enum SegmentError {
     InvalidCursor { message: String },
     InvalidSyntax { message: String },
+    InvalidIdPrefix { message: String },
     Structure(StructureError),
 }
 
 impl fmt::Display for SegmentError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InvalidCursor { message } | Self::InvalidSyntax { message } => {
-                f.write_str(message)
-            }
+            Self::InvalidCursor { message }
+            | Self::InvalidSyntax { message }
+            | Self::InvalidIdPrefix { message } => f.write_str(message),
             Self::Structure(error) => error.fmt(f),
         }
     }
@@ -122,10 +123,18 @@ pub fn segment(
     cursor: Option<&Cursor>,
     input: InputState,
     syntax: &Syntax,
+    id_prefix: &str,
 ) -> Result<SegmentBatch, SegmentError> {
     syntax
         .validate()
         .map_err(|message| SegmentError::InvalidSyntax { message })?;
+    if !crate::syntax::id_prefix_is_valid(id_prefix) {
+        return Err(SegmentError::InvalidIdPrefix {
+            message: format!(
+                "ID prefix '{id_prefix}' must start with a letter and hold only letters, digits, '-' and '_'"
+            ),
+        });
+    }
     let mut cursor = cursor.cloned().unwrap_or_else(Cursor::start);
     if source.len() > MAX_SOURCE_BYTES {
         return Err(Diagnostic::new(
@@ -199,7 +208,7 @@ pub fn segment(
                 Some(SegmentContent::Frontmatter(frontmatter))
             }
             Some(Content::Block(mut block)) if diagnostics.is_empty() => {
-                match crate::ids::assign(&mut block, &mut cursor.ids, syntax) {
+                match crate::ids::assign(&mut block, &mut cursor.ids, id_prefix) {
                     Ok(()) => Some(SegmentContent::Block(block)),
                     Err(diagnostic) => {
                         diagnostics.push(diagnostic);

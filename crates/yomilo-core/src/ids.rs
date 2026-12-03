@@ -1,4 +1,3 @@
-use crate::syntax::Syntax;
 use crate::*;
 use std::collections::BTreeMap;
 
@@ -18,32 +17,35 @@ pub struct IdCounters {
 pub(crate) fn assign(
     block: &mut Located<BlockNode>,
     counters: &mut IdCounters,
-    syntax: &Syntax,
+    prefix: &str,
 ) -> Result<(), Diagnostic> {
-    visit(std::slice::from_mut(block), counters, syntax)
+    visit(std::slice::from_mut(block), counters, prefix)
 }
 
 fn next(
     counter: &mut usize,
     prefix: &str,
+    kind: &str,
     width: usize,
     span: SourceSpan,
 ) -> Result<ReferenceId, Diagnostic> {
-    *counter = counter.checked_add(1).ok_or_else(|| {
-        Diagnostic::new(
+    let limit = 10_usize.pow(width as u32) - 1;
+    if *counter >= limit {
+        return Err(Diagnostic::new(
             DiagnosticClass::Semantic,
             DiagnosticCode::ResourceLimit,
             span,
-            "Reference ID counter overflow",
-        )
-    })?;
-    Ok(ReferenceId(format!("{prefix}-{:0width$}", *counter)))
+            format!("IdNumberOverflow: {kind} holds at most {limit} entries. Split the document."),
+        ));
+    }
+    *counter += 1;
+    Ok(ReferenceId(format!("{prefix}{kind}-{:0width$}", *counter)))
 }
 
 fn visit(
     blocks: &mut [Located<BlockNode>],
     counters: &mut IdCounters,
-    syntax: &Syntax,
+    prefix: &str,
 ) -> Result<(), Diagnostic> {
     for block in blocks {
         match &mut block.value {
@@ -54,7 +56,13 @@ fn visit(
                     counters.child = 0;
                 }
                 HeadingLevel::H2 => {
-                    heading.id = Some(next(&mut counters.section, "section", 2, block.span)?);
+                    heading.id = Some(next(
+                        &mut counters.section,
+                        prefix,
+                        "section",
+                        2,
+                        block.span,
+                    )?);
                     counters.parent = Some(counters.section);
                     counters.child = 0;
                 }
@@ -62,43 +70,40 @@ fn visit(
                     heading.id = Some(if let Some(parent) = counters.parent {
                         next(
                             &mut counters.child,
+                            prefix,
                             &format!("section-{parent:02}"),
                             2,
                             block.span,
                         )?
                     } else {
-                        next(&mut counters.section, "section", 2, block.span)?
+                        next(&mut counters.section, prefix, "section", 2, block.span)?
                     });
                 }
             },
             BlockNode::CodeBlock(code) => {
-                code.id = next(&mut counters.code, "code-block", 3, block.span)?;
+                code.id = next(&mut counters.code, prefix, "code-block", 3, block.span)?;
             }
             BlockNode::Table(table) => {
-                table.id = next(&mut counters.table, "table", 3, block.span)?;
+                table.id = next(&mut counters.table, prefix, "table", 3, block.span)?;
             }
             BlockNode::List(list) => {
                 for item in &mut list.items {
-                    visit(&mut item.value.blocks, counters, syntax)?;
+                    visit(&mut item.value.blocks, counters, prefix)?;
                 }
             }
-            BlockNode::Quote(quote) => visit(&mut quote.blocks, counters, syntax)?,
+            BlockNode::Quote(quote) => visit(&mut quote.blocks, counters, prefix)?,
             BlockNode::Directive(directive) => {
-                let prefix = syntax
+                let counter = counters
                     .directives
-                    .iter()
-                    .find(|declaration| declaration.name == directive.name)
-                    .and_then(|declaration| declaration.id.as_deref());
-                if let Some(prefix) = prefix {
-                    let counter = counters.directives.entry(prefix.to_owned()).or_default();
-                    directive.id = Some(next(counter, prefix, 3, block.span)?);
-                }
+                    .entry(directive.name.clone())
+                    .or_default();
+                directive.id = next(counter, prefix, &directive.name, 3, block.span)?;
                 match &mut directive.content {
-                    DirectiveContent::Blocks(blocks) => visit(blocks, counters, syntax)?,
+                    DirectiveContent::Blocks(blocks) => visit(blocks, counters, prefix)?,
                     DirectiveContent::CodeEntries(entries) => {
                         for entry in entries {
                             entry.value.code.id =
-                                next(&mut counters.code, "code-block", 3, entry.span)?;
+                                next(&mut counters.code, prefix, "code-block", 3, entry.span)?;
                         }
                     }
                     DirectiveContent::None

@@ -14,7 +14,6 @@ pub struct DirectiveSyntax {
     pub name: String,
     pub content: ContentKind,
     pub attributes: Vec<AttributeSyntax>,
-    pub id: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -53,7 +52,7 @@ pub enum AttributeKind {
     Tweet,
 }
 
-const RESERVED_ID_PREFIXES: &[&str] = &["section", "code-block", "table"];
+const RESERVED_NAMES: &[&str] = &["section", "code-block", "table"];
 
 fn directive_name(name: &str) -> bool {
     !name.is_empty()
@@ -72,10 +71,17 @@ fn attribute_name(name: &str) -> bool {
             .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
 }
 
+pub fn id_prefix_is_valid(prefix: &str) -> bool {
+    prefix.is_empty()
+        || (prefix.as_bytes()[0].is_ascii_alphabetic()
+            && prefix
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_'))
+}
+
 impl Syntax {
     pub fn validate(&self) -> Result<(), String> {
         let mut names = BTreeSet::new();
-        let mut prefixes = BTreeSet::new();
         for directive in &self.directives {
             let name = directive.name.as_str();
             if !directive_name(name) {
@@ -86,25 +92,10 @@ impl Syntax {
             if !names.insert(name) {
                 return Err(format!("Directive '{name}' is declared twice"));
             }
-            match directive.id.as_deref() {
-                Some(prefix) => {
-                    if !directive_name(prefix) || RESERVED_ID_PREFIXES.contains(&prefix) {
-                        return Err(format!(
-                            "Directive '{name}' cannot use '{prefix}' as its reference ID prefix"
-                        ));
-                    }
-                    if !prefixes.insert(prefix) {
-                        return Err(format!(
-                            "Reference ID prefix '{prefix}' is declared by two directives"
-                        ));
-                    }
-                }
-                None if directive.content == ContentKind::Svg => {
-                    return Err(format!(
-                        "Directive '{name}' holds SVG and needs a reference ID prefix"
-                    ));
-                }
-                None => {}
+            if RESERVED_NAMES.contains(&name) {
+                return Err(format!(
+                    "Directive name '{name}' is reserved for reference IDs of Markdown elements"
+                ));
             }
             let mut attributes = BTreeSet::new();
             for attribute in &directive.attributes {

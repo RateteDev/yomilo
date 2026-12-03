@@ -8,7 +8,7 @@ use crate::source::{Source, normalize_line_endings};
 use crate::syntax::{AttributeKind, ContentKind, DirectiveSyntax, Syntax};
 use crate::{
     AttributeValue, BlockNode, CodeEntry, Diagnostic, DiagnosticClass, DiagnosticCode, Directive,
-    DirectiveAttribute, DirectiveContent, Located, Ratio, SourceSpan,
+    DirectiveAttribute, DirectiveContent, Located, Ratio, ReferenceId, SourceSpan,
 };
 use std::{collections::BTreeMap, ops::Range};
 
@@ -96,7 +96,7 @@ pub(crate) fn structure(
     Ok(content.filter(|_| complete).map(|content| Located {
         value: BlockNode::Directive(Directive {
             name: declaration.name.clone(),
-            id: None,
+            id: ReferenceId(String::new()),
             attributes: values,
             content,
         }),

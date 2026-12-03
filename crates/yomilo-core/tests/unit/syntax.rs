@@ -7,7 +7,6 @@ use yomilo_core::{
 fn youtube() -> DirectiveSyntax {
     DirectiveSyntax {
         name: "youtube".to_owned(),
-        id: None,
         content: ContentKind::None,
         attributes: vec![
             AttributeSyntax {
@@ -32,7 +31,6 @@ fn youtube() -> DirectiveSyntax {
 fn note() -> DirectiveSyntax {
     DirectiveSyntax {
         name: "note".to_owned(),
-        id: None,
         content: ContentKind::Markdown,
         attributes: Vec::new(),
     }
@@ -43,7 +41,7 @@ fn syntax(directives: Vec<DirectiveSyntax>) -> Syntax {
 }
 
 fn only(source: &str, syntax: &Syntax) -> SegmentContent {
-    let mut segments = segment(source, None, InputState::Complete, syntax)
+    let mut segments = segment(source, None, InputState::Complete, syntax, "")
         .unwrap()
         .segments;
     assert_eq!(segments.len(), 1);
@@ -150,6 +148,39 @@ fn a_directive_declared_twice_is_refused() {
         None,
         InputState::Complete,
         &syntax(vec![note(), note()]),
+        "",
     );
     assert!(matches!(result, Err(SegmentError::InvalidSyntax { .. })));
+}
+
+#[test]
+fn every_directive_gets_a_reference_id_from_its_name_after_the_id_prefix() {
+    let segments = segment(
+        "## 節\n\n::youtube{id=\"dQw4w9WgXcQ\" title=\"Demo\"}\n",
+        None,
+        InputState::Complete,
+        &syntax(vec![youtube()]),
+        "p1-",
+    )
+    .unwrap()
+    .segments;
+    let SegmentContent::Block(block) = &segments[1].content else {
+        panic!("expected a block, got {:?}", segments[1].content);
+    };
+    let BlockNode::Directive(directive) = &block.value else {
+        panic!("expected a directive");
+    };
+    assert_eq!(directive.id.as_str(), "p1-youtube-001");
+}
+
+#[test]
+fn an_id_prefix_that_cannot_start_an_html_id_is_refused() {
+    let result = segment(
+        "text\n",
+        None,
+        InputState::Complete,
+        &Syntax::default(),
+        "1-",
+    );
+    assert!(matches!(result, Err(SegmentError::InvalidIdPrefix { .. })));
 }

@@ -2,4 +2,4 @@
 import type { AttributeSyntax } from "./AttributeSyntax.js";
 import type { ContentKind } from "./ContentKind.js";
 
-export type DirectiveSyntax = { name: string, content: ContentKind, attributes: Array<AttributeSyntax>, id: string | null, };
+export type DirectiveSyntax = { name: string, content: ContentKind, attributes: Array<AttributeSyntax>, };

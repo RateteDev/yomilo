@@ -263,7 +263,7 @@ impl ValidatedSvg {
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 pub struct Directive {
     pub name: String,
-    pub id: Option<ReferenceId>,
+    pub id: ReferenceId,
     pub attributes: Vec<DirectiveAttribute>,
     pub content: DirectiveContent,
 }

@@ -39,7 +39,6 @@ export interface DirectiveDefinition<
   readonly name: N;
   readonly content: ContentKind;
   readonly attributes: A;
-  readonly id?: string;
   readonly check?: (
     node: DirectiveNode<A>,
     report: (attribute: (keyof A & string) | null, message: string) => void,
@@ -68,7 +67,6 @@ export function defineDirective<
       type: declaration.type,
       required: declaration.required ?? false,
     })),
-    id: definition.id ?? null,
   };
   return {
     name: definition.name,

@@ -5,7 +5,6 @@ const TYPES = new Set(["note", "warning", "caution"]);
 export const callout = defineDirective({
   name: "callout",
   content: "markdown",
-  id: "callout",
   attributes: {
     type: { type: "string" },
     label: { type: "string" },

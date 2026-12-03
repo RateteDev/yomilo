@@ -28,20 +28,25 @@ pub fn structure(source: &str, syntax: &Syntax) -> Result<StructuredDocument, St
 
 fn structure_once(text: &str, syntax: &Syntax) -> Result<StructuredDocument, StructureError> {
     let batch =
-        crate::segment(text, None, InputState::Complete, syntax).map_err(|error| match error {
-            SegmentError::Structure(error) => error,
-            SegmentError::InvalidCursor { message } => {
-                unreachable!("the initial cursor is always valid: {message}")
-            }
-            SegmentError::InvalidSyntax { message } => {
-                StructureError::InvariantViolation(Diagnostic::new(
-                    DiagnosticClass::Semantic,
-                    DiagnosticCode::InvalidSyntaxDeclaration,
-                    Source::new(text).whole_span(),
-                    message,
-                ))
-            }
-        })?;
+        crate::segment(text, None, InputState::Complete, syntax, "").map_err(
+            |error| match error {
+                SegmentError::Structure(error) => error,
+                SegmentError::InvalidCursor { message }
+                | SegmentError::InvalidIdPrefix { message } => {
+                    unreachable!(
+                        "the initial cursor and the empty ID prefix are always valid: {message}"
+                    )
+                }
+                SegmentError::InvalidSyntax { message } => {
+                    StructureError::InvariantViolation(Diagnostic::new(
+                        DiagnosticClass::Semantic,
+                        DiagnosticCode::InvalidSyntaxDeclaration,
+                        Source::new(text).whole_span(),
+                        message,
+                    ))
+                }
+            },
+        )?;
     let mut document = StructuredDocument {
         frontmatter: None,
         blocks: Vec::new(),

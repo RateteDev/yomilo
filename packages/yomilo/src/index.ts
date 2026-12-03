@@ -1,4 +1,5 @@
 export {
+  type CheckOptions,
   type CheckResult,
   createYomilo,
   type Problem,

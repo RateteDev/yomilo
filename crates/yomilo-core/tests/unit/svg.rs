@@ -329,6 +329,7 @@ fn svg_author_ids_survive_round_trip_and_only_prepared_ids_are_scoped() {
             None,
             InputState::Complete,
             &crate::utils::standard(),
+            "",
         )
         .unwrap_or_else(|error| panic!("Valid SVG was rejected.\nInput:\n{input}\n{error:#?}"))
         .segments

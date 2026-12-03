@@ -10,6 +10,7 @@ fn complete(source: &str) -> Vec<Segment> {
         None,
         InputState::Complete,
         &crate::utils::standard(),
+        "",
     )
     .unwrap_or_else(|error| panic!("Segmentation failed.\nInput:\n{source}\n{error:#?}"))
     .segments
@@ -49,6 +50,7 @@ fn streamed(source: &str, step: usize) -> Vec<Segment> {
             cursor.as_ref(),
             InputState::Partial,
             &crate::utils::standard(),
+            "",
         )
         .unwrap_or_else(|error| panic!("Partial input failed at {end}.\n{error:#?}"));
         segments.extend(batch.segments);
@@ -59,6 +61,7 @@ fn streamed(source: &str, step: usize) -> Vec<Segment> {
         cursor.as_ref(),
         InputState::Complete,
         &crate::utils::standard(),
+        "",
     )
     .unwrap_or_else(|error| panic!("Completing the stream failed.\n{error:#?}"));
     segments.extend(batch.segments);
@@ -104,8 +107,14 @@ fn a_violation_rejects_only_its_own_segment_with_its_source_and_position() {
 #[test]
 fn partial_input_leaves_the_growing_tail_pending_until_completed() {
     let source = "前の段落。\n\n```rust\nfn main() {\n";
-    let batch = segment(source, None, InputState::Partial, &crate::utils::standard())
-        .expect("Partial input failed");
+    let batch = segment(
+        source,
+        None,
+        InputState::Partial,
+        &crate::utils::standard(),
+        "",
+    )
+    .expect("Partial input failed");
     assert_eq!(kinds(&batch.segments), ["paragraph"]);
     assert_eq!(batch.pending, "```rust\nfn main() {\n");
 
@@ -114,6 +123,7 @@ fn partial_input_leaves_the_growing_tail_pending_until_completed() {
         Some(&batch.cursor),
         InputState::Complete,
         &crate::utils::standard(),
+        "",
     )
     .expect("Completing the input failed");
     assert_eq!(kinds(&batch.segments), ["rejected"]);
@@ -127,6 +137,7 @@ fn a_cursor_from_another_source_is_refused_instead_of_misreading() {
         None,
         InputState::Partial,
         &crate::utils::standard(),
+        "",
     )
     .expect("Partial input failed");
     let error = segment(
@@ -134,6 +145,7 @@ fn a_cursor_from_another_source_is_refused_instead_of_misreading() {
         Some(&batch.cursor),
         InputState::Partial,
         &crate::utils::standard(),
+        "",
     )
     .expect_err("A cursor beyond the source was accepted");
     assert!(

@@ -687,9 +687,7 @@ fn collect_ids<'a>(blocks: &'a [Located<BlockNode>], ids: &mut Vec<&'a str>) {
             BlockNode::CodeBlock(code) => ids.push(code.id.as_str()),
             BlockNode::Table(table) => ids.push(table.id.as_str()),
             BlockNode::Directive(directive) => {
-                if let Some(id) = &directive.id {
-                    ids.push(id.as_str());
-                }
+                ids.push(directive.id.as_str());
                 match &directive.content {
                     DirectiveContent::Blocks(blocks) => collect_ids(blocks, ids),
                     DirectiveContent::CodeEntries(entries) => {
@@ -791,6 +789,7 @@ fifth
                 "callout-001",
                 "code-block-002",
                 "table-001",
+                "code-group-001",
                 "code-block-003",
                 "code-block-004",
                 "section-01-02",
@@ -961,5 +960,29 @@ fn duplicate_attributes_never_silently_override_values() {
             ),
         ],
         &[DiagnosticClass::Semantic],
+    );
+}
+
+#[test]
+fn a_section_beyond_two_digits_is_rejected_instead_of_widening_the_id() {
+    let sections: Vec<String> = (1..=100)
+        .map(|index| format!("## Section {index}"))
+        .collect();
+    let segments = yomilo_core::segment(
+        &sections.join("\n\n"),
+        None,
+        yomilo_core::InputState::Complete,
+        &crate::utils::standard(),
+        "",
+    )
+    .unwrap()
+    .segments;
+    let yomilo_core::SegmentContent::Rejected(rejected) = &segments[99].content else {
+        panic!("the 100th section was accepted: {:?}", segments[99].content);
+    };
+    assert!(
+        rejected.diagnostics[0]
+            .message
+            .starts_with("IdNumberOverflow")
     );
 }

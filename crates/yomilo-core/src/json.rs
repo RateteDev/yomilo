@@ -68,6 +68,7 @@ pub fn segment_json(
     cursor_json: &str,
     input: &str,
     syntax_json: &str,
+    id_prefix: &str,
 ) -> Result<String, JsonApiError> {
     let cursor: Option<Cursor> = parse_input(cursor_json)?;
     let syntax: Syntax = parse_input(syntax_json)?;
@@ -80,14 +81,19 @@ pub fn segment_json(
             )
         })?;
     let batch =
-        crate::segment(source, cursor.as_ref(), input, &syntax).map_err(|error| match error {
-            SegmentError::InvalidCursor { message } => {
-                simple_error(JsonApiErrorKind::InvalidInput, "invalid-cursor", message)
+        crate::segment(source, cursor.as_ref(), input, &syntax, id_prefix).map_err(|error| {
+            match error {
+                SegmentError::InvalidCursor { message } => {
+                    simple_error(JsonApiErrorKind::InvalidInput, "invalid-cursor", message)
+                }
+                SegmentError::InvalidSyntax { message } => {
+                    simple_error(JsonApiErrorKind::InvalidInput, "invalid-syntax", message)
+                }
+                SegmentError::InvalidIdPrefix { message } => {
+                    simple_error(JsonApiErrorKind::InvalidInput, "invalid-id-prefix", message)
+                }
+                SegmentError::Structure(error) => structure_error(error),
             }
-            SegmentError::InvalidSyntax { message } => {
-                simple_error(JsonApiErrorKind::InvalidInput, "invalid-syntax", message)
-            }
-            SegmentError::Structure(error) => structure_error(error),
         })?;
     serialize(&batch)
 }

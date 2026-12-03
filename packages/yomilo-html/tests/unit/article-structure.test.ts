@@ -108,23 +108,3 @@ test("numbers each element kind in document order, including callout contents an
     "table-001",
   ]);
 });
-
-test("keeps public heading numbers within two digits and resets subsection counts", () => {
-  const sections = Array.from({ length: 99 }, (_, index) => `## Section ${index + 1}`).join("\n\n");
-  expect(render(`${sections}\n`).headings.at(-1)?.slug).toBe("section-99");
-  expect(() => render(`${sections}\n\n## Section 100\n\n## Section 101\n`)).toThrow(
-    "IdNumberOverflow",
-  );
-  const subsections = Array.from({ length: 99 }, (_, index) => `### Subsection ${index + 1}`).join(
-    "\n\n",
-  );
-  const source = `## First\n\n${subsections}\n\n## Second\n\n${subsections}\n`;
-  expect(render(source).headings.at(-1)?.slug).toBe("section-02-99");
-  expect(() => render(`${source}\n### Subsection 100\n`)).toThrow("IdNumberOverflow");
-});
-
-test("rejects the first element number beyond three digits", () => {
-  const tables = Array.from({ length: 999 }, () => "| a |\n|---|\n| b |").join("\n\n");
-  expect(render(`${tables}\n`).html).toContain('id="table-999"');
-  expect(() => render(`${tables}\n\n| a |\n|---|\n| b |\n`)).toThrow("IdNumberOverflow");
-});

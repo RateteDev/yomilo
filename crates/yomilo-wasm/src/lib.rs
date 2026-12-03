@@ -7,8 +7,9 @@ pub fn segment(
     cursor_json: &str,
     input: &str,
     syntax_json: &str,
+    id_prefix: &str,
 ) -> Result<String, JsError> {
-    json::segment_json(source, cursor_json, input, syntax_json).map_err(js_error)
+    json::segment_json(source, cursor_json, input, syntax_json, id_prefix).map_err(js_error)
 }
 
 #[wasm_bindgen(js_name = requiredInputs)]

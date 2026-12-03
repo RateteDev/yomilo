@@ -56,3 +56,18 @@ test("an element drawn by a plugin is numbered by its directive name without shi
   expect(html).toContain('id="youtube-001"');
   expect(html).toContain('id="image-001"');
 });
+
+test("an id prefix given to the check reaches every id in the HTML", () => {
+  const yomilo = createYomilo({ engine, directives: [youtube, image], rules: [] });
+  const toHtml = createHtmlRenderer(yomilo, {
+    image: imageHtml,
+    youtube: () => [{ type: "element", tagName: "figure", properties: {}, children: [] }],
+  });
+  const { segments } = yomilo.check('## 節\n\n::youtube{id="dQw4w9WgXcQ" title="手順"}\n', {
+    idPrefix: "p1-",
+  });
+  const inputs = engine.defaultPreparationInputs();
+  const html = toHtml(segments.map((segment) => engine.prepareSegment(segment, inputs))).html;
+  expect(html).toContain('id="p1-section-01"');
+  expect(html).toContain('id="p1-youtube-001"');
+});

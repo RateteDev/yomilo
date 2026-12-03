@@ -3,4 +3,4 @@ import type { DirectiveAttribute } from "./DirectiveAttribute.js";
 import type { DirectiveContent } from "./DirectiveContent.js";
 import type { ReferenceId } from "./ReferenceId.js";
 
-export type Directive = { name: string, id: ReferenceId | null, attributes: Array<DirectiveAttribute>, content: DirectiveContent, };
+export type Directive = { name: string, id: ReferenceId, attributes: Array<DirectiveAttribute>, content: DirectiveContent, };

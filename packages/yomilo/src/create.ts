@@ -9,6 +9,10 @@ export interface Problem {
   readonly span: SourceSpan | null;
 }
 
+export interface CheckOptions {
+  readonly idPrefix?: string;
+}
+
 export interface CheckResult {
   readonly segments: Segment[];
   readonly problems: Problem[];
@@ -18,7 +22,7 @@ export interface Yomilo<N extends string> {
   readonly engine: Engine;
   readonly syntax: Syntax;
   readonly directiveNames: readonly N[];
-  check(source: string): CheckResult;
+  check(source: string, options?: CheckOptions): CheckResult;
 }
 
 export interface YomiloOptions<D extends readonly DirectivePlugin[]> {
@@ -70,8 +74,14 @@ export function createYomilo<const D extends readonly DirectivePlugin[]>(
     engine: options.engine,
     syntax,
     directiveNames: options.directives.map((directive) => directive.name),
-    check(source) {
-      const batch = options.engine.segment(source, null, "complete", syntax);
+    check(source, checkOptions) {
+      const batch = options.engine.segment(
+        source,
+        null,
+        "complete",
+        syntax,
+        checkOptions?.idPrefix ?? "",
+      );
       const reports = new Map<number, Diagnostic[]>();
       const problems: Problem[] = [];
       const record = (

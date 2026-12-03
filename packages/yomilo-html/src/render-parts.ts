@@ -149,7 +149,12 @@ export function codePre(code: Code): Element {
 
 // 本文だけの出力では、言語名とCodeGroupのラベルを読める文字として残し、操作子を足さない。
 export function codeBlock(code: Code, label?: string): Element {
-  return element("div", { className: ["code-block-wrapper"], dataLanguage: code.sourceLanguage }, [
+  const properties = {
+    className: ["code-block-wrapper"],
+    dataLanguage: code.sourceLanguage,
+    id: code.id,
+  };
+  return element("div", properties, [
     element("div", { className: ["code-block-header"] }, [
       ...(label === undefined
         ? []

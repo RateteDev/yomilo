@@ -4,8 +4,8 @@
 import type { RenderBlockNode, RenderSegment } from "@yomilo/wasm";
 import type { Element, ElementContent, Root } from "hast";
 import { toHtml } from "hast-util-to-html";
-import { type DirectiveOrigin, rehypeArticleStructure } from "./article-structure.js";
-import { createHeadingIdGenerator, extractHeadingText } from "./heading-slug.js";
+import { rehypeArticleStructure } from "./article-structure.js";
+import { extractHeadingText } from "./heading-slug.js";
 import { readEngineFrontmatter } from "./render-engine-frontmatter.js";
 import {
   codeBlock,
@@ -43,14 +43,12 @@ function buildArticleTree(
   segments: RenderSegment[],
   directives: DirectiveHtmlRenderers,
 ): ArticleTree {
-  const headingId = createHeadingIdGenerator();
   const headings: Heading[] = [];
   const diagnostics: Diagnostic[] = [];
   const seenSections = new Set<string>();
   let title = "";
   let seenTitle = false;
   const sequences = new Map<string, number>();
-  const origins = new Map<Element, DirectiveOrigin>();
 
   const blocks = (nodes: RenderBlockNode[], tight = false): ElementContent[] =>
     nodes.flatMap((node) => {
@@ -77,16 +75,15 @@ function buildArticleTree(
             );
           }
           const depth = level === "h2" ? 2 : 3;
-          const slug = headingId(depth);
           const heading = element(
             level,
             {
-              ...(slug ? { id: slug } : {}),
+              id,
               ...(depth === 3 && fold !== "none" ? { dataCollapse: fold } : {}),
             },
             inlineNodes(content),
           );
-          if (slug) headings.push({ depth, slug, text: extractHeadingText(heading) });
+          headings.push({ depth, slug: id, text: extractHeadingText(heading) });
           return [heading];
         }
         case "paragraph":
@@ -126,13 +123,15 @@ function buildArticleTree(
               ),
             );
           return [
-            element("table", {}, [
-              element("thead", {}, [row(table.header.cells, "th")]),
-              element(
-                "tbody",
-                {},
-                table.rows.map((item) => row(item.cells, "td")),
-              ),
+            element("div", { className: ["table-wrap"], id: table.id }, [
+              element("table", {}, [
+                element("thead", {}, [row(table.header.cells, "th")]),
+                element(
+                  "tbody",
+                  {},
+                  table.rows.map((item) => row(item.cells, "td")),
+                ),
+              ]),
             ]),
           ];
         }
@@ -142,10 +141,6 @@ function buildArticleTree(
             throw new Error(`No HTML renderer is given for the directive "${node.value.name}"`);
           }
           const content = node.value.content;
-          const origin = {
-            name: node.value.name,
-            container: content.kind === "blocks" || content.kind === "code-entries",
-          };
           const rendered = render(node.value, {
             children: content.kind === "blocks" ? blocks(content.value) : [],
             diagnostics,
@@ -155,9 +150,11 @@ function buildArticleTree(
               return count;
             },
           });
-          for (const item of rendered) {
-            if (item.type === "element") origins.set(item, origin);
+          const [first] = rendered;
+          if (first?.type !== "element") {
+            throw new Error(`The HTML renderer of "${node.value.name}" must start with an element`);
           }
+          first.properties = { ...first.properties, id: node.value.id };
           return rendered;
         }
         default:
@@ -183,7 +180,7 @@ function buildArticleTree(
   };
   rehypeTableWrap()(root);
   rehypeHeadingPhraseWrap()(root);
-  rehypeArticleStructure(origins)(root);
+  rehypeArticleStructure()(root);
   return { root, title, headings, diagnostics };
 }
 
