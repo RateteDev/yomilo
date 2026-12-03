@@ -20,5 +20,8 @@
   },
   "devDependencies": {
     "@yomilo/core": "workspace:*"
+  },
+  "dependencies": {
+    "saxes": "6.0.0"
   }
 }

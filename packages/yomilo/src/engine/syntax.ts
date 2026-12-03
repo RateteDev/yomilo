@@ -1,0 +1,39 @@
+import type { Syntax } from "./types.ts";
+
+const RESERVED_NAMES = ["section", "code-block", "table"];
+const DIRECTIVE_NAME = /^[a-z]+(-[a-z]+)*$/;
+const ATTRIBUTE_NAME = /^[a-z][a-z0-9-]*$/;
+const ID_PREFIX = /^[A-Za-z][A-Za-z0-9_-]*$/;
+
+export function idPrefixIsValid(prefix: string): boolean {
+  return prefix === "" || ID_PREFIX.test(prefix);
+}
+
+export function validateSyntax(syntax: Syntax): string | null {
+  const names = new Set<string>();
+  for (const directive of syntax.directives) {
+    const name = directive.name;
+    if (!DIRECTIVE_NAME.test(name)) {
+      return `Directive name '${name}' must be lowercase letters joined by single hyphens`;
+    }
+    if (names.has(name)) return `Directive '${name}' is declared twice`;
+    names.add(name);
+    if (RESERVED_NAMES.includes(name)) {
+      return `Directive name '${name}' is reserved for reference IDs of Markdown elements`;
+    }
+    const attributes = new Set<string>();
+    for (const attribute of directive.attributes) {
+      if (!ATTRIBUTE_NAME.test(attribute.name)) {
+        return `Attribute name '${attribute.name}' of directive '${name}' must be lowercase letters, digits and hyphens`;
+      }
+      if (attributes.has(attribute.name)) {
+        return `Attribute '${attribute.name}' of directive '${name}' is declared twice`;
+      }
+      attributes.add(attribute.name);
+      if (attribute.required && attribute.type === "boolean") {
+        return `Boolean attribute '${attribute.name}' of directive '${name}' cannot be required`;
+      }
+    }
+  }
+  return null;
+}
