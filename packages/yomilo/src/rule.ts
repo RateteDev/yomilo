@@ -1,4 +1,4 @@
-import type { Segment } from "@yomilo/wasm";
+import type { BlockNode, Segment } from "@yomilo/wasm";
 
 export interface Body {
   readonly segments: readonly Segment[];
@@ -13,4 +13,13 @@ export interface RulePlugin {
 
 export function defineRule<const R extends RulePlugin>(rule: R): R {
   return rule;
+}
+
+export function blockOf(segment: Segment): BlockNode | null {
+  return segment.content.kind === "block" ? segment.content.value : null;
+}
+
+export function headingLevel(segment: Segment): "h1" | "h2" | "h3" | null {
+  const block = blockOf(segment);
+  return block?.kind === "heading" ? block.value.level : null;
 }

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createYomilo, defineDirective, defineRule } from "@yomilo/core";
+import { createYomilo, defineDirective, defineRule, headingLevel } from "@yomilo/core";
 import * as engine from "@yomilo/wasm";
 
 const youtube = defineDirective({
@@ -17,12 +17,7 @@ const youtube = defineDirective({
 const singleTitle = defineRule({
   name: "single-title",
   body: ({ segments }, report) => {
-    const titles = segments.filter(
-      (segment) =>
-        segment.content.kind === "block" &&
-        segment.content.value.kind === "heading" &&
-        segment.content.value.value.level === "h1",
-    );
+    const titles = segments.filter((segment) => headingLevel(segment) === "h1");
     for (const extra of titles.slice(1)) report(extra, "A body can have only one # title");
   },
 });
@@ -36,8 +31,10 @@ test("a failed directive check rejects the segment and points at the attribute",
   expect(result.problems).toEqual([
     {
       plugin: "youtube",
+      code: "plugin",
       message: "id must be 11 characters",
       span: expect.objectContaining({ start: expect.objectContaining({ line: 3, column: 14 }) }),
+      related: [],
     },
   ]);
 });
@@ -51,5 +48,13 @@ test("a body rule rejects every title after the first", () => {
   ]);
   expect(result.problems.map((problem) => [problem.plugin, problem.span?.start.line])).toEqual([
     ["single-title", 5],
+  ]);
+});
+
+test("the canonical check fails on a plugin problem that the engine alone would accept", () => {
+  const result = yomilo.checkCanonical('::youtube{id="abc" title="設定"}\n');
+  expect(result.canonical).toBe(false);
+  expect(result.problems.map((problem) => [problem.plugin, problem.code])).toEqual([
+    ["youtube", "plugin"],
   ]);
 });

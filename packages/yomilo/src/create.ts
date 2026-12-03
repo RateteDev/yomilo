@@ -1,12 +1,24 @@
-import type { Diagnostic, Segment, SourceSpan, Syntax } from "@yomilo/wasm";
+import type { Diagnostic, RelatedLocation, Segment, SourceSpan, Syntax } from "@yomilo/wasm";
 import type { Engine } from "@yomilo/wasm/web";
 import type { DirectivePlugin } from "./directive.js";
 import type { RulePlugin } from "./rule.js";
 
 export interface Problem {
   readonly plugin: string | null;
+  readonly code: string;
   readonly message: string;
   readonly span: SourceSpan | null;
+  readonly related: readonly RelatedLocation[];
+}
+
+export interface FormatResult {
+  readonly formatted: string | null;
+  readonly problems: Problem[];
+}
+
+export interface CanonicalResult {
+  readonly canonical: boolean;
+  readonly problems: Problem[];
 }
 
 export interface CheckOptions {
@@ -23,6 +35,8 @@ export interface Yomilo<N extends string> {
   readonly syntax: Syntax;
   readonly directiveNames: readonly N[];
   check(source: string, options?: CheckOptions): CheckResult;
+  format(source: string): FormatResult;
+  checkCanonical(source: string): CanonicalResult;
 }
 
 export interface YomiloOptions<D extends readonly DirectivePlugin[]> {
@@ -70,7 +84,19 @@ export function createYomilo<const D extends readonly DirectivePlugin[]>(
   );
   const syntax: Syntax = { directives: options.directives.map((directive) => directive.syntax) };
   const directives = new Map(options.directives.map((directive) => [directive.name, directive]));
-  return {
+  const fromDiagnostic = (diagnostic: {
+    readonly code: string;
+    readonly message: string;
+    readonly span: SourceSpan | null;
+    readonly related: readonly RelatedLocation[];
+  }): Problem => ({
+    plugin: null,
+    code: diagnostic.code,
+    message: diagnostic.message,
+    span: diagnostic.span,
+    related: diagnostic.related,
+  });
+  const yomilo: Yomilo<D[number]["name"]> = {
     engine: options.engine,
     syntax,
     directiveNames: options.directives.map((directive) => directive.name),
@@ -90,7 +116,7 @@ export function createYomilo<const D extends readonly DirectivePlugin[]>(
         span: SourceSpan | null,
         message: string,
       ) => {
-        problems.push({ plugin, message, span });
+        problems.push({ plugin, code: "plugin", message, span, related: [] });
         if (segment === null || span === null) return;
         const list = reports.get(segment.index) ?? [];
         list.push({
@@ -105,9 +131,7 @@ export function createYomilo<const D extends readonly DirectivePlugin[]>(
       for (const segment of batch.segments) {
         const content = segment.content;
         if (content.kind === "rejected") {
-          for (const diagnostic of content.value.diagnostics) {
-            problems.push({ plugin: null, message: diagnostic.message, span: diagnostic.span });
-          }
+          problems.push(...content.value.diagnostics.map(fromDiagnostic));
           continue;
         }
         if (content.kind === "block" && content.value.kind === "directive") {
@@ -138,5 +162,20 @@ export function createYomilo<const D extends readonly DirectivePlugin[]>(
         problems,
       };
     },
+    format(source) {
+      const { problems } = yomilo.check(source);
+      if (problems.length > 0) return { formatted: null, problems };
+      return { formatted: options.engine.formatSource(source, syntax), problems: [] };
+    },
+    checkCanonical(source) {
+      const { problems } = yomilo.check(source);
+      if (problems.length > 0) return { canonical: false, problems };
+      const result = options.engine.checkCanonical(source, syntax);
+      return {
+        canonical: result.canonical,
+        problems: result.error === null ? [] : result.error.diagnostics.map(fromDiagnostic),
+      };
+    },
   };
+  return yomilo;
 }

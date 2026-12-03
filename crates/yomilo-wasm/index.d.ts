@@ -21,6 +21,7 @@ export type { DirectiveContent } from "./types/DirectiveContent.js";
 export type { DirectiveSyntax } from "./types/DirectiveSyntax.js";
 export type { RenderBlockNode } from "./types/RenderBlockNode.js";
 export type { Ratio } from "./types/Ratio.js";
+export type { RelatedLocation } from "./types/RelatedLocation.js";
 export type { RenderAttributeValue } from "./types/RenderAttributeValue.js";
 export type { RenderDirective } from "./types/RenderDirective.js";
 export type { SourceSpan } from "./types/SourceSpan.js";

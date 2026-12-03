@@ -94,7 +94,7 @@ WorkersとブラウザでのWASMの読み込みは[別の文書](docs/Workersと
 同梱の記法と同じ形で、自分の記法と規則を書けます。
 
 ```ts
-import { defineDirective, defineRule } from "@yomilo/core";
+import { defineDirective, defineRule, headingLevel } from "@yomilo/core";
 
 const youtube = defineDirective({
   name: "youtube",
@@ -111,9 +111,7 @@ const youtube = defineDirective({
 const singleTitle = defineRule({
   name: "single-title",
   body: ({ segments }, report) => {
-    const titles = segments.filter(
-      (s) => s.content.kind === "block" && s.content.value.kind === "heading" && s.content.value.value.level === "h1",
-    );
+    const titles = segments.filter((s) => headingLevel(s) === "h1");
     for (const extra of titles.slice(1)) report(extra, "A body can have only one # title");
   },
 });
@@ -122,6 +120,7 @@ const yomilo = createYomilo({ engine, directives: [callout, youtube], rules: [si
 ```
 
 `check`や規則が報告したセグメントは、拒否されたセグメントとして原文のまま描かれ、`problems`に行と列が返ります。
+整形と正規形の検査は`yomilo.format`と`yomilo.checkCanonical`を使うと、記法と規則の検査も通ります。
 HTMLの描画は`createHtmlRenderer`へ記法ごとに渡し、並べた記法の描画が欠けると型の誤りになります。
 
 ## テーマ
