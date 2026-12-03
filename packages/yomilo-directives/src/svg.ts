@@ -1,5 +1,6 @@
 import { type DirectiveContent, defineDirective, type RenderDirectiveContent } from "@yomilo/core";
 import { checkSvg, namespaceSvg, type ValidatedSvg } from "./svg/index.ts";
+import { presentationProblems } from "./svg/presentation.ts";
 
 export type { SvgCheck, SvgProblem, ValidatedSvg } from "./svg/index.ts";
 
@@ -17,10 +18,15 @@ export const svg = defineDirective({
     zoom: { type: "boolean" },
   },
   check: ({ content }, report) => {
-    const result = checkSvg(text(content));
-    if (result.kind === "valid") return;
-    for (const problem of result.value) {
-      report(null, `SVG ${problem.line}:${problem.column}: ${problem.message}`);
+    const body = text(content);
+    const result = checkSvg(body);
+    if (result.kind === "invalid") {
+      for (const problem of result.value) {
+        report(null, `SVG ${problem.line}:${problem.column}: ${problem.message}`);
+      }
+    }
+    for (const problem of presentationProblems(body)) {
+      report(null, `SVG: ${problem.message}`, problem.fix ?? undefined);
     }
   },
   prepare: ({ id, content }): ValidatedSvg => {

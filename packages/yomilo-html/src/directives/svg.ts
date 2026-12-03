@@ -1,6 +1,5 @@
 import type { ValidatedSvg } from "@yomilo/directives/svg";
 import type { Element } from "hast";
-import { assertEngineSvgPresentation } from "../engine-svg-presentation.js";
 import { escapeHtml } from "../html-escape.js";
 import {
   booleanAttribute,
@@ -20,7 +19,6 @@ interface Svg {
 }
 
 function svgFigure(svg: Svg): Element {
-  assertEngineSvgPresentation(svg.body.source);
   const motion = svg.body.elementNames.some((name) => MOTION_ELEMENTS.has(name));
   const source = svg.alt
     ? svg.body.source.replace(

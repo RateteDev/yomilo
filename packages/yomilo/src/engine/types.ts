@@ -189,7 +189,7 @@ export interface CodeEntry {
 export type DirectiveContent =
   | { kind: "none" }
   | { kind: "blocks"; value: BlockNode[] }
-  | { kind: "text"; value: string }
+  | { kind: "text"; value: string; span: SourceSpan }
   | { kind: "code-entries"; value: CodeEntry[] };
 
 export interface Directive {

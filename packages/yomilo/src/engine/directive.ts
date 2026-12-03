@@ -10,7 +10,7 @@ import { type DiagnosticBag, diagnostic, Failure, related } from "./diagnostic.t
 import { DIRECTIVE_CONTEXT, parse, tree } from "./markdown.ts";
 import type { RawDirective } from "./scan.ts";
 import type { Source } from "./source.ts";
-import { isAsciiDigit, isControl, normalizeLineEndings, trim, trimBothOf } from "./text.ts";
+import { isAsciiDigit, isControl, normalizeLineEndings, trim } from "./text.ts";
 import type {
   AttributeKind,
   AttributeValue,
@@ -177,11 +177,17 @@ function content(
         kind: "blocks",
         value: parse(source, body.start, body.end, DIRECTIVE_CONTEXT, diagnostics).blocks,
       };
-    case "text":
+    case "text": {
+      let start = body.start;
+      let end = body.end;
+      while (start < end && "\r\n".includes(source.text.charAt(start))) start += 1;
+      while (end > start && "\r\n".includes(source.text.charAt(end - 1))) end -= 1;
       return {
         kind: "text",
-        value: trimBothOf(normalizeLineEndings(source.text.slice(body.start, body.end)), "\n"),
+        value: normalizeLineEndings(source.text.slice(start, end)),
+        span: source.span(start, end),
       };
+    }
     case "code-entries": {
       const { nodes, mapper } = tree(source, body.start, body.end, false);
       if (nodes.length === 0) {

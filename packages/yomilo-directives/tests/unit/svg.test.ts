@@ -10,3 +10,27 @@ test("listing the svg directive alone rejects an SVG that carries a script", () 
   expect(result.segments[0]?.content.kind).toBe("rejected");
   expect(result.problems.map((problem) => problem.plugin)).toEqual(["svg"]);
 });
+
+test("a fixed size, class and style are removed only by unsafe fixes and the size becomes the viewBox", () => {
+  const yomilo = createYomilo({ directives: [svg], rules: [] });
+  const source =
+    ':::svg{alt="図"}\n<svg width="100" height="50"><rect width="10" height="10" class="x" style="fill:red"/></svg>\n:::\n';
+  expect([
+    yomilo.check(source, { fix: "safe" }).source,
+    yomilo.check(source, { fix: "unsafe" }).source,
+  ]).toEqual([
+    source,
+    ':::svg{alt="図"}\n<svg viewBox="0 0 100 50"><rect width="10" height="10"/></svg>\n:::\n',
+  ]);
+});
+
+test("an animation of a colour is reported without a fix", () => {
+  const yomilo = createYomilo({ directives: [svg], rules: [] });
+  const source =
+    ':::svg{alt="図"}\n<svg viewBox="0 0 10 10"><rect><animate attributeName="fill" values="red;blue"/></rect></svg>\n:::\n';
+  const result = yomilo.check(source, { fix: "unsafe" });
+  expect([result.source, result.problems.map((problem) => problem.message)]).toEqual([
+    source,
+    ["SVG: SVG may animate only geometry, opacity, or transform"],
+  ]);
+});

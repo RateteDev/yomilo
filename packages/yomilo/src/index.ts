@@ -15,6 +15,7 @@ export {
 export {
   type AnyDirectivePlugin,
   type CheckedDirective,
+  type DirectiveFix,
   type DirectiveNode,
   type DirectivePlugin,
   defineDirective,

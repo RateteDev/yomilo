@@ -33,10 +33,6 @@ export function trimStartOf(text: string, characters: string): string {
   return text.slice(start);
 }
 
-export function trimBothOf(text: string, characters: string): string {
-  return trimStartOf(trimEndOf(text, characters), characters);
-}
-
 export function countLeading(text: string, character: string, from = 0): number {
   let count = 0;
   while (text.charAt(from + count) === character) count += 1;

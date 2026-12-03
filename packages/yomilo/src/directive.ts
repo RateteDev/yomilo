@@ -7,6 +7,7 @@ import type {
   Ratio,
   RenderDirective,
   RenderDirectiveContent,
+  SourcePoint,
   SourceSpan,
 } from "./engine/types.ts";
 import type { FixInput } from "./rule.js";
@@ -33,6 +34,59 @@ type AttributeValues<A extends Record<string, AttributeDeclaration>> = {
 interface NamedValue {
   readonly name: string;
   readonly value: AttributeValue;
+}
+
+export type DirectiveFix =
+  | { readonly value: string; readonly unsafe?: boolean }
+  | {
+      readonly start: number;
+      readonly end: number;
+      readonly text: string;
+      readonly unsafe?: boolean;
+    };
+
+const encoder = new TextEncoder();
+
+function advance(point: SourcePoint, text: string): SourcePoint {
+  let { line, column } = point;
+  const characters = Array.from(text);
+  for (const [index, character] of characters.entries()) {
+    if (character === "\n" || (character === "\r" && characters[index + 1] !== "\n")) {
+      line += 1;
+      column = 1;
+    } else if (character !== "\r") column += 1;
+  }
+  return { byteOffset: point.byteOffset + encoder.encode(text).length, line, column };
+}
+
+function contentFix(
+  name: string,
+  content: DirectiveContent,
+  fix: {
+    readonly start: number;
+    readonly end: number;
+    readonly text: string;
+    readonly unsafe?: boolean;
+  },
+): FixInput {
+  if (content.kind !== "text") {
+    throw new Error(`The directive "${name}" fixed content that is not text`);
+  }
+  const { value, span } = content;
+  const unsafe = fix.unsafe ?? false;
+  if (encoder.encode(value).length !== span.end.byteOffset - span.start.byteOffset) {
+    return { span, text: value.slice(0, fix.start) + fix.text + value.slice(fix.end), unsafe };
+  }
+  const start = advance(span.start, value.slice(0, fix.start));
+  return {
+    span: { start, end: advance(start, value.slice(fix.start, fix.end)) },
+    text: fix.text,
+    unsafe,
+  };
+}
+
+function attributeFix(span: SourceSpan, value: string, unsafe: boolean | undefined): FixInput {
+  return { span, text: `"${value.replace(/[\\"]/g, "\\$&")}"`, unsafe: unsafe ?? false };
 }
 
 export interface CheckedDirective {
@@ -66,11 +120,7 @@ interface DirectiveDefinition<
   readonly attributes: A;
   readonly check?: (
     node: DirectiveNode<A>,
-    report: (
-      attribute: (keyof A & string) | null,
-      message: string,
-      fix?: { readonly value: string; readonly unsafe?: boolean },
-    ) => void,
+    report: (attribute: (keyof A & string) | null, message: string, fix?: DirectiveFix) => void,
   ) => void;
   readonly prepare?: (node: PreparedNode<A>, context: PrepareContext<H>) => T | Promise<T>;
 }
@@ -122,22 +172,18 @@ export function defineDirective<
         { attributes: values<A>(directive.attributes), content: directive.content },
         (attribute, message, fix) => {
           const target = attribute === null ? undefined : spans.get(attribute);
-          if (fix !== undefined && target === undefined) {
-            throw new Error(
-              `The directive "${definition.name}" fixed an attribute it was not given`,
-            );
+          if (fix === undefined) {
+            report(target ?? span, message);
+          } else if ("value" in fix) {
+            if (target === undefined) {
+              throw new Error(
+                `The directive "${definition.name}" fixed an attribute it was not given`,
+              );
+            }
+            report(target, message, attributeFix(target, fix.value, fix.unsafe));
+          } else {
+            report(target ?? span, message, contentFix(definition.name, directive.content, fix));
           }
-          report(
-            target ?? span,
-            message,
-            fix === undefined || target === undefined
-              ? undefined
-              : {
-                  span: target,
-                  text: `"${fix.value.replace(/[\\"]/g, "\\$&")}"`,
-                  unsafe: fix.unsafe ?? false,
-                },
-          );
         },
       );
     },
