@@ -23,7 +23,6 @@ function imageInput(source: string) {
 
 const PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6p1sAAAAASUVORK5CYII=";
-// fixtureはffmpegで生成した16×16の黒い1フレーム。テスト実行にffmpegは要らない。
 const VIDEO = Buffer.from(
   readFileSync(new URL("../utils/clip.mp4.base64", import.meta.url), "utf-8"),
   "base64",

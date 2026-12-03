@@ -28,7 +28,6 @@ function tweetDate(value: TweetData["createdAt"]): string {
 }
 
 function tweetCard(href: string, tweet: TweetData, diagnostics: Diagnostic[]): Element {
-  // TODO(engine-tweet-fields): エンジンの型には認証・返信先・引用投稿がなく、旧表示の該当部品は復元できない。
   const media = tweet.media.flatMap((item) => {
     const preview = item.kind === "video" ? item.poster : item.delivery;
     if (!preview) {

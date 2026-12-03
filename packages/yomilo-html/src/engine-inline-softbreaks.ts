@@ -18,7 +18,6 @@ interface TextEdit {
   replacement: string;
 }
 
-// TODO(engine-cjk-softbreak): 描画準備が言語別の軟改行方針を供給する段階で、この補正を置き換える。原稿の正規化とCJK空白の執筆検査は別の責務。
 export function normalizeEngineInlineSoftbreaks(nodes: ElementContent[]): void {
   const spans: TextSpan[] = [];
   let source = "";
@@ -54,7 +53,6 @@ export function normalizeEngineInlineSoftbreaks(nodes: ElementContent[]): void {
         editable.push({ span, start: Math.max(start, span.start), end: Math.min(end, span.end) });
       }
     }
-    // インラインコードの文字は境界判定に使うが、内部の空白・改行は変更しない。
     if (!editable.some((part) => source.slice(part.start, part.end).includes("\n"))) continue;
     const touchesJapanese =
       JAPANESE_END.test(source.slice(Math.max(0, start - 2), start)) ||

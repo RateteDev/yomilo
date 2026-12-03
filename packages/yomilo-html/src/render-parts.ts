@@ -87,8 +87,6 @@ export function unreachable(value: never): never {
   throw new Error(`Unsupported render node: ${JSON.stringify(value)}`);
 }
 
-// 役割はdata-code-roleだけに残し、色はテーマを読む所有CSSへ委ねる。
-// 配色の差し替えでRendererやコード本文を変えずに済むようにする。
 export function codePre(code: Code): Element {
   const lines: ElementContent[][] = [[]];
   const append = (value: string, role?: CodeRole): void => {
@@ -104,7 +102,6 @@ export function codePre(code: Code): Element {
   };
 
   if (code.highlighting.kind === "highlighted") {
-    // start/endはUTF-16の文字位置ではなく、UTF-8のバイト位置である。
     const bytes = Buffer.from(code.value, "utf8");
     const decoder = new TextDecoder("utf-8", { fatal: true });
     let offset = 0;
@@ -143,7 +140,6 @@ export function codePre(code: Code): Element {
   );
 }
 
-// 本文だけの出力では、言語名とCodeGroupのラベルを読める文字として残し、操作子を足さない。
 export function codeBlock(code: Code, label?: string): Element {
   const properties = {
     className: ["code-block-wrapper"],

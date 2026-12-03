@@ -70,11 +70,6 @@ function transformHeadingWrapPoints(parent: Parent): void {
   }
 }
 
-/**
- * Mark phrase boundaries in h2 text with zero-width spaces so a heading that
- * does not fit breaks between phrases instead of mid-word. Inline code keeps
- * its text untouched. The CSS side must pair this with `word-break: keep-all`.
- */
 export function rehypeHeadingPhraseWrap() {
   return (tree: Root): void => {
     transformHeadingWrapPoints(tree);

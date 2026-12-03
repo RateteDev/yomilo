@@ -1,5 +1,3 @@
-// hastのrawノードの型拡張は、このファイルから読む。利用側が配布物のTSソースを型検査するとき、
-// 利用側のtsconfigからnode_modulesの別名経由で拡張だけを読むと、hastの解決先がずれて拡張が効かないため。
 /// <reference path="./hast-raw.d.ts" />
 import type { RenderBlockNode, RenderSegment } from "@yomilo/core";
 import type { Element, ElementContent, Root } from "hast";
@@ -23,7 +21,6 @@ export interface RenderArticleBodyResult {
   html: string;
   title: string;
   headings: Heading[];
-  /** 項目の意味と必須条件は利用側が決める。 */
   frontmatter: unknown;
   diagnostics: Diagnostic[];
 }
@@ -35,10 +32,6 @@ interface ArticleTree {
   diagnostics: Diagnostic[];
 }
 
-/**
- * 操作子・装飾アイコン・本文を隠す指定を出さない。
- * 書き手の意図と取得の状態は属性へ残し、見せ方と操作は利用側のCSSとJSへ委ねる。
- */
 function buildArticleTree(
   segments: RenderSegment[],
   directives: DirectiveHtmlRenderers,
@@ -171,7 +164,6 @@ function buildArticleTree(
         case "block":
           return blocks([segment.content.value]);
         case "rejected":
-          // 規約に反したセグメントは部品にせず、原文をそのまま見せる。改行の保ち方はテーマが決める。
           return [element("p", { dataRejected: "" }, [text(segment.content.value.source)])];
         default:
           return unreachable(segment.content);
@@ -184,7 +176,6 @@ function buildArticleTree(
   return { root, title, headings, diagnostics };
 }
 
-/** 本文のHTMLとフックだけを返す。CSS・JS・テーマを受け取らず、ページの枠も作らない。 */
 export function renderArticleBody(
   segments: RenderSegment[],
   directives: DirectiveHtmlRenderers,

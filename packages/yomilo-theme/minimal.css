@@ -1,4 +1,3 @@
-/* @yomilo/htmlの本文HTMLへ当てる最小テーマ。寸法・配置・色のすべてをこのファイルが持つ。 */
 @layer tokens, structure, design;
 
 @layer tokens {
@@ -207,12 +206,10 @@
     height: auto;
   }
 
-  /* 比率の指定は読み込み前に場所を取るためにあり、幅が決まらないと比率から高さを出せない。 */
   .media :is(img, video)[data-ratio-width][data-ratio-height] {
     width: 100%;
   }
 
-  /* 比率は原稿の情報をCSSで読み取る。未対応のブラウザでは素材本来の比率で表示する。 */
   @supports (
       aspect-ratio: attr(data-ratio-width type(<number>)) / attr(data-ratio-height type(<number>))
     ) {
@@ -352,7 +349,6 @@
     border-top: 0;
   }
 
-  /* 原稿のSVGで塗りを省いた図形と文字は、本文の文字色で描く。 */
   .svg-figure svg {
     color: var(--ink);
     fill: currentColor;

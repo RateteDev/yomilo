@@ -23,7 +23,6 @@ const FEATURES = [
   "tfw_tweet_edit_frontend:on",
 ].join(";");
 
-// 応答をそのまま保存し、プラグインの読み方が変わっても取得し直さずに読み直せるようにする。
 const CACHE_KIND = "tweet-result";
 
 function cachePath(options: FetchCacheOptions, id: string): string {
@@ -68,7 +67,6 @@ async function fetchTweetResult(
   return text;
 }
 
-/** 画像は参照で返る。埋め込む利用側は、取得した中身へ差し替える。 */
 export async function fetchTweet(
   tweetId: string,
   options: FetchCacheOptions = {},

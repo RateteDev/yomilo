@@ -3,7 +3,6 @@ import type { OgpData } from "./url-card-ogp.js";
 
 export type FetchOgp = (url: string) => Promise<OgpData>;
 
-/** `favicon` is the image's `src` as it is written into the card. */
 export function buildUrlCard(
   url: string,
   ogp: { title: string | null; favicon: string | null },

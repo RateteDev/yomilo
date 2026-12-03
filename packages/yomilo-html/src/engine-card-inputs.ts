@@ -11,7 +11,6 @@ export type CardFetchResult<T> =
   | { state: "missing" }
   | { state: "failed"; message: string };
 
-/** URLの解決・素材の取得・埋め込みの選択はAdapterが済ませる。取得時に中身を読んだ素材は`fetched`で渡り、埋め込むか参照するかはAdapterが選ぶ。 */
 export type CardMediaResolver = (source: string, fetched?: FetchedMedia) => MediaDelivery;
 
 export function toEngineUrlCardFetch(

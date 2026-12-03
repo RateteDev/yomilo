@@ -171,7 +171,6 @@ test("the renderer applies the same policy to all caption inputs without changin
 :::
 `;
   const document = await prepareSource(source, inputs);
-  // 属性記法では改行を書けないため、公開APIへ渡す描画用文書のcaptionを直接指定する。
   for (const { content } of document) {
     if (content.kind !== "block") continue;
     const block = content.value;

@@ -22,7 +22,6 @@ interface Svg {
 function svgFigure(svg: Svg): Element {
   assertEngineSvgPresentation(svg.body.source);
   const motion = svg.body.elementNames.some((name) => MOTION_ELEMENTS.has(name));
-  // エンジンが処理済みの内部idと参照を保持する。SVGを再接頭辞化しない。
   const source = svg.alt
     ? svg.body.source.replace(
         /<svg(?=[\s>])/,

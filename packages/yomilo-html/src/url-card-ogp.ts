@@ -1,17 +1,3 @@
-/**
- * Fetch OGP metadata for a URL, optionally kept in a file cache (see
- * `FetchCacheOptions`).
- *
- * The favicon comes from Google's favicon service rather than the page's own
- * `<link rel="icon">`: sites declare icons in too many places (link variants,
- * a bare /favicon.ico, the manifest) to chase each one. It is fetched at build
- * time, and both its address and its bytes are kept: a caller that embeds the
- * bytes spares the reader's browser from contacting Google or the linked site,
- * and a caller that references the address keeps its output small.
- *
- * The title is read from the page by the url-card plugin, so every environment reads it alike.
- */
-
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,7 +5,6 @@ import { interpretPageTitle } from "@yomilo/directives/url-card";
 import { cacheDir, type FetchCacheOptions } from "./cache-dir";
 import { FETCH_TIMEOUT_MS } from "./fetch-constants";
 
-/** Media read at fetch time. `bytes` is base64. */
 export interface FetchedMedia {
   url: string;
   mediaType: string;
@@ -42,7 +27,6 @@ function readCache(directory: string, url: string): OgpData | null {
   if (!existsSync(file)) return null;
   try {
     const raw = JSON.parse(readFileSync(file, "utf-8"));
-    // Entries written before the address was kept hold a data URI. Fetch those again.
     if (typeof raw.favicon === "string") return null;
     return { title: raw.title, favicon: raw.favicon };
   } catch {
@@ -71,10 +55,6 @@ async function fetchPageMeta(url: string): Promise<Omit<OgpData, "favicon">> {
   }
 }
 
-/**
- * Google answers a domain it has no icon for with 404 and a generic globe
- * image. Treating that as "no favicon" keeps the globe off the card.
- */
 async function fetchFavicon(url: string): Promise<FetchedMedia | null> {
   try {
     const { hostname } = new URL(url);

@@ -1,7 +1,3 @@
-// GitHub Releaseへ添付する配布物を、パッケージごとのtarballとして dist/ に作る。
-//
-// 版はルートのpackage.jsonだけが持ち、各パッケージのpackage.jsonには書かない。
-// 詰める直前に複製へ版を書き込み、workspace:* を同じ版へ置き換えるため、全パッケージが常に同じ版で揃う。
 import {
   cpSync,
   existsSync,

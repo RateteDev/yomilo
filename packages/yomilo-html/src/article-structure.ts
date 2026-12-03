@@ -2,15 +2,6 @@ import type { Element, ElementContent, Root, RootContent } from "hast";
 
 type CollapseState = "closed" | "open";
 
-/**
- * 記事の構造を、idで指せる形に整える。
- *
- * 長い記録を開くエージェントへ、構成と読むべき箇所を案内する説明書から範囲を指させるため、
- * 見出しから次の同じ階層の見出しまでを`<section>`で囲み、見出しのidをその箱へ移す。idの
- * 指す要素を取り出せば本文まで過不足なく手に入るので、範囲の決まりを道具ごとに持たせずに
- * 済む。
- */
-
 function isElement(node: RootContent | ElementContent | undefined): node is Element {
   return node?.type === "element";
 }
@@ -46,10 +37,6 @@ function section(id: string, first: RootContent | ElementContent): Element {
   };
 }
 
-/**
- * 本文の直下を、セクションとサブセクションの箱へ組み替える。最初のセクションより前の
- * 導入文と、idを持たない見出しは、そのまま元の位置に残す。
- */
 function wrapSections(
   children: (RootContent | ElementContent)[],
 ): (RootContent | ElementContent)[] {
@@ -88,7 +75,6 @@ function wrapSections(
       container.children.push(child as ElementContent);
     }
   }
-  // 開閉の初期状態は属性に残すだけで本文を隠さず、操作の実現は利用側が決める。
   for (const [subsection, state] of collapsible) {
     subsection.properties = { ...subsection.properties, dataFold: state };
   }
