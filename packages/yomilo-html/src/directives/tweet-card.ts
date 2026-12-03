@@ -1,4 +1,4 @@
-import type { TweetData, TweetState } from "@yomilo/wasm";
+import type { TweetData, TweetState } from "@yomilo/directives/tweet-card";
 import type { Element } from "hast";
 import {
   type DirectiveHtml,

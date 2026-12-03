@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { prepareSegment, segment } from "@yomilo/wasm";
+import { createYomilo, defineDirective } from "@yomilo/core";
 import { fromHtmlIsomorphic } from "hast-util-from-html-isomorphic";
-import { prepareSource, renderHtml, testInputs, yomilo } from "../utils/prepare.js";
+import { prepareSource, renderHtml, testInputs } from "../utils/prepare.js";
 
 const SOURCE = `---
 description: 要約
@@ -103,13 +103,20 @@ test("a second title stays in the body as an h1 and only the first becomes the t
   expect(result.html).toContain("<h1>まとめ</h1>");
 });
 
-test("a callout type outside note, warning and caution is not drawn even when the check is bypassed", () => {
-  const segments = segment(
-    ':::callout{type="tip x"}\n本文\n:::\n',
-    null,
-    "complete",
-    yomilo.syntax,
-    "",
-  ).segments.map((item) => prepareSegment(item));
+test("a callout type outside note, warning and caution is not drawn even when the check is bypassed", async () => {
+  const unchecked = createYomilo({
+    directives: [
+      defineDirective({
+        name: "callout",
+        content: "markdown",
+        attributes: { type: { type: "string" }, label: { type: "string" } },
+      }),
+    ],
+    rules: [],
+  });
+  const segments = await unchecked.prepare(
+    unchecked.check(':::callout{type="tip x"}\n本文\n:::\n').segments,
+    undefined,
+  );
   expect(() => renderHtml(segments)).toThrow('Callout type "tip x"');
 });

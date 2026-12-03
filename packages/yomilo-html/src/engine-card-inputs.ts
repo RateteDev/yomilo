@@ -1,4 +1,6 @@
-import type { TweetState as EngineTweetState, MediaDelivery, PageFetch } from "@yomilo/wasm";
+import type { MediaDelivery } from "@yomilo/directives/media";
+import type { TweetState as EngineTweetState } from "@yomilo/directives/tweet-card";
+import type { PageFetch } from "@yomilo/directives/url-card";
 import type { FetchedMedia, OgpData } from "./url-card-ogp.js";
 
 export type UrlCardFetch = PageFetch;

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { interpretTweetResult, type TweetState } from "@yomilo/wasm";
+import { interpretTweetResult, type TweetState } from "@yomilo/directives/tweet-card";
 import { cacheDir, type FetchCacheOptions } from "./cache-dir";
 import { FETCH_TIMEOUT_MS } from "./fetch-constants";
 
@@ -23,7 +23,7 @@ const FEATURES = [
   "tfw_tweet_edit_frontend:on",
 ].join(";");
 
-// 応答をそのまま保存し、Coreの読み方が変わっても取得し直さずに読み直せるようにする。
+// 応答をそのまま保存し、プラグインの読み方が変わっても取得し直さずに読み直せるようにする。
 const CACHE_KIND = "tweet-result";
 
 function cachePath(options: FetchCacheOptions, id: string): string {

@@ -3,7 +3,6 @@ import { createYomilo, defineDirective } from "@yomilo/core";
 import { image } from "@yomilo/directives/image";
 import { imageHtml } from "@yomilo/html/directives/image";
 import { createHtmlRenderer } from "@yomilo/html/engine";
-import * as engine from "@yomilo/wasm";
 
 const youtube = defineDirective({
   name: "youtube",
@@ -15,7 +14,7 @@ const youtube = defineDirective({
 });
 
 test("a declared directive is drawn by the HTML renderer given for it", async () => {
-  const yomilo = createYomilo({ engine, directives: [youtube], rules: [] });
+  const yomilo = createYomilo({ directives: [youtube], rules: [] });
   const toHtml = createHtmlRenderer(yomilo, {
     youtube: (directive) => {
       const value = (name: string) =>
@@ -39,7 +38,7 @@ test("a declared directive is drawn by the HTML renderer given for it", async ()
 });
 
 test("an element drawn by a plugin is numbered by its directive name without shifting image ids", async () => {
-  const yomilo = createYomilo({ engine, directives: [youtube, image], rules: [] });
+  const yomilo = createYomilo({ directives: [youtube, image], rules: [] });
   const toHtml = createHtmlRenderer(yomilo, {
     image: imageHtml,
     youtube: () => [
@@ -60,7 +59,7 @@ test("an element drawn by a plugin is numbered by its directive name without shi
 });
 
 test("an id prefix given to the check reaches every id in the HTML", async () => {
-  const yomilo = createYomilo({ engine, directives: [youtube, image], rules: [] });
+  const yomilo = createYomilo({ directives: [youtube, image], rules: [] });
   const toHtml = createHtmlRenderer(yomilo, {
     image: imageHtml,
     youtube: () => [{ type: "element", tagName: "figure", properties: {}, children: [] }],

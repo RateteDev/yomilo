@@ -1,4 +1,4 @@
-import type { BlockNode, Segment } from "@yomilo/wasm";
+import type { BlockNode, Segment } from "./engine/index.ts";
 
 export interface Body {
   readonly source: string;

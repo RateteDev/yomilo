@@ -2,9 +2,8 @@ import { expect, test } from "bun:test";
 import { createYomilo } from "@yomilo/core";
 import { svg } from "@yomilo/directives/svg";
 import { svgColors } from "@yomilo/rules/svg-colors";
-import * as engine from "@yomilo/wasm";
 
-const yomilo = createYomilo({ engine, directives: [svg], rules: [svgColors] });
+const yomilo = createYomilo({ directives: [svg], rules: [svgColors] });
 
 test("a fixed paint colour in an SVG is reported at the SVG", () => {
   const result = yomilo.check(

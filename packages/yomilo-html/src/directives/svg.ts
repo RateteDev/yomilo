@@ -1,4 +1,4 @@
-import type { ValidatedSvg } from "@yomilo/wasm";
+import type { ValidatedSvg } from "@yomilo/directives/svg";
 import type { Element } from "hast";
 import { assertEngineSvgPresentation } from "../engine-svg-presentation.js";
 import { escapeHtml } from "../html-escape.js";

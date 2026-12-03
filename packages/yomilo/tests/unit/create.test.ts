@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
 import { createYomilo, defineDirective, defineRule, headingLevel } from "@yomilo/core";
-import * as engine from "@yomilo/wasm";
 
 const youtube = defineDirective({
   name: "youtube",
@@ -22,7 +21,7 @@ const singleTitle = defineRule({
   },
 });
 
-const yomilo = createYomilo({ engine, directives: [youtube], rules: [singleTitle] });
+const yomilo = createYomilo({ directives: [youtube], rules: [singleTitle] });
 
 test("a failed directive check rejects the segment and points at the attribute", () => {
   const source = '# 回答\n\n::youtube{id="abc" title="設定"}\n';

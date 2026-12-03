@@ -1,4 +1,4 @@
-import type { PageFetch } from "@yomilo/wasm";
+import type { PageFetch } from "@yomilo/directives/url-card";
 import {
   type DirectiveHtml,
   dataOf,

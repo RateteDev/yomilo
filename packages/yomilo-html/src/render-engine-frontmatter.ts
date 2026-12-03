@@ -1,4 +1,4 @@
-import type { RenderSegment } from "@yomilo/wasm";
+import type { RenderSegment } from "@yomilo/core";
 import { parse as parseYaml } from "yaml";
 
 export function readEngineFrontmatter(segments: RenderSegment[]): unknown {

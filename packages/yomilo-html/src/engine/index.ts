@@ -1,8 +1,5 @@
-export type {
-  JsonApiError,
-  MediaDelivery,
-  RenderSegment,
-} from "@yomilo/wasm";
+export type { JsonApiError, RenderSegment } from "@yomilo/core";
+export type { MediaDelivery } from "@yomilo/directives/media";
 export {
   type CardFetchResult,
   type CardMediaResolver,

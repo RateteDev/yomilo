@@ -9,13 +9,13 @@
  * bytes spares the reader's browser from contacting Google or the linked site,
  * and a caller that references the address keeps its output small.
  *
- * The title is read from the page by Core, so every environment reads it alike.
+ * The title is read from the page by the url-card plugin, so every environment reads it alike.
  */
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { interpretPageTitle } from "@yomilo/wasm";
+import { interpretPageTitle } from "@yomilo/directives/url-card";
 import { cacheDir, type FetchCacheOptions } from "./cache-dir";
 import { FETCH_TIMEOUT_MS } from "./fetch-constants";
 

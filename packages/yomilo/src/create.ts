@@ -1,3 +1,4 @@
+import type { AnyDirectivePlugin, DirectivePlugin } from "./directive.js";
 import type {
   Diagnostic,
   RelatedLocation,
@@ -6,9 +7,13 @@ import type {
   Segment,
   SourceSpan,
   Syntax,
-} from "@yomilo/wasm";
-import type { Engine } from "@yomilo/wasm/web";
-import type { AnyDirectivePlugin, DirectivePlugin } from "./directive.js";
+} from "./engine/index.ts";
+import {
+  checkCanonical,
+  formatSource,
+  prepareSegment,
+  segment as segmentSource,
+} from "./engine/index.ts";
 import type { RulePlugin } from "./rule.js";
 
 export interface Problem {
@@ -55,7 +60,6 @@ export type HostOf<D extends readonly AnyDirectivePlugin[]> = UnionToIntersectio
 >;
 
 export interface Yomilo<N extends string, H = unknown> {
-  readonly engine: Engine;
   readonly syntax: Syntax;
   readonly directiveNames: readonly N[];
   check(source: string, options?: CheckOptions): CheckResult;
@@ -65,7 +69,6 @@ export interface Yomilo<N extends string, H = unknown> {
 }
 
 export interface YomiloOptions<D extends readonly AnyDirectivePlugin[]> {
-  readonly engine: Engine;
   readonly directives: D;
   readonly rules: readonly RulePlugin[];
 }
@@ -122,17 +125,10 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
     related: diagnostic.related,
   });
   const yomilo: Yomilo<D[number]["name"], HostOf<D>> = {
-    engine: options.engine,
     syntax,
     directiveNames: options.directives.map((directive) => directive.name),
     check(source, checkOptions) {
-      const batch = options.engine.segment(
-        source,
-        null,
-        "complete",
-        syntax,
-        checkOptions?.idPrefix ?? "",
-      );
+      const batch = segmentSource(source, null, "complete", syntax, checkOptions?.idPrefix ?? "");
       const reports = new Map<number, Diagnostic[]>();
       const problems: Problem[] = [];
       const record = (
@@ -165,11 +161,8 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
           if (plugin === undefined) {
             throw new Error(`The engine returned the undeclared directive "${directive.name}"`);
           }
-          plugin.check(
-            directive,
-            segment.span,
-            (span, message) => record(plugin.name, segment, span, message),
-            options.engine,
+          plugin.check(directive, segment.span, (span, message) =>
+            record(plugin.name, segment, span, message),
           );
         }
         for (const rule of options.rules) {
@@ -193,12 +186,12 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
     format(source) {
       const { problems } = yomilo.check(source);
       if (problems.length > 0) return { formatted: null, problems };
-      return { formatted: options.engine.formatSource(source, syntax), problems: [] };
+      return { formatted: formatSource(source, syntax), problems: [] };
     },
     checkCanonical(source) {
       const { problems } = yomilo.check(source);
       if (problems.length > 0) return { canonical: false, problems };
-      const result = options.engine.checkCanonical(source, syntax);
+      const result = checkCanonical(source, syntax);
       return {
         canonical: result.canonical,
         problems: result.error === null ? [] : result.error.diagnostics.map(fromDiagnostic),
@@ -216,17 +209,14 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
             if (plugin === undefined) {
               throw new Error(`The engine returned the undeclared directive "${node.value.name}"`);
             }
-            node.value.data = await plugin.prepare(node.value, {
-              engine: options.engine,
-              host: host as never,
-            });
+            node.value.data = await plugin.prepare(node.value, { host: host as never });
             if (node.value.content.kind === "blocks") await visit(node.value.content.value);
           }
         }
       };
       return Promise.all(
         segments.map(async (segment) => {
-          const ready = options.engine.prepareSegment(segment);
+          const ready = prepareSegment(segment);
           if (ready.content.kind === "block") await visit([ready.content.value]);
           return ready;
         }),

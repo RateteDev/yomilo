@@ -1,4 +1,4 @@
-import type { TweetState } from "@yomilo/wasm";
+import type { TweetState } from "@yomilo/directives/tweet-card";
 
 const TWEET_URL_RE = /^https?:\/\/(?:www\.)?(?:twitter\.com|x\.com)\/\w+\/status\/(\d+)/;
 

@@ -9,14 +9,14 @@
     "./image": "./src/image.ts",
     "./video": "./src/video.ts",
     "./url-card": "./src/url-card.ts",
-    "./tweet-card": "./src/tweet-card.ts"
+    "./tweet-card": "./src/tweet-card.ts",
+    "./media": "./src/media.ts"
   },
   "files": [
     "src"
   ],
   "peerDependencies": {
-    "@yomilo/core": "workspace:*",
-    "@yomilo/wasm": "workspace:*"
+    "@yomilo/core": "workspace:*"
   },
   "devDependencies": {
     "@yomilo/core": "workspace:*"

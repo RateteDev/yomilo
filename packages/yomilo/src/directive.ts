@@ -8,8 +8,7 @@ import type {
   RenderDirective,
   RenderDirectiveContent,
   SourceSpan,
-} from "@yomilo/wasm";
-import type { Engine } from "@yomilo/wasm/web";
+} from "./engine/index.ts";
 
 interface AttributeDeclaration {
   readonly type: AttributeKind;
@@ -52,7 +51,6 @@ export interface PreparedNode<A extends Record<string, AttributeDeclaration>> {
 }
 
 export interface PrepareContext<H> {
-  readonly engine: Engine;
   readonly host: H;
 }
 
@@ -68,7 +66,6 @@ export interface DirectiveDefinition<
   readonly check?: (
     node: DirectiveNode<A>,
     report: (attribute: (keyof A & string) | null, message: string) => void,
-    engine: Engine,
   ) => void;
   readonly prepare?: (node: PreparedNode<A>, context: PrepareContext<H>) => T | Promise<T>;
 }
@@ -80,7 +77,6 @@ export interface DirectivePlugin<N extends string = string, H = unknown, T = unk
     directive: CheckedDirective,
     span: SourceSpan,
     report: (span: SourceSpan, message: string) => void,
-    engine: Engine,
   ) => void;
   readonly prepare: (directive: RenderDirective, context: PrepareContext<H>) => Promise<T | null>;
 }
@@ -113,7 +109,7 @@ export function defineDirective<
   return {
     name: definition.name,
     syntax,
-    check: (directive, span, report, engine) => {
+    check: (directive, span, report) => {
       const check = definition.check;
       if (check === undefined) return;
       const spans = new Map(directive.attributes.map((item) => [item.name, item.span]));
@@ -121,7 +117,6 @@ export function defineDirective<
         { attributes: values<A>(directive.attributes), content: directive.content },
         (attribute, message) =>
           report(attribute === null ? span : (spans.get(attribute) ?? span), message),
-        engine,
       );
     },
     prepare: async (directive, context) => {

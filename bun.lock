@@ -27,9 +27,6 @@
       "devDependencies": {
         "@types/mdast": "4.0.4",
       },
-      "peerDependencies": {
-        "@yomilo/wasm": "workspace:*",
-      },
     },
     "packages/yomilo-directives": {
       "name": "@yomilo/directives",
@@ -41,7 +38,6 @@
       },
       "peerDependencies": {
         "@yomilo/core": "workspace:*",
-        "@yomilo/wasm": "workspace:*",
       },
     },
     "packages/yomilo-html": {
@@ -59,8 +55,8 @@
         "unist-util-visit": "^5.0.0",
       },
       "peerDependencies": {
+        "@yomilo/core": "workspace:*",
         "@yomilo/directives": "workspace:*",
-        "@yomilo/wasm": "workspace:*",
       },
     },
     "packages/yomilo-rules": {

@@ -1,4 +1,4 @@
-import type { JsonApiError, RenderSegment, Segment } from "@yomilo/wasm";
+import type { JsonApiError, RenderSegment, Segment } from "@yomilo/core";
 
 type Position = { line: number; column: number };
 type LocatedDiagnostic = JsonApiError["diagnostics"][number];

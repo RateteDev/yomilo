@@ -1,4 +1,5 @@
-import type { AttributeValue, MediaDelivery, RenderBlockNode, RenderDirective } from "@yomilo/wasm";
+import type { AttributeValue, RenderBlockNode, RenderDirective } from "@yomilo/core";
+import type { MediaDelivery } from "@yomilo/directives/media";
 import type { Element, ElementContent, Text } from "hast";
 import { normalizeEngineInlineSoftbreaks } from "./engine-inline-softbreaks.js";
 import type { Diagnostic } from "./types.js";
