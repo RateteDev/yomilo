@@ -66,7 +66,7 @@ bun add $base/yomilo-theme-0.5.0.tgz
 ## 使い方
 
 ```ts
-import { createYomilo } from "@yomilo/core";
+import { createYomilo, formatProblems } from "@yomilo/core";
 import { callout } from "@yomilo/directives/callout";
 import { image } from "@yomilo/directives/image";
 import { calloutHtml } from "@yomilo/html/directives/callout";
@@ -84,7 +84,9 @@ const ready = await yomilo.prepare(segments, {
   image: (src) => ({ kind: "reference", value: { reference: src } }),
 });
 // 描画
-const { html, title, diagnostics } = toHtml(ready);
+const { html, title, headings, frontmatter } = toHtml(ready);
+// 指摘を文字にして表示
+if (problems.length > 0) console.error(formatProblems("article.md", problems));
 ```
 
 記法は`@yomilo/directives`の`callout`・`code-group`・`svg`・`image`・`video`・`url-card`・`tweet-card`から、使うものだけを選びます。
@@ -149,6 +151,8 @@ const githubRepo = defineDirective({
 `check`や規則が報告したセグメントは、拒否されたセグメントとして原文のまま描かれ、`problems`に行と列が返ります。
 直し方がはっきりしているときは、報告に直し方を添えると`check`の`fix`で直されます。ディレクティブは`report("type", "…", { value: "warning" })`のように直した属性の値を、規則は`report(segment, "…", { span, text })`のように置き換える範囲と文字列を添えます。意味が変わりうる直しには`unsafe: true`を付けます。
 HTMLの描画は`createHtmlRenderer`へ記法ごとに渡し、並べた記法の描画が欠けると型の誤りになります。
+ポストのカードは日時を表示する時間帯が要るため、`tweetCardHtml({ timeZone: "Asia/Tokyo" })`のように渡します。
+`frontmatter`は`{ format, value }`の形で原文のまま返るので、YAMLやTOMLとして読むのは使う側です。
 
 ## テーマ
 
