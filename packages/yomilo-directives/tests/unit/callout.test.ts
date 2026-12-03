@@ -13,12 +13,12 @@ test("a callout with an unknown type is rejected at the type attribute", () => {
 
 test("a callout type that starts only one known type is fixed to it", () => {
   const yomilo = createYomilo({ directives: [callout], rules: [] });
-  expect(yomilo.fix(":::callout{type=warn}\n本文\n:::\n").source).toBe(
+  expect(yomilo.check(":::callout{type=warn}\n本文\n:::\n", { fix: "safe" }).source).toBe(
     ':::callout{type="warning"}\n本文\n:::\n',
   );
 });
 
 test("a callout type that names no known type is left for the check", () => {
   const yomilo = createYomilo({ directives: [callout], rules: [] });
-  expect(yomilo.fix(':::callout{type="tip"}\n本文\n:::\n').fixes).toEqual([]);
+  expect(yomilo.check(':::callout{type="tip"}\n本文\n:::\n', { fix: "unsafe" }).fixes).toEqual([]);
 });

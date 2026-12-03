@@ -4,7 +4,7 @@ export {
   type CheckOptions,
   type CheckResult,
   createYomilo,
-  type FixResult,
+  type FixLevel,
   type FormatResult,
   type HostOf,
   type Problem,
@@ -23,4 +23,11 @@ export {
 } from "./directive.js";
 export type * from "./engine/types.ts";
 export { checkReference } from "./engine/validate.ts";
-export { type Body, blockOf, defineRule, headingLevel, type RulePlugin } from "./rule.js";
+export {
+  type Body,
+  blockOf,
+  defineRule,
+  type FixInput,
+  headingLevel,
+  type RulePlugin,
+} from "./rule.js";

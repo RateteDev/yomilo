@@ -4,12 +4,12 @@ import type {
   ContentKind,
   DirectiveContent,
   DirectiveSyntax,
-  Fix,
   Ratio,
   RenderDirective,
   RenderDirectiveContent,
   SourceSpan,
 } from "./engine/types.ts";
+import type { FixInput } from "./rule.js";
 
 interface AttributeDeclaration {
   readonly type: AttributeKind;
@@ -66,7 +66,11 @@ interface DirectiveDefinition<
   readonly attributes: A;
   readonly check?: (
     node: DirectiveNode<A>,
-    report: (attribute: (keyof A & string) | null, message: string, value?: string) => void,
+    report: (
+      attribute: (keyof A & string) | null,
+      message: string,
+      fix?: { readonly value: string; readonly unsafe?: boolean },
+    ) => void,
   ) => void;
   readonly prepare?: (node: PreparedNode<A>, context: PrepareContext<H>) => T | Promise<T>;
 }
@@ -77,7 +81,7 @@ export interface DirectivePlugin<N extends string = string, H = unknown, T = unk
   readonly check: (
     directive: CheckedDirective,
     span: SourceSpan,
-    report: (span: SourceSpan, message: string, fix?: Fix) => void,
+    report: (span: SourceSpan, message: string, fix?: FixInput) => void,
   ) => void;
   readonly prepare: (directive: RenderDirective, context: PrepareContext<H>) => Promise<T | null>;
 }
@@ -116,9 +120,9 @@ export function defineDirective<
       const spans = new Map(directive.attributes.map((item) => [item.name, item.span]));
       check(
         { attributes: values<A>(directive.attributes), content: directive.content },
-        (attribute, message, value) => {
+        (attribute, message, fix) => {
           const target = attribute === null ? undefined : spans.get(attribute);
-          if (value !== undefined && target === undefined) {
+          if (fix !== undefined && target === undefined) {
             throw new Error(
               `The directive "${definition.name}" fixed an attribute it was not given`,
             );
@@ -126,9 +130,13 @@ export function defineDirective<
           report(
             target ?? span,
             message,
-            value === undefined || target === undefined
+            fix === undefined || target === undefined
               ? undefined
-              : { span: target, text: `"${value.replace(/[\\"]/g, "\\$&")}"` },
+              : {
+                  span: target,
+                  text: `"${fix.value.replace(/[\\"]/g, "\\$&")}"`,
+                  unsafe: fix.unsafe ?? false,
+                },
           );
         },
       );

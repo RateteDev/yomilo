@@ -90,7 +90,7 @@ test("a list nested as deep as the check accepts is prepared", async () => {
 });
 
 test("fixes that overlap in one segment are all applied and each is listed", () => {
-  const result = yomilo.fix("# 題\n\n* 項目！！\n");
+  const result = yomilo.check("# 題\n\n* 項目！！\n", { fix: "safe" });
   expect([result.source, result.fixes.map((fix) => [fix.plugin, fix.before, fix.after])]).toEqual([
     "# 題\n\n- 項目！\n",
     [
@@ -102,9 +102,20 @@ test("fixes that overlap in one segment are all applied and each is listed", () 
 
 test("a problem without a fix leaves the source as it is", () => {
   const source = '# 回答\n\n::youtube{id="abc" title="設定"}\n';
-  expect(yomilo.fix(source)).toEqual({ source, fixes: [] });
+  const result = yomilo.check(source, { fix: "unsafe" });
+  expect([result.source, result.fixes]).toEqual([source, []]);
 });
 
 test("a code block without a language is given the text language", () => {
-  expect(yomilo.fix("# 題\n\n```\nx\n```\n").source).toBe("# 題\n\n```text\nx\n```\n");
+  expect(yomilo.check("# 題\n\n```\nx\n```\n", { fix: "safe" }).source).toBe(
+    "# 題\n\n```text\nx\n```\n",
+  );
+});
+
+test("code metadata outside a code group is removed only when unsafe fixes are asked for", () => {
+  const source = "# 題\n\n```ts title=a\nx\n```\n";
+  expect([
+    yomilo.check(source, { fix: "safe" }).source,
+    yomilo.check(source, { fix: "unsafe" }).source,
+  ]).toEqual([source, "# 題\n\n```ts\nx\n```\n"]);
 });

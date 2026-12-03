@@ -89,6 +89,7 @@ export interface RelatedLocation {
 export interface Fix {
   span: SourceSpan;
   text: string;
+  unsafe: boolean;
 }
 
 export interface Diagnostic {

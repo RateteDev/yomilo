@@ -18,7 +18,7 @@ export const callout = defineDirective({
     report(
       "type",
       "Callout type must be note, warning, or caution",
-      candidates.length === 1 ? candidates[0] : undefined,
+      candidates.length === 1 ? { value: candidates[0] as string } : undefined,
     );
   },
 });

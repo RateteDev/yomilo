@@ -15,7 +15,7 @@ import type {
   SourceSpan,
   Syntax,
 } from "./engine/types.ts";
-import type { RulePlugin } from "./rule.js";
+import type { FixInput, RulePlugin } from "./rule.js";
 
 export interface Problem {
   readonly plugin: string | null;
@@ -32,11 +32,7 @@ export interface AppliedFix {
   readonly message: string;
   readonly before: string;
   readonly after: string;
-}
-
-export interface FixResult {
-  readonly source: string;
-  readonly fixes: AppliedFix[];
+  readonly unsafe: boolean;
 }
 
 export interface FormatResult {
@@ -49,11 +45,21 @@ export interface CanonicalResult {
   readonly problems: Problem[];
 }
 
+export type FixLevel = "safe" | "unsafe";
+
 export interface CheckOptions {
   readonly idPrefix?: string;
+  readonly fix?: FixLevel;
 }
 
 export interface CheckResult {
+  readonly source: string;
+  readonly segments: Segment[];
+  readonly problems: Problem[];
+  readonly fixes: AppliedFix[];
+}
+
+interface Inspection {
   readonly segments: Segment[];
   readonly problems: Problem[];
 }
@@ -78,7 +84,6 @@ export interface Yomilo<N extends string, H = unknown> {
   readonly syntax: Syntax;
   readonly directiveNames: readonly N[];
   check(source: string, options?: CheckOptions): CheckResult;
-  fix(source: string): FixResult;
   format(source: string): FormatResult;
   checkCanonical(source: string): CanonicalResult;
   prepare(segments: readonly Segment[], host: H): Promise<RenderSegment[]>;
@@ -97,9 +102,17 @@ export function spanText(source: string, span: SourceSpan): string {
   return decoder.decode(encoder.encode(source).slice(span.start.byteOffset, span.end.byteOffset));
 }
 
-function applyFixes(source: string, problems: readonly Problem[]): FixResult {
+function applyFixes(
+  source: string,
+  problems: readonly Problem[],
+  level: FixLevel,
+): { source: string; fixes: AppliedFix[] } {
   const candidates = problems
-    .flatMap((problem) => (problem.fix === null ? [] : [{ problem, fix: problem.fix }]))
+    .flatMap((problem) =>
+      problem.fix === null || (problem.fix.unsafe && level === "safe")
+        ? []
+        : [{ problem, fix: problem.fix }],
+    )
     .sort((a, b) => a.fix.span.start.byteOffset - b.fix.span.start.byteOffset);
   const chosen: typeof candidates = [];
   for (const candidate of candidates) {
@@ -128,6 +141,7 @@ function applyFixes(source: string, problems: readonly Problem[]): FixResult {
       message: problem.message,
       before: spanText(source, fix.span),
       after: fix.text,
+      unsafe: fix.unsafe,
     })),
   };
 }
@@ -176,81 +190,80 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
     related: diagnostic.related,
     fix: diagnostic.fix,
   });
+  const inspect = (source: string, idPrefix: string): Inspection => {
+    const batch = segmentSource(wellFormed(source), null, "complete", syntax, idPrefix);
+    const reports = new Map<number, Diagnostic[]>();
+    const problems: Problem[] = [];
+    const record = (
+      plugin: string,
+      segment: Segment | null,
+      span: SourceSpan | null,
+      message: string,
+      fix: FixInput | undefined,
+    ) => {
+      const found = fix === undefined ? null : { ...fix, unsafe: fix.unsafe ?? false };
+      problems.push({ plugin, code: "plugin", message, span, related: [], fix: found });
+      if (segment === null || span === null) return;
+      const list = reports.get(segment.index) ?? [];
+      list.push({
+        class: "semantic",
+        code: "plugin",
+        message: `${plugin}: ${message}`,
+        span,
+        related: [],
+        fix: found,
+      });
+      reports.set(segment.index, list);
+    };
+    for (const segment of batch.segments) {
+      const content = segment.content;
+      if (content.kind === "rejected") {
+        problems.push(...content.value.diagnostics.map(fromDiagnostic));
+        continue;
+      }
+      if (content.kind === "block" && content.value.kind === "directive") {
+        const directive = content.value.value;
+        const plugin = directives.get(directive.name);
+        if (plugin === undefined) {
+          throw new Error(`The engine returned the undeclared directive "${directive.name}"`);
+        }
+        plugin.check(directive, segment.span, (span, message, fix) =>
+          record(plugin.name, segment, span, message, fix),
+        );
+      }
+      for (const rule of options.rules) {
+        rule.segment?.(segment, (message, fix) =>
+          record(rule.name, segment, segment.span, message, fix),
+        );
+      }
+    }
+    for (const rule of options.rules) {
+      rule.body?.({ source, segments: batch.segments, complete: true }, (segment, message, fix) =>
+        record(rule.name, segment, segment?.span ?? null, message, fix),
+      );
+    }
+    const bytes = encoder.encode(source);
+    return {
+      segments: batch.segments.map((segment) => {
+        const diagnostics = reports.get(segment.index);
+        return diagnostics === undefined ? segment : reject(bytes, segment, diagnostics);
+      }),
+      problems,
+    };
+  };
   const yomilo: Yomilo<D[number]["name"], HostOf<D>> = {
     syntax,
     directiveNames: options.directives.map((directive) => directive.name),
     check(source, checkOptions) {
-      const batch = segmentSource(
-        wellFormed(source),
-        null,
-        "complete",
-        syntax,
-        checkOptions?.idPrefix ?? "",
-      );
-      const reports = new Map<number, Diagnostic[]>();
-      const problems: Problem[] = [];
-      const record = (
-        plugin: string,
-        segment: Segment | null,
-        span: SourceSpan | null,
-        message: string,
-        fix: Fix | undefined,
-      ) => {
-        problems.push({ plugin, code: "plugin", message, span, related: [], fix: fix ?? null });
-        if (segment === null || span === null) return;
-        const list = reports.get(segment.index) ?? [];
-        list.push({
-          class: "semantic",
-          code: "plugin",
-          message: `${plugin}: ${message}`,
-          span,
-          related: [],
-          fix: fix ?? null,
-        });
-        reports.set(segment.index, list);
-      };
-      for (const segment of batch.segments) {
-        const content = segment.content;
-        if (content.kind === "rejected") {
-          problems.push(...content.value.diagnostics.map(fromDiagnostic));
-          continue;
-        }
-        if (content.kind === "block" && content.value.kind === "directive") {
-          const directive = content.value.value;
-          const plugin = directives.get(directive.name);
-          if (plugin === undefined) {
-            throw new Error(`The engine returned the undeclared directive "${directive.name}"`);
-          }
-          plugin.check(directive, segment.span, (span, message, fix) =>
-            record(plugin.name, segment, span, message, fix),
-          );
-        }
-        for (const rule of options.rules) {
-          rule.segment?.(segment, (message, fix) =>
-            record(rule.name, segment, segment.span, message, fix),
-          );
-        }
-      }
-      for (const rule of options.rules) {
-        rule.body?.({ source, segments: batch.segments, complete: true }, (segment, message, fix) =>
-          record(rule.name, segment, segment?.span ?? null, message, fix),
-        );
-      }
-      const bytes = encoder.encode(source);
-      return {
-        segments: batch.segments.map((segment) => {
-          const diagnostics = reports.get(segment.index);
-          return diagnostics === undefined ? segment : reject(bytes, segment, diagnostics);
-        }),
-        problems,
-      };
-    },
-    fix(source) {
+      const idPrefix = checkOptions?.idPrefix ?? "";
+      const level = checkOptions?.fix;
+      if (level === undefined) return { source, ...inspect(source, idPrefix), fixes: [] };
       const fixes: AppliedFix[] = [];
       let current = source;
       for (let pass = 0; pass < FIX_PASSES; pass += 1) {
-        const applied = applyFixes(current, yomilo.check(current).problems);
-        if (applied.fixes.length === 0) return { source: current, fixes };
+        const inspection = inspect(current, idPrefix);
+        const applied = applyFixes(current, inspection.problems, level);
+        if (applied.fixes.length === 0) return { source: current, ...inspection, fixes };
         fixes.push(...applied.fixes);
         current = applied.source;
       }

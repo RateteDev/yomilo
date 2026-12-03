@@ -449,7 +449,9 @@ class Mapper {
       markerWidth = count + 1;
     } else if (!raw.startsWith("- ")) {
       const [from] = this.range(node);
-      const fix = /^[*+] /.test(raw) ? { span: this.source.span(from, from + 1), text: "-" } : null;
+      const fix = /^[*+] /.test(raw)
+        ? { span: this.source.span(from, from + 1), text: "-", unsafe: false }
+        : null;
       throw new Failure(
         diagnostic("unsupported", "unsupported-syntax", span, "Unordered lists must use '- '", fix),
       );
@@ -550,7 +552,7 @@ class Mapper {
           span,
           "Code blocks require a language name",
           node.meta === null || node.meta === undefined
-            ? { span: this.source.span(fence, fence), text: "text" }
+            ? { span: this.source.span(fence, fence), text: "text", unsafe: false }
             : null,
         ),
       );
@@ -566,12 +568,15 @@ class Mapper {
       );
     }
     if (!metadata && node.meta !== null && node.meta !== undefined) {
+      const info = (first?.start ?? from) + (first?.text.length ?? 0) - raw.length + count;
+      const end = (first?.start ?? from) + (first?.text.length ?? 0);
       throw new Failure(
         diagnostic(
           "unsupported",
           "unexpected-code-metadata",
           span,
           "Code metadata is allowed only inside code entries",
+          { span: this.source.span(info, end), text: language, unsafe: true },
         ),
       );
     }

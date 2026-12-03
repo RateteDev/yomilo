@@ -1,4 +1,10 @@
-import type { BlockNode, Fix, Segment } from "./engine/types.ts";
+import type { BlockNode, Segment, SourceSpan } from "./engine/types.ts";
+
+export interface FixInput {
+  readonly span: SourceSpan;
+  readonly text: string;
+  readonly unsafe?: boolean;
+}
 
 export interface Body {
   readonly source: string;
@@ -8,10 +14,10 @@ export interface Body {
 
 export interface RulePlugin {
   readonly name: string;
-  readonly segment?: (segment: Segment, report: (message: string, fix?: Fix) => void) => void;
+  readonly segment?: (segment: Segment, report: (message: string, fix?: FixInput) => void) => void;
   readonly body?: (
     body: Body,
-    report: (segment: Segment | null, message: string, fix?: Fix) => void,
+    report: (segment: Segment | null, message: string, fix?: FixInput) => void,
   ) => void;
 }
 
