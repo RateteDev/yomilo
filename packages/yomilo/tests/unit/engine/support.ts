@@ -12,9 +12,63 @@ import type {
   Syntax,
 } from "../../../src/engine/types.ts";
 
-export const standard: Syntax = JSON.parse(
-  readFileSync(join(import.meta.dir, "../../fixtures/syntax.json"), "utf8"),
-);
+export const standard: Syntax = {
+  directives: [
+    {
+      name: "callout",
+      content: "markdown",
+      attributes: [
+        { name: "type", type: "string", required: false },
+        { name: "label", type: "string", required: false },
+      ],
+    },
+    {
+      name: "code-group",
+      content: "code-entries",
+      attributes: [],
+    },
+    {
+      name: "svg",
+      content: "text",
+      attributes: [
+        { name: "alt", type: "string", required: false },
+        { name: "caption", type: "string", required: false },
+        { name: "zoom", type: "boolean", required: false },
+      ],
+    },
+    {
+      name: "image",
+      content: "none",
+      attributes: [
+        { name: "src", type: "reference", required: true },
+        { name: "alt", type: "string", required: false },
+        { name: "ratio", type: "ratio", required: false },
+        { name: "caption", type: "string", required: false },
+        { name: "zoom", type: "boolean", required: false },
+      ],
+    },
+    {
+      name: "video",
+      content: "none",
+      attributes: [
+        { name: "src", type: "reference", required: true },
+        { name: "ratio", type: "ratio", required: false },
+        { name: "caption", type: "string", required: false },
+        { name: "loop", type: "boolean", required: false },
+      ],
+    },
+    {
+      name: "url-card",
+      content: "none",
+      attributes: [{ name: "href", type: "url", required: true }],
+    },
+    {
+      name: "tweet-card",
+      content: "none",
+      attributes: [{ name: "href", type: "url", required: true }],
+    },
+  ],
+};
 
 export const conformance = readFileSync(
   join(import.meta.dir, "../../fixtures/conformance.md"),
