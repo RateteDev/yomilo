@@ -1,4 +1,5 @@
 import type { AnyDirectivePlugin, DirectivePlugin } from "./directive.js";
+import { blankLineDiagnostics } from "./engine/blank-lines.ts";
 import { StructureError } from "./engine/diagnostic.ts";
 import { formatDocument } from "./engine/format.ts";
 import { prepareSegmentValue } from "./engine/prepare.ts";
@@ -191,9 +192,10 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
     fix: diagnostic.fix,
   });
   const inspect = (source: string, idPrefix: string): Inspection => {
-    const batch = segmentSource(wellFormed(source), null, "complete", syntax, idPrefix);
+    const text = wellFormed(source);
+    const batch = segmentSource(text, null, "complete", syntax, idPrefix);
     const reports = new Map<number, Diagnostic[]>();
-    const problems: Problem[] = [];
+    const problems: Problem[] = blankLineDiagnostics(text, batch.segments).map(fromDiagnostic);
     const record = (
       plugin: string,
       segment: Segment | null,
@@ -238,8 +240,9 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
       }
     }
     for (const rule of options.rules) {
-      rule.body?.({ source, segments: batch.segments, complete: true }, (segment, message, fix) =>
-        record(rule.name, segment, segment?.span ?? null, message, fix),
+      rule.body?.(
+        { source: text, segments: batch.segments, complete: true },
+        (segment, message, fix) => record(rule.name, segment, segment?.span ?? null, message, fix),
       );
     }
     const bytes = encoder.encode(source);

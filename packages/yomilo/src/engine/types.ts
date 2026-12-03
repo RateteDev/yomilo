@@ -74,6 +74,7 @@ export type DiagnosticCode =
   | "invalid-table"
   | "unsafe-reference"
   | "non-canonical-source"
+  | "extra-blank-line"
   | "parser-failure"
   | "missing-position"
   | "round-trip-mismatch"
@@ -124,7 +125,7 @@ export interface Link {
 }
 
 export type InlineNode =
-  | { kind: "text"; value: string }
+  | { kind: "text"; value: string; span: SourceSpan }
   | { kind: "emphasis"; value: InlineNode[] }
   | { kind: "strong"; value: InlineNode[] }
   | { kind: "code"; value: string }
@@ -321,16 +322,47 @@ export interface RenderCodeEntry {
   code: RenderCodeBlock;
 }
 
+export type RenderInlineNode =
+  | { kind: "text"; value: string }
+  | { kind: "emphasis"; value: RenderInlineNode[] }
+  | { kind: "strong"; value: RenderInlineNode[] }
+  | { kind: "code"; value: string }
+  | { kind: "link"; value: RenderLink };
+
+export interface RenderLink {
+  content: RenderInlineNode[];
+  href: string;
+}
+
+export interface RenderParagraph {
+  content: RenderInlineNode[];
+}
+
+export interface RenderTableCell {
+  content: RenderInlineNode[];
+}
+
+export interface RenderTableRow {
+  cells: RenderTableCell[];
+}
+
+export interface RenderTable {
+  id: ReferenceId;
+  align: ColumnAlignment[];
+  header: RenderTableRow;
+  rows: RenderTableRow[];
+}
+
 export interface RenderTitle {
   fold: SectionFold;
-  content: InlineNode[];
+  content: RenderInlineNode[];
 }
 
 export interface RenderSectionHeading {
   id: ReferenceId;
   level: HeadingLevel;
   fold: SectionFold;
-  content: InlineNode[];
+  content: RenderInlineNode[];
 }
 
 export interface RenderListItem {
@@ -370,11 +402,11 @@ export interface RenderDirective {
 export type RenderBlockNode =
   | { kind: "title"; value: RenderTitle }
   | { kind: "section-heading"; value: RenderSectionHeading }
-  | { kind: "paragraph"; value: Paragraph }
+  | { kind: "paragraph"; value: RenderParagraph }
   | { kind: "list"; value: RenderList }
   | { kind: "quote"; value: RenderQuote }
   | { kind: "code"; value: RenderCodeBlock }
-  | { kind: "table"; value: Table }
+  | { kind: "table"; value: RenderTable }
   | { kind: "thematic-break" }
   | { kind: "directive"; value: RenderDirective };
 

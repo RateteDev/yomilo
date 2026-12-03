@@ -20,7 +20,7 @@ function diagnosticsOf(source: string, syntax: Syntax = standard): Diagnostic[] 
 }
 
 function inlineText(value: unknown): string {
-  return JSON.stringify(value);
+  return JSON.stringify(value, (key, item) => (key === "span" ? undefined : item));
 }
 
 test("paragraph soft breaks keep newlines in every line ending style", () => {
@@ -35,7 +35,7 @@ test("paragraph soft breaks keep newlines in every line ending style", () => {
     const paragraph = block(segments[0]);
     expect(paragraph.kind).toBe("paragraph");
     if (paragraph.kind !== "paragraph") return;
-    expect(paragraph.value.content).toEqual([{ kind: "text", value: expected }]);
+    expect(paragraph.value.content).toMatchObject([{ kind: "text", value: expected }]);
     expect(formatSource(input, standard)).toBe(`${expected}\n`);
     expect(canonicalProblems(`${expected}\n`, standard)).toEqual([]);
   }
@@ -224,7 +224,7 @@ test("explicit links keep a URL as display text while bare URLs are rejected", (
   const label = complete("[https://astro.build/](https://astro.build/)\n");
   const paragraph = block(label[0]);
   if (paragraph.kind !== "paragraph") throw new Error("Expected a paragraph");
-  expect(paragraph.value.content).toEqual([
+  expect(paragraph.value.content).toMatchObject([
     {
       kind: "link",
       value: {
@@ -437,5 +437,5 @@ test("a byte order mark at the start of a block is skipped", () => {
 test("NUL characters stay in the text", () => {
   const paragraph = block(complete("a\u0000b\n")[0]);
   if (paragraph.kind !== "paragraph") throw new Error("Expected a paragraph");
-  expect(paragraph.value.content).toEqual([{ kind: "text", value: "a\u0000b" }]);
+  expect(paragraph.value.content).toMatchObject([{ kind: "text", value: "a\u0000b" }]);
 });

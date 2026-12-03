@@ -4,18 +4,40 @@ import type {
   CodeEntry,
   Directive,
   FoldIntent,
+  InlineNode,
   RenderBlockNode,
   RenderCodeEntry,
   RenderDirective,
   RenderDirectiveContent,
+  RenderInlineNode,
   RenderSegment,
   RenderSegmentContent,
+  RenderTableRow,
   SectionFold,
   Segment,
+  TableRow,
 } from "./types.ts";
 
 function sectionFold(fold: FoldIntent): SectionFold {
   return fold === "none" ? "none" : fold === "initially-open" ? "open" : "closed";
+}
+
+function inlines(nodes: readonly InlineNode[]): RenderInlineNode[] {
+  return nodes.map((node): RenderInlineNode => {
+    if (node.kind === "text") return { kind: "text", value: node.value };
+    if (node.kind === "code") return { kind: "code", value: node.value };
+    if (node.kind === "link") {
+      return {
+        kind: "link",
+        value: { content: inlines(node.value.content), href: node.value.href },
+      };
+    }
+    return { kind: node.kind, value: inlines(node.value) };
+  });
+}
+
+function row(source: TableRow): RenderTableRow {
+  return { cells: source.cells.map((cell) => ({ content: inlines(cell.content) })) };
 }
 
 function blocks(source: readonly BlockNode[]): RenderBlockNode[] {
@@ -65,7 +87,7 @@ function renderBlock(block: BlockNode): RenderBlockNode {
       const heading = block.value;
       const fold = sectionFold(heading.fold);
       if (heading.level === "h1") {
-        return { kind: "title", value: { fold, content: structuredClone(heading.content) } };
+        return { kind: "title", value: { fold, content: inlines(heading.content) } };
       }
       if (heading.id === null) throw new Error("A section heading must have a Core-assigned ID");
       return {
@@ -74,12 +96,12 @@ function renderBlock(block: BlockNode): RenderBlockNode {
           id: heading.id,
           level: heading.level,
           fold,
-          content: structuredClone(heading.content),
+          content: inlines(heading.content),
         },
       };
     }
     case "paragraph":
-      return { kind: "paragraph", value: structuredClone(block.value) };
+      return { kind: "paragraph", value: { content: inlines(block.value.content) } };
     case "list":
       return {
         kind: "list",
@@ -97,7 +119,15 @@ function renderBlock(block: BlockNode): RenderBlockNode {
     case "code":
       return { kind: "code", value: prepareCode(block.value) };
     case "table":
-      return { kind: "table", value: structuredClone(block.value) };
+      return {
+        kind: "table",
+        value: {
+          id: block.value.id,
+          align: [...block.value.align],
+          header: row(block.value.header),
+          rows: block.value.rows.map(row),
+        },
+      };
     case "thematic-break":
       return { kind: "thematic-break" };
     case "directive":

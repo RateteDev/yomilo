@@ -215,8 +215,13 @@ function tableColumns(input: string): number {
 function pushInline(nodes: InlineNode[], node: InlineNode): void {
   const previous = nodes[nodes.length - 1];
   if (previous !== undefined) {
-    if (previous.kind === "text" && node.kind === "text") {
+    if (
+      previous.kind === "text" &&
+      node.kind === "text" &&
+      previous.span.end.byteOffset === node.span.start.byteOffset
+    ) {
       previous.value += node.value;
+      previous.span = { start: previous.span.start, end: node.span.end };
       return;
     }
     if (
@@ -609,7 +614,7 @@ class Mapper {
     switch (node.type) {
       case "text":
         textSyntax(this.source, from, to, context.insideLink, diagnostics);
-        return { kind: "text", value: normalizeLineEndings(node.value) };
+        return { kind: "text", value: normalizeLineEndings(node.value), span };
       case "emphasis":
         if (!raw.startsWith("*")) throw unsupported(span, "Underscore emphasis is not supported");
         return { kind: "emphasis", value: this.inlines(node.children, context, diagnostics) };
@@ -634,7 +639,15 @@ class Mapper {
         return { kind: "link", value: { content, href: node.url } };
       }
       case "break":
-        throw unsupported(span, "Hard line breaks are not supported");
+        throw new Failure(
+          diagnostic(
+            "unsupported",
+            "unsupported-syntax",
+            span,
+            "Hard line breaks are not supported",
+            { span: this.source.span(from, to), text: "\n", unsafe: false },
+          ),
+        );
       case "delete":
         throw unsupported(span, "Strikethrough is not supported");
       case "footnoteReference":

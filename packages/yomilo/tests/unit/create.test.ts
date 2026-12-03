@@ -73,7 +73,7 @@ test("the canonical check fails on a plugin problem that the engine alone would 
 
 test("a lone surrogate in the source is read as a replacement character", () => {
   const [segment] = createYomilo({ directives: [], rules: [] }).check("a\ud800b\n").segments;
-  expect(segment?.content).toEqual({
+  expect(segment?.content).toMatchObject({
     kind: "block",
     value: { kind: "paragraph", value: { content: [{ kind: "text", value: "a\ufffdb" }] } },
   });
@@ -118,4 +118,10 @@ test("code metadata outside a code group is removed only when unsafe fixes are a
     yomilo.check(source, { fix: "safe" }).source,
     yomilo.check(source, { fix: "unsafe" }).source,
   ]).toEqual([source, "# 題\n\n```ts\nx\n```\n"]);
+});
+
+test("a hard line break is fixed to a plain line break", () => {
+  expect(yomilo.check("# 題\n\n前  \n中\\\n後\n", { fix: "safe" }).source).toBe(
+    "# 題\n\n前\n中\n後\n",
+  );
 });
