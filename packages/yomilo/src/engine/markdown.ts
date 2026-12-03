@@ -31,7 +31,7 @@ import type {
 } from "./types.ts";
 import { checkReferenceValue, textSyntax } from "./validate.ts";
 
-export interface Context {
+interface Context {
   directive: boolean;
   quote: boolean;
   insideLink: boolean;
@@ -47,7 +47,7 @@ export const DEFAULT_CONTEXT: Context = {
 
 export const DIRECTIVE_CONTEXT: Context = { ...DEFAULT_CONTEXT, directive: true };
 
-export interface Parsed {
+interface Parsed {
   frontmatter: Frontmatter | null;
   blocks: BlockNode[];
 }
@@ -236,7 +236,7 @@ const ALIGNMENTS: Record<string, ColumnAlignment> = {
   right: "right",
 };
 
-export class Mapper {
+class Mapper {
   private readonly source: Source;
   private readonly start: number;
   private readonly end: number;

@@ -287,7 +287,7 @@ const MAX_I64 = 9223372036854775807n;
 const MIN_I64 = -9223372036854775808n;
 const MAX_U32 = 4294967295n;
 
-export function parseU32(value: string): number | null {
+function parseU32(value: string): number | null {
   if (!UNSIGNED_32.test(value)) return null;
   const parsed = BigInt(value.startsWith("+") ? value.slice(1) : value);
   return parsed <= MAX_U32 ? Number(parsed) : null;
@@ -444,7 +444,7 @@ export function valid(kind: Kind, input: string): boolean {
   }
 }
 
-export function id(value: string): boolean {
+function id(value: string): boolean {
   if (value.length === 0) return false;
   for (const ch of value) {
     if (!(isAlphanumeric(ch) || ch === "_" || ch === "-" || ch === "." || ch === ":")) return false;
@@ -494,13 +494,13 @@ export function references(kind: Kind, input: string): string[] {
   }
 }
 
-export function number(value: string): number | null {
+function number(value: string): number | null {
   const prefix = numericPrefix(value);
   if (prefix === null) return null;
   return prefix[1] === value.length ? prefix[0] : null;
 }
 
-export function numericPrefix(value: string): [number, number] | null {
+function numericPrefix(value: string): [number, number] | null {
   const first = value.charAt(0);
   let end = first === "+" || first === "-" ? 1 : 0;
   const start = end;
@@ -579,7 +579,7 @@ function angle(value: string): boolean {
   return prefix !== null && ["", "deg", "rad", "grad", "turn"].includes(value.slice(prefix[1]));
 }
 
-export function functionArguments(value: string, name: string): string | null {
+function functionArguments(value: string, name: string): string | null {
   if (value.length < name.length) return null;
   if (asciiLowercase(value.slice(0, name.length)) !== name) return null;
   const opened = stripPrefix(value.slice(name.length), "(");
@@ -657,7 +657,7 @@ function color(value: string): boolean {
   return false;
 }
 
-export function paint(value: string): boolean {
+function paint(value: string): boolean {
   return (
     value === "none" ||
     value === "context-fill" ||
@@ -740,7 +740,7 @@ function aspectRatio(value: string): boolean {
   return false;
 }
 
-export function clock(input: string): number | null {
+function clock(input: string): number | null {
   const value = trim(input);
   if (value.includes(":")) {
     const parts = value.split(":");

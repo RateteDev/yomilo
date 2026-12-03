@@ -5,7 +5,7 @@ import { isVideoReference, mediaTypeOf } from "./media.js";
 
 export type MediaMode = "inline" | "link";
 
-export interface MediaBytes {
+interface MediaBytes {
   bytes: Uint8Array;
   contentType: string | null;
 }
@@ -29,7 +29,7 @@ async function request(url: string, method: "GET" | "HEAD"): Promise<Response> {
   }
 }
 
-export const defaultFetchMedia: FetchMedia = async (url) => {
+const defaultFetchMedia: FetchMedia = async (url) => {
   const response = await request(url, "GET");
   if (!response.ok) {
     throw new Error(`Failed to fetch media "${url}": HTTP ${response.status}`);
@@ -40,7 +40,7 @@ export const defaultFetchMedia: FetchMedia = async (url) => {
   };
 };
 
-export const defaultMeasureMedia: MeasureMedia = async (url) => {
+const defaultMeasureMedia: MeasureMedia = async (url) => {
   const response = await request(url, "HEAD");
   if (!response.ok) {
     return null;

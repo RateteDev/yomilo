@@ -1,10 +1,4 @@
-import type {
-  Diagnostic,
-  DiagnosticClass,
-  DiagnosticCode,
-  RelatedLocation,
-  SourceSpan,
-} from "./types.ts";
+import type { Diagnostic, DiagnosticClass, DiagnosticCode, SourceSpan } from "./types.ts";
 
 export function diagnostic(
   diagnosticClass: DiagnosticClass,
@@ -20,7 +14,7 @@ export function related(value: Diagnostic, span: SourceSpan, message: string): D
   return value;
 }
 
-export function isInvariant(value: Diagnostic): boolean {
+function isInvariant(value: Diagnostic): boolean {
   return value.code === "missing-position" || value.code === "parser-failure";
 }
 
@@ -53,7 +47,7 @@ export class StructureError extends Error {
   }
 }
 
-export type SegmentErrorKind = "invalid-cursor" | "invalid-syntax" | "invalid-id-prefix";
+type SegmentErrorKind = "invalid-cursor" | "invalid-syntax" | "invalid-id-prefix";
 
 export class SegmentError extends Error {
   readonly kind: SegmentErrorKind | "structure";
@@ -75,7 +69,7 @@ export class SegmentError extends Error {
   }
 }
 
-export type Captured<T> = { value: T } | null;
+type Captured<T> = { value: T } | null;
 
 export class DiagnosticBag {
   private readonly values: Diagnostic[] = [];
@@ -150,5 +144,3 @@ export class DiagnosticBag {
     return this.values;
   }
 }
-
-export type { RelatedLocation };

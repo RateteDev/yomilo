@@ -1,6 +1,6 @@
 import type { Element, ElementContent } from "hast";
 
-export interface CalloutOptions {
+interface CalloutOptions {
   type: string;
   labelText: string;
 }

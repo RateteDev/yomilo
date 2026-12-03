@@ -1,4 +1,4 @@
-import type { Literal } from "unist";
+import type { Literal } from "hast";
 
 declare module "hast" {
   interface Raw extends Literal {

@@ -11,7 +11,7 @@ import {
 
 type Edit = readonly [start: number, end: number, replacement: string];
 
-export interface Normalized {
+interface Normalized {
   readonly source: string;
   readonly namespaces: Set<string>;
 }

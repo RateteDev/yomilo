@@ -47,7 +47,7 @@ export interface EnumKind {
 
 export type Kind = SimpleKind | EnumKind;
 
-export function enumeration(values: string): EnumKind {
+function enumeration(values: string): EnumKind {
   return { enum: values };
 }
 

@@ -6,7 +6,7 @@ export const XLINK_NAMESPACE = "http://www.w3.org/1999/xlink";
 export const XML_NAMESPACE = "http://www.w3.org/XML/1998/namespace";
 const XMLNS_NAMESPACE = "http://www.w3.org/2000/xmlns/";
 
-export const MAX_NODES = 10_000;
+const MAX_NODES = 10_000;
 const MAX_NAMESPACES = 0xffff;
 
 export interface NamespaceBinding {
@@ -67,7 +67,7 @@ export function lookupNamespace(element: XmlElement, prefix: string | null): str
   return element.scope.find((binding) => binding.prefix === prefix)?.uri ?? null;
 }
 
-export function textPosition(text: string, offset: number): string {
+function textPosition(text: string, offset: number): string {
   const end = Math.min(offset, text.length);
   let row = 1;
   let column = 1;

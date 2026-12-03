@@ -54,7 +54,7 @@ export interface PrepareContext<H> {
   readonly host: H;
 }
 
-export interface DirectiveDefinition<
+interface DirectiveDefinition<
   N extends string,
   A extends Record<string, AttributeDeclaration>,
   H,

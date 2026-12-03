@@ -13,7 +13,7 @@ import {
 
 export type Ids = Map<string, XmlElement>;
 
-export type KindResult =
+type KindResult =
   | { readonly ok: true; readonly kind: Kind }
   | { readonly ok: false; readonly reason: string };
 

@@ -13,7 +13,7 @@ export interface RawDirective {
   span: ReturnType<Source["span"]>;
 }
 
-export type SourcePart =
+type SourcePart =
   | { kind: "markdown"; start: number; end: number }
   | { kind: "directive"; start: number; end: number; directive: RawDirective | null };
 
@@ -222,10 +222,7 @@ function blockEnd(
   return null;
 }
 
-export type FrontmatterScan =
-  | { kind: "absent" }
-  | { kind: "open" }
-  | { kind: "closed"; close: number };
+type FrontmatterScan = { kind: "absent" } | { kind: "open" } | { kind: "closed"; close: number };
 
 export function scanFrontmatter(lines: readonly Line[]): FrontmatterScan {
   const first = lines[0];

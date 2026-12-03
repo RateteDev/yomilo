@@ -21,8 +21,8 @@ type BlockValue<K extends Exclude<RenderBlockNode["kind"], "thematic-break">> = 
   RenderBlockNode,
   { kind: K }
 >["value"];
-export type Inline = BlockValue<"paragraph">["content"][number];
-export type Code = BlockValue<"code">;
+type Inline = BlockValue<"paragraph">["content"][number];
+type Code = BlockValue<"code">;
 type CodeRole = Extract<
   Code["highlighting"],
   { kind: "highlighted" }
@@ -87,7 +87,7 @@ export function unreachable(value: never): never {
   throw new Error(`Unsupported render node: ${JSON.stringify(value)}`);
 }
 
-export function codePre(code: Code): Element {
+function codePre(code: Code): Element {
   const lines: ElementContent[][] = [[]];
   const append = (value: string, role?: CodeRole): void => {
     const parts = value.split("\n");

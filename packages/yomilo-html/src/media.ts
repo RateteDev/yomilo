@@ -12,7 +12,7 @@ export function normalizeRatio(value: string): string | null {
   return `${match[1]} / ${match[2]}`;
 }
 
-export interface MediaAttributes {
+interface MediaAttributes {
   src: string | null;
   alt: string | null;
   ratio: string | null;
@@ -62,7 +62,7 @@ function buildFigure(media: HastElement, caption: string | null, zoom = false): 
   };
 }
 
-export interface BuildImageOptions {
+interface BuildImageOptions {
   eager: boolean;
 }
 
@@ -99,7 +99,7 @@ export function buildVideo(attributes: MediaAttributes): HastElement {
   return buildFigure(video, attributes.caption);
 }
 
-export const MEDIA_MIME_TYPES: Record<string, string> = {
+const MEDIA_MIME_TYPES: Record<string, string> = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
@@ -112,7 +112,7 @@ export const MEDIA_MIME_TYPES: Record<string, string> = {
   ".mov": "video/quicktime",
 };
 
-export function mediaExtensionOf(reference: string): string {
+function mediaExtensionOf(reference: string): string {
   const path = reference.split(/[?#]/)[0] ?? "";
   const dot = path.lastIndexOf(".");
   const slash = path.lastIndexOf("/");

@@ -47,7 +47,7 @@ export function isAsciiLower(code: number): boolean {
   return code >= 97 && code <= 122;
 }
 
-export function isAsciiUpper(code: number): boolean {
+function isAsciiUpper(code: number): boolean {
   return code >= 65 && code <= 90;
 }
 
