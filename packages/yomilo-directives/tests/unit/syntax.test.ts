@@ -10,10 +10,7 @@ import { video } from "@yomilo/directives/video";
 
 test("the plugins declare the syntax that the core tests run against", () => {
   const fixture = JSON.parse(
-    readFileSync(
-      new URL("../../../../crates/yomilo-core/tests/fixtures/syntax.json", import.meta.url),
-      "utf8",
-    ),
+    readFileSync(new URL("../../../yomilo/tests/fixtures/syntax.json", import.meta.url), "utf8"),
   );
   expect({
     directives: [callout, codeGroup, svg, image, video, urlCard, tweetCard].map(

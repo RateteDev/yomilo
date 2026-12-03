@@ -1,3 +1,0 @@
-[workspace]
-members = ["crates/yomilo-core", "crates/yomilo-tools", "crates/yomilo-wasm"]
-resolver = "3"

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import type { SvgCheck, ValidatedSvg } from "@yomilo/wasm";
 import { SaxesParser } from "saxes";
+import type { SvgCheck, ValidatedSvg } from "../../../src/svg/index.ts";
 import { checkSvg, namespaceSvg } from "../../../src/svg/index.ts";
 
 interface Parsed {

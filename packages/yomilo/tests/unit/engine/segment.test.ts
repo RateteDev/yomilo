@@ -328,7 +328,7 @@ test("an undeclared directive in the source is rejected without failing the call
   expect(kinds(segments)).toEqual(["rejected"]);
 });
 
-test("reference ID counters are bounded by 32-bit integers like the WASM engine", () => {
+test("reference ID counters are bounded by 32-bit integers", () => {
   const ids = (section: number): Cursor => ({
     offset: 0,
     nextIndex: 0,

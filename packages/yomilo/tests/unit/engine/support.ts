@@ -3,14 +3,11 @@ import { join } from "node:path";
 import type { BlockNode, Segment, SegmentContent, Syntax } from "../../../src/engine/index.ts";
 
 export const standard: Syntax = JSON.parse(
-  readFileSync(
-    join(import.meta.dir, "../../../../../crates/yomilo-core/tests/fixtures/syntax.json"),
-    "utf8",
-  ),
+  readFileSync(join(import.meta.dir, "../../fixtures/syntax.json"), "utf8"),
 );
 
 export const conformance = readFileSync(
-  join(import.meta.dir, "../../../../../crates/yomilo-core/tests/fixtures/conformance.md"),
+  join(import.meta.dir, "../../fixtures/conformance.md"),
   "utf8",
 );
 

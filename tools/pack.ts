@@ -39,9 +39,6 @@ const directories = (manifest.workspaces ?? [])
   .sort();
 if (directories.length === 0) throw new Error("配布するパッケージが無い");
 
-const wasm = join(root, "crates/yomilo-wasm/pkg/yomilo_wasm_bg.wasm");
-if (!existsSync(wasm)) throw new Error("WASMが未生成。先に just wasm-build を実行する");
-
 function pin(deps: Record<string, string> | undefined): void {
   if (!deps) return;
   for (const [name, range] of Object.entries(deps)) {

@@ -5,7 +5,7 @@
 <rect width="960" height="430" fill="#ffffff"/>
 
 <rect x="200" y="85" width="370" height="170" rx="16" fill="#ddf4ff" fill-opacity="0.45" stroke="#0969DA" stroke-width="1.2" stroke-dasharray="6 4"/>
-<text x="215" y="106" font-size="12" font-weight="700" fill="#0969DA" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">@yomilo/wasm</text>
+<text x="215" y="106" font-size="12" font-weight="700" fill="#0969DA" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">@yomilo/core</text>
 <rect x="580" y="85" width="180" height="170" rx="16" fill="#dafbe1" fill-opacity="0.45" stroke="#1a7f37" stroke-width="1.2" stroke-dasharray="6 4"/>
 <text x="595" y="106" font-size="12" font-weight="700" fill="#1a7f37" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">@yomilo/html</text>
 

@@ -7,12 +7,8 @@
       "devDependencies": {
         "@biomejs/biome": "2.5.10",
         "@types/bun": "1.4.3",
-        "@yomilo/wasm": "workspace:*",
         "typescript": "6.0.2",
       },
-    },
-    "crates/yomilo-wasm": {
-      "name": "@yomilo/wasm",
     },
     "packages/yomilo": {
       "name": "@yomilo/core",
@@ -135,8 +131,6 @@
     "@yomilo/rules": ["@yomilo/rules@workspace:packages/yomilo-rules"],
 
     "@yomilo/theme": ["@yomilo/theme@workspace:packages/yomilo-theme"],
-
-    "@yomilo/wasm": ["@yomilo/wasm@workspace:crates/yomilo-wasm"],
 
     "boolbase": ["boolbase@2.0.0", "", {}, "sha512-DkVaaQHymRhpYEYo9x1oo7Q7B0Y6KJUsjm3c9eTyFDby4MHLBTwZ6ZDWBel5zrYxj1WsZgC5oLpiz+93MluXeA=="],
 

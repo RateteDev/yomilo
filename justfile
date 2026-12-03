@@ -16,42 +16,22 @@ install:
 check:
     bunx biome check .
 
-# Run Rust checks without requiring Bun or HTML assets
-[group('Rust')]
-core-ci:
-    cargo fmt --all -- --check
-    cargo test --workspace --locked
-
-# Prepare WASM and exported types explicitly before JS consumers run
-[group('WASM')]
-wasm-build:
-    bash crates/yomilo-wasm/build.sh
-
-# Check the JS workspace independently of Rust tests
-[group('HTML')]
+# Check the TS workspace: formatting, types and unit tests
+[group('TS')]
 html-ci: check
     bunx tsc --project packages/yomilo/tsconfig.json --noEmit
     bunx tsc --project packages/yomilo-directives/tsconfig.json --noEmit
     bunx tsc --project packages/yomilo-html/tsconfig.json --noEmit
     bunx tsc --project packages/yomilo-rules/tsconfig.json --noEmit
     bun test packages/yomilo/tests/unit/ packages/yomilo-directives/tests/unit/ packages/yomilo-html/tests/unit/ packages/yomilo-rules/tests/unit/
-    node crates/yomilo-wasm/smoke.mjs crates/yomilo-core/tests/fixtures/conformance.md > /dev/null
 
-# Aggregate the independent checks; WASM preparation is not implicit
+# Run every local check
 [group('CI')]
-ci-local:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    just core-ci & rust_pid=$!
-    just html-ci & html_pid=$!
-    failed=0
-    wait "$rust_pid" || failed=1
-    wait "$html_pid" || failed=1
-    exit "$failed"
+ci-local: html-ci
 
 # Pack each package into dist/ as the tarballs attached to a GitHub Release
 [group('Release')]
-pack: wasm-build
+pack:
     bun tools/pack.ts
 
 # Publish the tarballs of the pushed tag v{version} as a GitHub Release
