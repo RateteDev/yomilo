@@ -1,7 +1,6 @@
 import type { AttributeValue, RenderBlockNode, RenderDirective } from "@yomilo/core";
 import type { MediaDelivery } from "@yomilo/directives/media";
 import type { Element, ElementContent, Text } from "hast";
-import { normalizeEngineInlineSoftbreaks } from "./engine-inline-softbreaks.js";
 import type { Diagnostic } from "./types.js";
 
 export interface DirectiveHtmlContext {
@@ -50,33 +49,20 @@ export function resolveEngineMedia(delivery: MediaDelivery): string {
 }
 
 export function inlineNodes(nodes: Inline[]): ElementContent[] {
-  const result = buildInlineNodes(nodes);
-  normalizeEngineInlineSoftbreaks(result);
-  return result;
-}
-
-export function inlineText(value: string): Text {
-  const node = text(value);
-  normalizeEngineInlineSoftbreaks([node]);
-  return node;
-}
-
-function buildInlineNodes(nodes: Inline[]): ElementContent[] {
-  return nodes.map((node) => {
+  return nodes.flatMap((node): ElementContent[] => {
     switch (node.kind) {
       case "text":
-        return text(node.value);
+        return node.value
+          .split(/[ \t]*\n[ \t]*/)
+          .flatMap((line, index) => (index === 0 ? [text(line)] : [element("br"), text(line)]))
+          .filter((part) => part.type !== "text" || part.value !== "");
       case "code":
-        return element("code", {}, [text(node.value)]);
+        return [element("code", {}, [text(node.value)])];
       case "emphasis":
       case "strong":
-        return element(
-          node.kind === "emphasis" ? "em" : "strong",
-          {},
-          buildInlineNodes(node.value),
-        );
+        return [element(node.kind === "emphasis" ? "em" : "strong", {}, inlineNodes(node.value))];
       case "link":
-        return element("a", { href: node.value.href }, buildInlineNodes(node.value.content));
+        return [element("a", { href: node.value.href }, inlineNodes(node.value.content))];
       default:
         return unreachable(node);
     }

@@ -1,4 +1,4 @@
-import { codeBlock, type DirectiveHtml, element, inlineText } from "../render-parts.js";
+import { codeBlock, type DirectiveHtml, element } from "../render-parts.js";
 
 export const codeGroupHtml: DirectiveHtml = (directive) => {
   const content = directive.content;
@@ -9,7 +9,7 @@ export const codeGroupHtml: DirectiveHtml = (directive) => {
     element(
       "div",
       { className: ["code-group"] },
-      content.value.map((entry) => codeBlock(entry.code, inlineText(entry.label).value)),
+      content.value.map((entry) => codeBlock(entry.code, entry.label)),
     ),
   ];
 };

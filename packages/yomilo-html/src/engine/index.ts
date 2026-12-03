@@ -20,7 +20,6 @@ export {
   type DirectiveHtmlRenderers,
   dataOf,
   element,
-  inlineText,
   ratioAttribute,
   resolveEngineMedia,
   stringAttribute,

@@ -7,8 +7,8 @@ import {
   type DirectiveHtml,
   dataOf,
   element,
-  inlineText,
   stringAttribute,
+  text,
 } from "../render-parts.js";
 import { MOTION_ELEMENTS } from "../svg-motion.js";
 
@@ -41,7 +41,7 @@ function svgFigure(svg: Svg): Element {
     [
       stage,
       ...(svg.caption
-        ? [element("figcaption", { className: ["media-caption"] }, [inlineText(svg.caption)])]
+        ? [element("figcaption", { className: ["media-caption"] }, [text(svg.caption)])]
         : []),
     ],
   );
