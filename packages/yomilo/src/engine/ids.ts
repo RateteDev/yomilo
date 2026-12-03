@@ -6,14 +6,6 @@ export function emptyCounters(): IdCounters {
   return { section: 0, parent: null, child: 0, code: 0, table: 0, directives: {} };
 }
 
-export function cloneCounters(counters: IdCounters): IdCounters {
-  const directives: Record<string, number> = {};
-  for (const name of Object.keys(counters.directives).sort()) {
-    directives[name] = counters.directives[name] as number;
-  }
-  return { ...counters, directives };
-}
-
 type Counter = "section" | "child" | "code" | "table";
 
 function next(

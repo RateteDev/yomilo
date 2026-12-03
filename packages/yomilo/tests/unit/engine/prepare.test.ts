@@ -288,14 +288,8 @@ test("highlighting never needs a trailing newline and tolerates unusual input", 
 });
 
 test("preparing a segment turns headings into titles and section headings", () => {
-  const batch = segment(
-    "# 題\n\n## 一\n\n### > 閉\n\n### v 開\n\n### 通常\n",
-    null,
-    "complete",
-    standard,
-    "",
-  );
-  const prepared = batch.segments.map((item) => prepareSegment(item));
+  const batch = segment("# 題\n\n## 一\n\n### > 閉\n\n### v 開\n\n### 通常\n", standard, "");
+  const prepared = batch.map((item) => prepareSegment(item));
   expect(prepared.map((item) => item.index)).toEqual([0, 1, 2, 3, 4]);
   expect(
     prepared.map((item) => (item.content.kind === "block" ? item.content.value : null)),
@@ -341,8 +335,8 @@ test("preparing a segment turns headings into titles and section headings", () =
 });
 
 test("preparing keeps directive attributes, nested blocks and code entries", () => {
-  const batch = segment(conformance, null, "complete", standard, "p-");
-  const prepared = batch.segments.map((item) => prepareSegment(item));
+  const batch = segment(conformance, standard, "p-");
+  const prepared = batch.map((item) => prepareSegment(item));
   const directives: RenderBlockNode[] = [];
   const visit = (nodes: readonly RenderBlockNode[]) => {
     for (const node of nodes) {
@@ -377,24 +371,24 @@ test("preparing keeps directive attributes, nested blocks and code entries", () 
 });
 
 test("preparing passes frontmatter and rejected segments through unchanged", () => {
-  const batch = segment("---\na: 1\n---\n\n**bad\n", null, "complete", standard, "");
-  const [frontmatter, rejected] = batch.segments.map((item) => prepareSegment(item));
+  const batch = segment("---\na: 1\n---\n\n**bad\n", standard, "");
+  const [frontmatter, rejected] = batch.map((item) => prepareSegment(item));
   expect(frontmatter).toEqual({
     index: 0,
     content: { kind: "frontmatter", value: { format: "yaml", value: "a: 1" } },
   });
   expect(rejected?.content.kind).toBe("rejected");
-  expect(JSON.stringify(rejected?.content)).toBe(JSON.stringify(batch.segments[1]?.content));
+  expect(JSON.stringify(rejected?.content)).toBe(JSON.stringify(batch[1]?.content));
 });
 
 test("preparing does not modify its input or share its inline nodes", () => {
-  const batch = segment("# 題\n\n段落 *強調*\n\n| a |\n| - |\n", null, "complete", standard, "");
-  const before = JSON.stringify(batch.segments);
-  const prepared = batch.segments.map((item) => prepareSegment(item));
-  expect(JSON.stringify(batch.segments)).toBe(before);
+  const batch = segment("# 題\n\n段落 *強調*\n\n| a |\n| - |\n", standard, "");
+  const before = JSON.stringify(batch);
+  const prepared = batch.map((item) => prepareSegment(item));
+  expect(JSON.stringify(batch)).toBe(before);
   const paragraph = prepared[1]?.content;
   if (paragraph?.kind === "block" && paragraph.value.kind === "paragraph") {
     paragraph.value.value.content.length = 0;
   }
-  expect(JSON.stringify(batch.segments)).toBe(before);
+  expect(JSON.stringify(batch)).toBe(before);
 });

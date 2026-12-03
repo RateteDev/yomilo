@@ -9,9 +9,9 @@ function meaning(document: StructuredDocument): string {
 }
 
 function structureOnce(text: string, syntax: Syntax): StructuredDocument {
-  let batch: ReturnType<typeof segmentSource>;
+  let segments: ReturnType<typeof segmentSource>;
   try {
-    batch = segmentSource(text, null, "complete", syntax, "");
+    segments = segmentSource(text, syntax, "");
   } catch (error) {
     if (!(error instanceof SegmentError)) throw error;
     if (error.structure !== null) throw error.structure;
@@ -25,14 +25,12 @@ function structureOnce(text: string, syntax: Syntax): StructuredDocument {
         ),
       );
     }
-    throw new Error(
-      `the initial cursor and the empty ID prefix are always valid: ${error.message}`,
-    );
+    throw new Error(`the empty ID prefix is always valid: ${error.message}`);
   }
   let frontmatter: Frontmatter | null = null;
   const blocks: BlockNode[] = [];
   const rejected: Diagnostic[] = [];
-  for (const segment of batch.segments) {
+  for (const segment of segments) {
     const content = segment.content;
     if (content.kind === "frontmatter") frontmatter = content.value;
     else if (content.kind === "block") blocks.push(content.value);

@@ -1,39 +1,7 @@
 import { expect, test } from "bun:test";
 import { segmentSource as segment } from "../../../src/engine/segment.ts";
-import type { Cursor, Segment } from "../../../src/engine/types.ts";
-import { block, complete, conformance, empty, kinds, standard } from "./support.ts";
-
-function streamed(source: string, step: number): Segment[] {
-  const encoder = new TextEncoder();
-  const bytes = encoder.encode(source);
-  const segments: Segment[] = [];
-  let cursor: Cursor | null = null;
-  let end = 0;
-  while (end < bytes.length) {
-    end = Math.min(end + step, bytes.length);
-    while (end < bytes.length && ((bytes[end] as number) & 0xc0) === 0x80) end += 1;
-    const batch = segment(
-      new TextDecoder().decode(bytes.slice(0, end)),
-      cursor,
-      "partial",
-      standard,
-      "",
-    );
-    segments.push(...batch.segments);
-    cursor = batch.cursor;
-  }
-  segments.push(...segment(source, cursor, "complete", standard, "").segments);
-  return segments;
-}
-
-test("streamed input confirms the same segments as the complete source", () => {
-  const violations =
-    "## 節\n\nこれは**重要。**次の文。\n\n1. 項目\n\n2. 項目\n\n| a | b |\n|---|---|\n| 1 |\n\n```rust\nfn main() {}\n```\n\n### 小節\n";
-  for (const source of [conformance, violations]) {
-    const expected = complete(source);
-    for (const step of [1, 3, 17]) expect(streamed(source, step)).toEqual(expected);
-  }
-});
+import type { Segment } from "../../../src/engine/types.ts";
+import { block, complete, empty, kinds, standard } from "./support.ts";
 
 test("a violation rejects only its own segment with its source and position", () => {
   const source = "## 節\n\n前の段落。\n\nこれは**重要。**次の文。\n\n- 後の項目\n";
@@ -45,53 +13,6 @@ test("a violation rejects only its own segment with its source and position", ()
   expect(content.value.diagnostics).toHaveLength(1);
   expect(content.value.diagnostics[0]?.code).toBe("invalid-inline-syntax");
   expect(content.value.diagnostics[0]?.span.start.line).toBe(5);
-});
-
-test("partial input leaves the growing tail pending until completed", () => {
-  const source = "前の段落。\n\n```rust\nfn main() {\n";
-  const batch = segment(source, null, "partial", standard, "");
-  expect(kinds(batch.segments)).toEqual(["paragraph"]);
-  expect(batch.pending).toBe("```rust\nfn main() {\n");
-  const rest = segment(source, batch.cursor, "complete", standard, "");
-  expect(kinds(rest.segments)).toEqual(["rejected"]);
-  expect(rest.pending).toBe("");
-});
-
-test("a line that has not ended yet is never analysed in partial input", () => {
-  const first = segment("1. 項目\n\n2", null, "partial", standard, "");
-  expect(kinds(first.segments)).toEqual([]);
-  expect(first.pending).toBe("1. 項目\n\n2");
-  const next = segment("1. 項目\n\n2. 項目\n\n段落\n", first.cursor, "partial", standard, "");
-  expect(kinds(next.segments)).toEqual(["list"]);
-});
-
-test("a partial source that may still become frontmatter stays pending", () => {
-  const open = segment("---\ntitle: x\n", null, "partial", standard, "");
-  expect(open.segments).toEqual([]);
-  expect(open.pending).toBe("---\ntitle: x\n");
-  expect(open.cursor.offset).toBe(0);
-  const closed = segment("---\ntitle: x\n---\n\n# 題\n", null, "complete", standard, "");
-  expect(kinds(closed.segments)).toEqual(["frontmatter", "heading"]);
-});
-
-test("the cursor carries a UTF-8 byte offset and the next index", () => {
-  const batch = segment("一つ目の段落。\n\n二つ目\n", null, "partial", standard, "");
-  expect(kinds(batch.segments)).toEqual(["paragraph"]);
-  expect(batch.cursor.offset).toBe(new TextEncoder().encode("一つ目の段落。\n\n").length);
-  expect(batch.cursor.nextIndex).toBe(1);
-  expect(batch.pending).toBe("二つ目\n");
-});
-
-test("a cursor from another source is refused instead of misreading", () => {
-  const batch = segment("一つ目の段落。\n\n二つ目\n", null, "partial", standard, "");
-  const message = "The cursor does not point to a segment boundary of this source";
-  expect(() => segment("短い", batch.cursor, "partial", standard, "")).toThrow(message);
-  expect(() =>
-    segment("あ\n\nい\n", { ...batch.cursor, offset: 1 }, "partial", standard, ""),
-  ).toThrow(message);
-  expect(() =>
-    segment("abc\n\ndef\n", { ...batch.cursor, offset: 2 }, "partial", standard, ""),
-  ).toThrow(message);
 });
 
 test("spans use UTF-8 byte offsets with line and code point columns", () => {
@@ -154,25 +75,6 @@ test("a third level heading before any section takes a section number", () => {
   expect(ids).toEqual(["section-01", "section-02"]);
 });
 
-test("reference IDs continue across calls through the cursor", () => {
-  const first = segment("## 一\n\n```text\nx\n```\n\n## 二\n", null, "partial", standard, "");
-  const second = segment(
-    "## 一\n\n```text\nx\n```\n\n## 二\n\n```text\ny\n```\n",
-    first.cursor,
-    "complete",
-    standard,
-    "",
-  );
-  const all = [...first.segments, ...second.segments];
-  const ids = all.map((item) => {
-    const value = block(item);
-    return value.kind === "heading" || value.kind === "code" ? value.value.id : undefined;
-  });
-  expect(ids).toEqual(["section-01", "code-block-001", "section-02", "code-block-002"]);
-  expect(second.cursor.ids.code).toBe(2);
-  expect(second.cursor.ids.section).toBe(2);
-});
-
 test("counts that overflow a reference ID reject the segment and keep counting", () => {
   const sections = Array.from({ length: 100 }, (_, index) => `## 節${index}`).join("\n\n");
   const segments = complete(`${sections}\n`);
@@ -206,13 +108,12 @@ test("a directive named like a built-in counter keeps its own counter", () => {
   const syntax = {
     directives: [{ name: "constructor", content: "none" as const, attributes: [] }],
   };
-  const batch = segment("::constructor{}\n\n::constructor{}\n", null, "complete", syntax, "");
-  const ids = batch.segments.map((item) => {
+  const segments = segment("::constructor{}\n\n::constructor{}\n", syntax, "");
+  const ids = segments.map((item) => {
     const value = block(item);
     return value.kind === "directive" ? value.value.id : undefined;
   });
   expect(ids).toEqual(["constructor-001", "constructor-002"]);
-  expect(batch.cursor.ids.directives).toEqual({ constructor: 2 });
 });
 
 test("the source must stay within the supported size", () => {

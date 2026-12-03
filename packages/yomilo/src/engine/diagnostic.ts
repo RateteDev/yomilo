@@ -48,7 +48,7 @@ export class StructureError extends Error {
   }
 }
 
-type SegmentErrorKind = "invalid-cursor" | "invalid-syntax" | "invalid-id-prefix";
+type SegmentErrorKind = "invalid-syntax" | "invalid-id-prefix";
 
 export class SegmentError extends Error {
   readonly kind: SegmentErrorKind | "structure";

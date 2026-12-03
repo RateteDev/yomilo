@@ -9,7 +9,6 @@ export interface FixInput {
 export interface Body {
   readonly source: string;
   readonly segments: readonly Segment[];
-  readonly complete: boolean;
 }
 
 export interface RulePlugin {

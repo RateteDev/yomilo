@@ -193,9 +193,9 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
   });
   const inspect = (source: string, idPrefix: string): Inspection => {
     const text = wellFormed(source);
-    const batch = segmentSource(text, null, "complete", syntax, idPrefix);
+    const segments = segmentSource(text, syntax, idPrefix);
     const reports = new Map<number, Diagnostic[]>();
-    const problems: Problem[] = blankLineDiagnostics(text, batch.segments).map(fromDiagnostic);
+    const problems: Problem[] = blankLineDiagnostics(text, segments).map(fromDiagnostic);
     const record = (
       plugin: string,
       segment: Segment | null,
@@ -217,7 +217,7 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
       });
       reports.set(segment.index, list);
     };
-    for (const segment of batch.segments) {
+    for (const segment of segments) {
       const content = segment.content;
       if (content.kind === "rejected") {
         problems.push(...content.value.diagnostics.map(fromDiagnostic));
@@ -240,14 +240,13 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
       }
     }
     for (const rule of options.rules) {
-      rule.body?.(
-        { source: text, segments: batch.segments, complete: true },
-        (segment, message, fix) => record(rule.name, segment, segment?.span ?? null, message, fix),
+      rule.body?.({ source: text, segments }, (segment, message, fix) =>
+        record(rule.name, segment, segment?.span ?? null, message, fix),
       );
     }
     const bytes = encoder.encode(source);
     return {
-      segments: batch.segments.map((segment) => {
+      segments: segments.map((segment) => {
         const diagnostics = reports.get(segment.index);
         return diagnostics === undefined ? segment : reject(bytes, segment, diagnostics);
       }),

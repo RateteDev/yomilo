@@ -109,7 +109,7 @@ export function block(segment: Segment | undefined): BlockNode {
 }
 
 export function complete(source: string, syntax: Syntax = standard, prefix = ""): Segment[] {
-  return segmentSource(source, null, "complete", syntax, prefix).segments;
+  return segmentSource(source, syntax, prefix);
 }
 
 export function formatSource(source: string, syntax: Syntax): string {

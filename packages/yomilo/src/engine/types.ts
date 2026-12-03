@@ -17,8 +17,6 @@ export interface Syntax {
   directives: DirectiveSyntax[];
 }
 
-export type InputState = "partial" | "complete";
-
 export interface IdCounters {
   section: number;
   parent: number | null;
@@ -26,12 +24,6 @@ export interface IdCounters {
   code: number;
   table: number;
   directives: Record<string, number>;
-}
-
-export interface Cursor {
-  offset: number;
-  nextIndex: number;
-  ids: IdCounters;
 }
 
 export interface SourcePoint {
@@ -231,12 +223,6 @@ export interface Segment {
   index: number;
   content: SegmentContent;
   span: SourceSpan;
-}
-
-export interface SegmentBatch {
-  segments: Segment[];
-  pending: string;
-  cursor: Cursor;
 }
 
 export type SectionFold = "none" | "open" | "closed";
