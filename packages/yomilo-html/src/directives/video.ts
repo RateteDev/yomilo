@@ -4,8 +4,8 @@ import {
   booleanAttribute,
   type DirectiveHtml,
   dataOf,
+  mediaSource,
   ratioAttribute,
-  resolveEngineMedia,
   stringAttribute,
 } from "../render-parts.js";
 
@@ -13,7 +13,7 @@ export const videoHtml: DirectiveHtml = (directive) => {
   const caption = stringAttribute(directive, "caption");
   return [
     buildVideo({
-      src: resolveEngineMedia(dataOf<VideoData>(directive).delivery),
+      src: mediaSource(dataOf<VideoData>(directive).delivery),
       alt: null,
       ratio: ratioAttribute(directive, "ratio"),
       caption: caption === null ? null : caption,

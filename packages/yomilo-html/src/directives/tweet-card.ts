@@ -1,94 +1,132 @@
-import type { TweetData, TweetState } from "@yomilo/directives/tweet-card";
-import type { Element } from "hast";
+import type { TweetData, TweetMedia, TweetState } from "@yomilo/directives/tweet-card";
+import type { Element, ElementContent } from "hast";
 import {
   type DirectiveHtml,
   dataOf,
-  resolveEngineMedia,
+  element,
+  mediaSource,
   stringAttribute,
+  text,
 } from "../render-parts.js";
-import { buildTweetCard } from "../tweet-card-build.js";
-import type { Diagnostic } from "../types.js";
 import { buildUrlCard } from "../url-card.js";
 
-function tweetDate(value: TweetData["createdAt"]): string {
-  const date = new Date(
-    value.kind === "unix-seconds"
-      ? value.value * 1000
-      : value.kind === "unix-milliseconds"
-        ? value.value
-        : value.value,
-  );
+export interface TweetCardHtmlOptions {
+  readonly timeZone: string;
+}
+
+const GRID = ["single", "double", "triple", "quad"] as const;
+
+function count(value: number): string {
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  if (value >= 1_000) return `${(value / 1_000).toFixed(1).replace(/\.0$/, "")}K`;
+  return String(value);
+}
+
+function postedAt(value: TweetData["createdAt"], format: Intl.DateTimeFormat): Element {
+  const date = new Date(value.kind === "unix-seconds" ? value.value * 1000 : value.value);
   if (Number.isNaN(date.getTime())) {
-    if (value.kind === "original") return value.value;
+    if (value.kind === "original") {
+      return element("span", { className: ["tweet-card__date"] }, [text(value.value)]);
+    }
     throw new Error("Invalid tweet timestamp");
   }
-  const jst = new Date(date.getTime() + 9 * 60 * 60 * 1000);
-  const pad = (n: number): string => String(n).padStart(2, "0");
-  return `${jst.getUTCFullYear()}/${pad(jst.getUTCMonth() + 1)}/${pad(jst.getUTCDate())} ${pad(jst.getUTCHours())}:${pad(jst.getUTCMinutes())}`;
+  return element("time", { className: ["tweet-card__date"], dateTime: date.toISOString() }, [
+    text(format.format(date)),
+  ]);
 }
 
-function tweetCard(href: string, tweet: TweetData, diagnostics: Diagnostic[]): Element {
-  const media = tweet.media.flatMap((item) => {
-    const preview = item.kind === "video" ? item.poster : item.delivery;
-    if (!preview) {
-      diagnostics.push({ level: "warning", message: `Tweet video has no poster: ${href}` });
-      return [];
-    }
-    return [
-      {
-        type: item.kind === "video" ? ("video" as const) : ("photo" as const),
-        url: resolveEngineMedia(preview),
-        altText: item.alt,
-        width: item.dimensions?.width ?? 0,
-        height: item.dimensions?.height ?? 0,
-      },
-    ];
-  });
-  const card = buildTweetCard({
-    id: tweet.id,
-    text: tweet.text,
-    authorName: tweet.author.name,
-    authorHandle: tweet.author.handle,
-    authorAvatarUrl: tweet.author.avatar ? resolveEngineMedia(tweet.author.avatar) : "",
-    isVerified: false,
-    createdAt: tweetDate(tweet.createdAt),
-    favoriteCount: tweet.counts.likes ?? 0,
-    conversationCount: tweet.counts.replies ?? 0,
-    inReplyToHandle: null,
-    media,
-    quotedTweet: null,
-    permalink: href,
-  });
-  const prune = (node: Element): void => {
-    node.children = node.children.filter((child) => {
-      if (child.type !== "element") return true;
-      const classes = child.properties.className;
-      if (Array.isArray(classes)) {
-        if (classes.includes("tweet-card__avatar") && !tweet.author.avatar) return false;
-        if (classes.includes("tweet-card__stat--like") && tweet.counts.likes === null) return false;
-        if (classes.includes("tweet-card__stat--reply") && tweet.counts.replies === null)
-          return false;
-      }
-      if (child.tagName === "img") {
-        if (child.properties.width === "0") delete child.properties.width;
-        if (child.properties.height === "0") delete child.properties.height;
-      }
-      prune(child);
-      return true;
-    });
-  };
-  prune(card);
-  return card;
+function mediaItem(item: TweetMedia): Element {
+  const preview = item.kind === "video" ? item.poster : item.delivery;
+  const size = item.dimensions;
+  const image =
+    preview === null
+      ? []
+      : [
+          element("img", {
+            src: mediaSource(preview),
+            alt: item.alt ?? "",
+            loading: "lazy",
+            ...(size === null
+              ? {}
+              : { dataIntrinsicWidth: size.width, dataIntrinsicHeight: size.height }),
+          }),
+        ];
+  const classes = ["tweet-card__media-item"];
+  if (item.kind === "video") classes.push("tweet-card__media-video");
+  return element("div", { className: classes }, image);
 }
 
-export const tweetCardHtml: DirectiveHtml = (directive, context) => {
-  const href = stringAttribute(directive, "href");
-  if (href === null) throw new Error(`Directive ${directive.id} has no href`);
-  const state = dataOf<TweetState>(directive);
-  if (state.state === "available") {
-    return [tweetCard(href, state.value, context.diagnostics)];
+function stat(kind: "like" | "reply", value: number | null): Element[] {
+  if (value === null) return [];
+  return [
+    element("span", { className: ["tweet-card__stat", `tweet-card__stat--${kind}`] }, [
+      text(count(value)),
+    ]),
+  ];
+}
+
+function tweetCard(href: string, tweet: TweetData, format: Intl.DateTimeFormat): Element {
+  const { author, media } = tweet;
+  const body: ElementContent[] = [
+    element("div", { className: ["tweet-card__text"] }, [text(tweet.text)]),
+  ];
+  if (media.length > 0) {
+    const grid = GRID[Math.min(media.length, GRID.length) - 1] as string;
+    body.push(
+      element(
+        "div",
+        { className: ["tweet-card__media", `tweet-card__media--${grid}`] },
+        media.map(mediaItem),
+      ),
+    );
   }
-  const card = buildUrlCard(href, { title: null, favicon: null });
-  card.properties.dataIconState = "missing";
-  return [card];
-};
+  return element(
+    "a",
+    { className: ["tweet-card"], href, target: "_blank", rel: ["noopener", "noreferrer"] },
+    [
+      element("div", { className: ["tweet-card__header"] }, [
+        ...(author.avatar === null
+          ? []
+          : [
+              element("img", {
+                className: ["tweet-card__avatar"],
+                src: mediaSource(author.avatar),
+                alt: "",
+                loading: "lazy",
+              }),
+            ]),
+        element("div", { className: ["tweet-card__author"] }, [
+          element("span", { className: ["tweet-card__name"] }, [text(author.name)]),
+          element("span", { className: ["tweet-card__handle"] }, [text(`@${author.handle}`)]),
+        ]),
+      ]),
+      element("div", { className: ["tweet-card__body"] }, body),
+      element("div", { className: ["tweet-card__footer"] }, [
+        postedAt(tweet.createdAt, format),
+        ...stat("like", tweet.counts.likes),
+        ...stat("reply", tweet.counts.replies),
+      ]),
+    ],
+  );
+}
+
+export function tweetCardHtml(options: TweetCardHtmlOptions): DirectiveHtml {
+  const format = new Intl.DateTimeFormat("ja-JP", {
+    timeZone: options.timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  return (directive) => {
+    const href = stringAttribute(directive, "href");
+    if (href === null) throw new Error(`Directive ${directive.id} has no href`);
+    const state = dataOf<TweetState>(directive);
+    if (state.state === "available") return [tweetCard(href, state.value, format)];
+    const card = buildUrlCard(href, { title: null, favicon: null });
+    card.properties.dataIconState = "missing";
+    return [card];
+  };
+}

@@ -2,7 +2,7 @@ import type { Element, ElementContent } from "hast";
 
 export function buildUrlCard(
   url: string,
-  ogp: { title: string | null; favicon: string | null },
+  page: { title: string | null; favicon: string | null },
 ): Element {
   const displayUrl = (() => {
     try {
@@ -21,7 +21,7 @@ export function buildUrlCard(
       type: "element",
       tagName: "span",
       properties: { className: ["url-card__title"] },
-      children: [{ type: "text", value: ogp.title ?? displayUrl }],
+      children: [{ type: "text", value: page.title ?? displayUrl }],
     },
   ];
 
@@ -42,12 +42,12 @@ export function buildUrlCard(
       rel: ["noopener", "noreferrer"],
     },
     children: [
-      ...(ogp.favicon
+      ...(page.favicon
         ? [
             {
               type: "element" as const,
               tagName: "img",
-              properties: { className: ["url-card__favicon"], src: ogp.favicon, alt: "" },
+              properties: { className: ["url-card__favicon"], src: page.favicon, alt: "" },
               children: [],
             },
           ]

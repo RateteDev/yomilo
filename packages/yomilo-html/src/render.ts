@@ -4,6 +4,7 @@ import type { Element, ElementContent, Root } from "hast";
 import { toHtml } from "hast-util-to-html";
 import { rehypeArticleStructure } from "./article-structure.js";
 import { extractHeadingText } from "./heading-slug.js";
+import { phraseWrap } from "./phrase-wrap.js";
 import {
   codeBlock,
   type DirectiveHtml,
@@ -13,22 +14,27 @@ import {
   text,
   unreachable,
 } from "./render-parts.js";
-import { rehypeHeadingPhraseWrap, rehypeTableWrap } from "./render-tree-transforms.js";
-import type { Diagnostic, Heading } from "./types.js";
+import type { Heading } from "./types.js";
 
-export interface RenderArticleBodyResult {
-  html: string;
-  title: string;
-  headings: Heading[];
-  frontmatter: Frontmatter | null;
-  diagnostics: Diagnostic[];
+export interface RenderedArticle {
+  readonly html: string;
+  readonly title: string;
+  readonly headings: Heading[];
+  readonly frontmatter: Frontmatter | null;
 }
 
 interface ArticleTree {
   root: Root;
   title: string;
   headings: Heading[];
-  diagnostics: Diagnostic[];
+}
+
+function phraseWrapText(nodes: ElementContent[]): ElementContent[] {
+  for (const node of nodes) {
+    if (node.type === "text") node.value = phraseWrap(node.value);
+    else if (node.type === "element" && node.tagName !== "code") phraseWrapText(node.children);
+  }
+  return nodes;
 }
 
 function buildArticleTree(
@@ -36,7 +42,6 @@ function buildArticleTree(
   directives: DirectiveHtmlRenderers,
 ): ArticleTree {
   const headings: Heading[] = [];
-  const diagnostics: Diagnostic[] = [];
   const seenSections = new Set<string>();
   let title = "";
   let seenTitle = false;
@@ -62,9 +67,7 @@ function buildArticleTree(
             level === "h2" &&
             (fold !== "none" || (first?.kind === "text" && /^[>v] +(?=\S)/.test(first.value)))
           ) {
-            throw new Error(
-              "SectionCollapseMarker: only h3 subsections may have a collapse marker.",
-            );
+            throw new Error("Only h3 headings can fold");
           }
           const depth = level === "h2" ? 2 : 3;
           const heading = element(
@@ -76,6 +79,7 @@ function buildArticleTree(
             inlineNodes(content),
           );
           headings.push({ depth, slug: id, text: extractHeadingText(heading) });
+          if (depth === 2) phraseWrapText(heading.children);
           return [heading];
         }
         case "paragraph":
@@ -135,7 +139,6 @@ function buildArticleTree(
           const content = node.value.content;
           const rendered = render(node.value, {
             children: content.kind === "blocks" ? blocks(content.value) : [],
-            diagnostics,
             sequence: (name) => {
               const count = sequences.get(name) ?? 0;
               sequences.set(name, count + 1);
@@ -169,38 +172,30 @@ function buildArticleTree(
       }
     }),
   };
-  rehypeTableWrap()(root);
-  rehypeHeadingPhraseWrap()(root);
   rehypeArticleStructure()(root);
-  return { root, title, headings, diagnostics };
-}
-
-export function renderArticleBody(
-  segments: RenderSegment[],
-  directives: DirectiveHtmlRenderers,
-): RenderArticleBodyResult {
-  const { root, title, headings, diagnostics } = buildArticleTree(segments, directives);
-  return {
-    html: toHtml(root, { allowDangerousHtml: true }),
-    title,
-    headings,
-    frontmatter:
-      segments.flatMap((segment) =>
-        segment.content.kind === "frontmatter" ? [segment.content.value] : [],
-      )[0] ?? null,
-    diagnostics,
-  };
+  return { root, title, headings };
 }
 
 export function createHtmlRenderer<N extends string>(
   yomilo: { readonly directiveNames: readonly N[] },
   directives: { readonly [K in N]: DirectiveHtml },
-): (segments: RenderSegment[]) => RenderArticleBodyResult {
+): (segments: RenderSegment[]) => RenderedArticle {
   const renderers: DirectiveHtmlRenderers = directives;
   for (const name of yomilo.directiveNames) {
     if (renderers[name] === undefined) {
       throw new Error(`No HTML renderer is given for the directive "${name}"`);
     }
   }
-  return (segments) => renderArticleBody(segments, renderers);
+  return (segments) => {
+    const { root, title, headings } = buildArticleTree(segments, renderers);
+    return {
+      html: toHtml(root, { allowDangerousHtml: true }),
+      title,
+      headings,
+      frontmatter:
+        segments.flatMap((segment) =>
+          segment.content.kind === "frontmatter" ? [segment.content.value] : [],
+        )[0] ?? null,
+    };
+  };
 }

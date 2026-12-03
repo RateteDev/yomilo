@@ -4,8 +4,8 @@ import {
   booleanAttribute,
   type DirectiveHtml,
   dataOf,
+  mediaSource,
   ratioAttribute,
-  resolveEngineMedia,
   stringAttribute,
 } from "../render-parts.js";
 
@@ -14,7 +14,7 @@ export const imageHtml: DirectiveHtml = (directive, context) => {
   return [
     buildImage(
       {
-        src: resolveEngineMedia(dataOf<ImageData>(directive).delivery),
+        src: mediaSource(dataOf<ImageData>(directive).delivery),
         alt: stringAttribute(directive, "alt"),
         ratio: ratioAttribute(directive, "ratio"),
         caption: caption === null ? null : caption,

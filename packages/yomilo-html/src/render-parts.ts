@@ -1,11 +1,9 @@
 import type { AttributeValue, RenderBlockNode, RenderDirective } from "@yomilo/core";
 import type { MediaDelivery } from "@yomilo/directives/media";
 import type { Element, ElementContent, Text } from "hast";
-import type { Diagnostic } from "./types.js";
 
 export interface DirectiveHtmlContext {
   readonly children: ElementContent[];
-  readonly diagnostics: Diagnostic[];
   sequence(name: string): number;
 }
 
@@ -34,7 +32,7 @@ export const element = (
 ): Element => ({ type: "element", tagName, properties, children });
 export const text = (value: string): Text => ({ type: "text", value });
 
-export function resolveEngineMedia(delivery: MediaDelivery): string {
+export function mediaSource(delivery: MediaDelivery): string {
   const source =
     delivery.kind === "embedded"
       ? `data:${delivery.value.mediaType};base64,${delivery.value.bytes}`
@@ -119,7 +117,7 @@ function codePre(code: Code): Element {
     "pre",
     {
       dataLanguage: code.sourceLanguage,
-      className: ["engine-code"],
+      className: ["code-block-body"],
       tabIndex: 0,
     },
     [element("code", {}, content)],

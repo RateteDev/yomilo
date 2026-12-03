@@ -1,12 +1,7 @@
 export type { Frontmatter, RenderSegment } from "@yomilo/core";
 export type { MediaDelivery } from "@yomilo/directives/media";
-export { formatRejectedSegments } from "./format-rejected-segments.js";
 export { phraseWrap } from "./phrase-wrap.js";
-export {
-  createHtmlRenderer,
-  type RenderArticleBodyResult,
-  renderArticleBody,
-} from "./render-engine-article.js";
+export { createHtmlRenderer, type RenderedArticle } from "./render.js";
 export {
   booleanAttribute,
   type DirectiveHtml,
@@ -14,8 +9,8 @@ export {
   type DirectiveHtmlRenderers,
   dataOf,
   element,
+  mediaSource,
   ratioAttribute,
-  resolveEngineMedia,
   stringAttribute,
 } from "./render-parts.js";
-export type { Diagnostic, DiagnosticLevel, Heading } from "./types.js";
+export type { Heading } from "./types.js";

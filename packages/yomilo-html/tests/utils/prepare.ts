@@ -28,7 +28,7 @@ export const renderHtml = createHtmlRenderer(yomilo, {
   image: imageHtml,
   video: videoHtml,
   "url-card": urlCardHtml,
-  "tweet-card": tweetCardHtml,
+  "tweet-card": tweetCardHtml({ timeZone: "Asia/Tokyo" }),
 });
 
 export interface TestInputs {

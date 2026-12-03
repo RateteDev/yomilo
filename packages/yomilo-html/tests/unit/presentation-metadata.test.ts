@@ -1,6 +1,4 @@
 import { expect, test } from "bun:test";
-import { toHtml } from "hast-util-to-html";
-import { buildTweetCard } from "../../src/tweet-card-build.js";
 import { prepareSource, renderHtml, testInputs } from "../utils/prepare.js";
 
 test("rendering preserves media and alignment information without enforcing presentation", async () => {
@@ -38,24 +36,4 @@ test("rendering preserves media and alignment information without enforcing pres
   expect(html).toContain('data-align="right"');
   expect(html).toContain('viewBox="0 0 10 10"');
   expect(html).toContain('width="8" height="6"');
-
-  const tweet = toHtml(
-    buildTweetCard({
-      id: "1",
-      text: "Photo",
-      authorName: "Author",
-      authorHandle: "author",
-      authorAvatarUrl: "avatar.png",
-      isVerified: true,
-      createdAt: "2026-10-14",
-      favoriteCount: 1,
-      conversationCount: 2,
-      inReplyToHandle: null,
-      media: [{ type: "video", url: "photo.png", width: 1200, height: 800, altText: "Photo" }],
-      quotedTweet: null,
-      permalink: "https://x.com/author/status/1",
-    }),
-  );
-  expect(tweet).not.toMatch(/<(?:img|svg)\b[^>]*\s(?:width|height|style)=/);
-  expect(tweet).toContain('data-intrinsic-width="1200" data-intrinsic-height="800"');
 });

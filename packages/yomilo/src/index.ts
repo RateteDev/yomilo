@@ -22,6 +22,7 @@ export {
 } from "./directive.js";
 export type * from "./engine/types.ts";
 export { checkReference } from "./engine/validate.ts";
+export { formatProblems } from "./problems.js";
 export {
   type Body,
   blockOf,

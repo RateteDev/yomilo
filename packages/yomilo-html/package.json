@@ -23,12 +23,12 @@
   "dependencies": {
     "@types/hast": "^3.0.5",
     "budoux": "^0.9.0",
-    "hast-util-from-html-isomorphic": "^2.0.0",
     "hast-util-to-html": "^9.0.5"
   },
   "devDependencies": {
     "@yomilo/core": "workspace:*",
     "@yomilo/directives": "workspace:*",
-    "unist-util-visit": "^5.0.0"
+    "unist-util-visit": "^5.0.0",
+    "hast-util-from-html-isomorphic": "^2.0.0"
   }
 }

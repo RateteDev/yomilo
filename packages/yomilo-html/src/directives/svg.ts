@@ -9,7 +9,8 @@ import {
   stringAttribute,
   text,
 } from "../render-parts.js";
-import { MOTION_ELEMENTS } from "../svg-motion.js";
+
+const MOTION_ELEMENTS = new Set(["animate", "animateMotion", "animateTransform", "set"]);
 
 interface Svg {
   readonly body: ValidatedSvg;
