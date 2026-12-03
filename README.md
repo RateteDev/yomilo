@@ -53,14 +53,14 @@ AIエージェントの出力や記事を、読みやすく描ける文書にす
 パッケージは[GitHub Releases](https://github.com/RateteDev/yomilo/releases)のtarballで配っています。
 
 ```sh
-# 入口・記法・HTMLの描画部を導入する（版はReleasesの最新に合わせる。例はv0.4.0）
-base=https://github.com/RateteDev/yomilo/releases/download/v0.4.0
-bun add $base/yomilo-core-0.4.0.tgz $base/yomilo-directives-0.4.0.tgz \
-  $base/yomilo-html-0.4.0.tgz
+# 入口・記法・HTMLの描画部を導入する（版はReleasesの最新に合わせる。例はv0.4.1）
+base=https://github.com/RateteDev/yomilo/releases/download/v0.4.1
+bun add $base/yomilo-core-0.4.1.tgz $base/yomilo-directives-0.4.1.tgz \
+  $base/yomilo-html-0.4.1.tgz
 # 同梱の規則を使うときに導入する
-bun add $base/yomilo-rules-0.4.0.tgz
+bun add $base/yomilo-rules-0.4.1.tgz
 # 最小テーマのCSSを使うときに導入する
-bun add $base/yomilo-theme-0.4.0.tgz
+bun add $base/yomilo-theme-0.4.1.tgz
 ```
 
 ## 使い方
