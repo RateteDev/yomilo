@@ -71,13 +71,17 @@ export type HostOf<D extends readonly AnyDirectivePlugin[]> = UnionToIntersectio
   }[number]
 >;
 
+export interface PrepareOptions {
+  readonly highlight?: Highlight;
+}
+
 export interface Yomilo<N extends string, H = unknown> {
   readonly syntax: Syntax;
   readonly directiveNames: readonly N[];
   check(source: string, options?: CheckOptions): CheckResult;
   prepare(
     segments: readonly Segment[],
-    ...args: [unknown] extends [H] ? [host?: H] : [host: H]
+    ...args: [unknown] extends [H] ? [options?: PrepareOptions] : [options: H & PrepareOptions]
   ): Promise<RenderSegment[]>;
 }
 
@@ -89,7 +93,6 @@ export type Highlight = (code: {
 export interface YomiloOptions<D extends readonly AnyDirectivePlugin[]> {
   readonly directives: D;
   readonly rules: readonly RulePlugin[];
-  readonly highlight?: Highlight;
 }
 
 const encoder = new TextEncoder();
@@ -263,10 +266,11 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
       throw new Error(`The fixes did not settle after ${FIX_PASSES} passes`);
     },
     async prepare(segments, ...args) {
-      const host = args[0];
+      const prepareOptions = args[0] as (HostOf<D> & PrepareOptions) | undefined;
+      const highlightCode = prepareOptions?.highlight;
       const highlight = (code: RenderCodeBlock): void => {
-        if (options.highlight === undefined || code.language === null) return;
-        code.tokens = options.highlight({ language: code.language, value: code.value });
+        if (highlightCode === undefined || code.language === null) return;
+        code.tokens = highlightCode({ language: code.language, value: code.value });
       };
       const visit = async (nodes: readonly RenderBlockNode[]): Promise<void> => {
         for (const node of nodes) {
@@ -281,7 +285,7 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
             if (plugin === undefined) {
               throw new Error(`Undeclared directive "${node.value.name}" was parsed`);
             }
-            node.value.data = await plugin.prepare(node.value, { host: host as never });
+            node.value.data = await plugin.prepare(node.value, { host: prepareOptions as never });
             const content = node.value.content;
             if (content.kind === "blocks") await visit(content.value);
             if (content.kind === "code-entries") {

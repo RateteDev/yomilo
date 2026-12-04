@@ -6,6 +6,7 @@ export {
   type FixLevel,
   type Highlight,
   type HostOf,
+  type PrepareOptions,
   type Problem,
   sourceSpan,
   spanText,

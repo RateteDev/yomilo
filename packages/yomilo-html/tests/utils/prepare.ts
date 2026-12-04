@@ -22,7 +22,6 @@ import { videoHtml } from "@yomilo/html/directives/video";
 export const yomilo = createYomilo({
   directives: [callout, codeGroup, fold, svg, image, video, urlCard, tweetCard],
   rules: [],
-  highlight,
 });
 
 export const renderHtml = createHtmlRenderer(yomilo, {
@@ -60,5 +59,6 @@ export function prepareSource(source: string, inputs: TestInputs): Promise<Rende
     page: (href) =>
       inputs.pages[href] ?? { title: { state: "not-requested" }, icon: { state: "not-requested" } },
     tweet: (href) => inputs.tweets[href] ?? { state: "not-requested" },
+    highlight,
   });
 }

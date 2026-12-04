@@ -76,7 +76,7 @@ import { calloutHtml } from "@yomilo/html/directives/callout";
 import { imageHtml } from "@yomilo/html/directives/image";
 import { createHtmlRenderer } from "@yomilo/html";
 
-const yomilo = createYomilo({ directives: [callout, image], rules: [], highlight });
+const yomilo = createYomilo({ directives: [callout, image], rules: [] });
 const toHtml = createHtmlRenderer(yomilo, { callout: calloutHtml, image: imageHtml });
 
 const original = await Bun.file("article.md").text();
@@ -85,6 +85,7 @@ const { source, segments, problems, fixes } = yomilo.check(original, { fix: "saf
 // 描画準備
 const ready = await yomilo.prepare(segments, {
   image: (src) => ({ kind: "reference", value: { reference: src } }),
+  highlight,
 });
 // 描画
 const { html, title, headings, frontmatter } = toHtml(ready);
@@ -95,7 +96,7 @@ if (problems.length > 0) console.error(formatProblems("article.md", problems));
 記法は`@yomilo/directives`の`callout`・`code-group`・`fold`・`svg`・`image`・`video`・`url-card`・`tweet-card`から、使うものだけを選びます。
 `image`・`video`・`url-card`・`tweet-card`は描画準備で外部の値を使うため、`prepare`へ取得の手段（`image`・`video`・`page`・`tweet`）を渡します。並べた記法が求める手段が欠けると型の誤りになります。
 ページとポストを取りに行く手段は、サーバーで使う`@yomilo/directives/url-card/fetch`の`fetchPage`と`@yomilo/directives/tweet-card/fetch`の`fetchTweet`を同梱しています。`@yomilo/html`は描くことだけを受け持ち、ブラウザでも使えます。
-コードの色付けは`@yomilo/highlight`の`highlight`を`createYomilo`へ渡すと、描画準備で行われます。渡さなければ、コードは色を付けずに描きます。
+コードの色付けは`@yomilo/highlight`の`highlight`を`prepare`へ渡すと行われます。渡さなければ、コードは色を付けずに描きます。
 規則は`@yomilo/rules`の`blank-lines`（余分な空行と末尾の改行）・`cjk-spacing`（日本語と英字の間の空白）・`code-language`（コードの言語名を必須にする）・`svg-colors`（SVGの色をテーマに任せる）から選べます。
 段落の中の改行は、そのまま改行として描きます。同じ行に描きたい文は1行で書き、段落は空行で分けます。
 `check`は`fix`を渡さなければ指摘だけを返し、`source`は渡した原稿のまま、`fixes`は空になります。

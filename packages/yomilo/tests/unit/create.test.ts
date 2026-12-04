@@ -117,3 +117,18 @@ test("a tilde code fence becomes a backtick fence longer than any backtick run i
     "# 題\n\n````ts\nconst a = ```;\n````\n",
   );
 });
+
+test("prepare highlights code blocks with the highlighter passed to prepare", async () => {
+  const plain = createYomilo({ directives: [], rules: [] });
+  const { segments } = plain.check("```ts\nconst x = 1;\n```\n");
+  const [prepared] = await plain.prepare(segments, {
+    highlight: () => [{ start: 0, end: 5, role: "keyword" }],
+  });
+  expect(prepared?.content).toMatchObject({
+    kind: "block",
+    value: {
+      kind: "code",
+      value: { tokens: [{ start: 0, end: 5, role: "keyword" }] },
+    },
+  });
+});
