@@ -13,14 +13,12 @@
     "packages/yomilo": {
       "name": "@yomilo/core",
       "dependencies": {
+        "@types/mdast": "4.0.4",
         "mdast-util-from-markdown": "2.0.2",
         "mdast-util-frontmatter": "2.0.1",
         "mdast-util-gfm": "3.1.0",
         "micromark-extension-frontmatter": "2.0.0",
         "micromark-extension-gfm": "3.0.0",
-      },
-      "devDependencies": {
-        "@types/mdast": "4.0.4",
       },
     },
     "packages/yomilo-directives": {
@@ -69,10 +67,9 @@
     "packages/yomilo-rules": {
       "name": "@yomilo/rules",
       "dependencies": {
-        "hast-util-from-html-isomorphic": "^2.0.0",
+        "saxes": "6.0.0",
       },
       "devDependencies": {
-        "@types/hast": "^3.0.5",
         "@yomilo/core": "workspace:*",
         "@yomilo/directives": "workspace:*",
       },

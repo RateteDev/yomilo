@@ -77,7 +77,7 @@ test("a list nested as deep as the check accepts is prepared", async () => {
     "\n",
   );
   const { segments } = yomilo.check(`${nested}\n`);
-  const [prepared] = await yomilo.prepare(segments, undefined as never);
+  const [prepared] = await yomilo.prepare(segments);
   expect(prepared?.content.kind).toBe("block");
 });
 

@@ -68,6 +68,9 @@ export function unreachable(value: never): never {
   throw new Error(`Unsupported render node: ${JSON.stringify(value)}`);
 }
 
+const encoder = new TextEncoder();
+const decoder = new TextDecoder("utf-8", { fatal: true });
+
 function codePre(code: Code): Element {
   const lines: ElementContent[][] = [[]];
   const append = (value: string, role?: CodeRole): void => {
@@ -83,8 +86,7 @@ function codePre(code: Code): Element {
   };
 
   if (code.tokens !== null) {
-    const bytes = Buffer.from(code.value, "utf8");
-    const decoder = new TextDecoder("utf-8", { fatal: true });
+    const bytes = encoder.encode(code.value);
     let offset = 0;
     for (const token of code.tokens) {
       if (
@@ -127,15 +129,16 @@ export function codeBlock(code: Code, label?: string): Element {
     dataLanguage: code.language,
     id: code.id,
   };
+  const header = [
+    ...(label === undefined
+      ? []
+      : [element("span", { className: ["code-group-label"] }, [text(label)])]),
+    ...(code.language === null
+      ? []
+      : [element("span", { className: ["code-lang"] }, [text(code.language)])]),
+  ];
   return element("div", properties, [
-    element("div", { className: ["code-block-header"] }, [
-      ...(label === undefined
-        ? []
-        : [element("span", { className: ["code-group-label"] }, [text(label)])]),
-      ...(code.language === null
-        ? []
-        : [element("span", { className: ["code-lang"] }, [text(code.language)])]),
-    ]),
+    ...(header.length === 0 ? [] : [element("div", { className: ["code-block-header"] }, header)]),
     codePre(code),
   ]);
 }

@@ -1,6 +1,5 @@
 import { blockOf, defineRule } from "@yomilo/core";
-import type { Element } from "hast";
-import { fromHtmlIsomorphic } from "hast-util-from-html-isomorphic";
+import { SaxesParser } from "saxes";
 
 const COLOR_ATTRIBUTES = new Set([
   "fill",
@@ -10,43 +9,30 @@ const COLOR_ATTRIBUTES = new Set([
   "flood-color",
   "lighting-color",
 ]);
-const COLOR_PROPERTIES = new Set(
-  [...COLOR_ATTRIBUTES].map((name) =>
-    name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()),
-  ),
-);
 const THEME_COLOR =
   /^(?:var\(--[a-z0-9-]+\)|currentColor|none|transparent|inherit|url\(#[^)\s]+\))$/;
 const ANIMATIONS = new Set(["animate", "set"]);
 
 export function fixedColors(svg: string): string[] {
   const problems: string[] = [];
-  const visit = (node: Element): void => {
-    for (const [name, value] of Object.entries(node.properties)) {
-      if (
-        COLOR_PROPERTIES.has(name) &&
-        (typeof value !== "string" || !THEME_COLOR.test(value.trim()))
-      ) {
+  const parser = new SaxesParser({ xmlns: true });
+  parser.on("error", () => {});
+  parser.on("opentag", (tag) => {
+    for (const attribute of Object.values(tag.attributes)) {
+      if (COLOR_ATTRIBUTES.has(attribute.local) && !THEME_COLOR.test(attribute.value.trim())) {
         problems.push(
-          `<${node.tagName}> ${name} must use a theme token, currentColor, or a local paint reference`,
+          `<${tag.local}> ${attribute.local} must use a theme token, currentColor, or a local paint reference`,
         );
       }
     }
-    const target = node.properties.attributeName;
-    if (
-      ANIMATIONS.has(node.tagName) &&
-      typeof target === "string" &&
-      COLOR_ATTRIBUTES.has(target)
-    ) {
+    const target = tag.attributes.attributeName?.value;
+    if (ANIMATIONS.has(tag.local) && target !== undefined && COLOR_ATTRIBUTES.has(target)) {
       problems.push(
-        `<${node.tagName}> must not animate ${target}; animate geometry or opacity instead`,
+        `<${tag.local}> must not animate ${target}; animate geometry or opacity instead`,
       );
     }
-    for (const child of node.children) if (child.type === "element") visit(child);
-  };
-  for (const child of fromHtmlIsomorphic(svg, { fragment: true }).children) {
-    if (child.type === "element") visit(child);
-  }
+  });
+  parser.write(svg).close();
   return problems;
 }
 

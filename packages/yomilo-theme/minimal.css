@@ -13,6 +13,14 @@
     --callout-note: #0b5cad;
     --callout-warning: #9a5b00;
     --callout-caution: #b3261e;
+    --code-comment: #5c6168;
+    --code-keyword: #8250df;
+    --code-string: #0a3069;
+    --code-function: #0550ae;
+    --code-type: #953800;
+    --code-property: #116329;
+    --code-variable: #1d1f21;
+    --code-punctuation: #5c6168;
     --font-sans:
       system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Segoe UI", sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK JP", monospace;
@@ -30,6 +38,14 @@
       --callout-note: #7ab8f5;
       --callout-warning: #e3b15c;
       --callout-caution: #f2867d;
+      --code-comment: #8b949e;
+      --code-keyword: #d2a8ff;
+      --code-string: #a5d6ff;
+      --code-function: #79c0ff;
+      --code-type: #ffa657;
+      --code-property: #7ee787;
+      --code-variable: #e6e7e8;
+      --code-punctuation: #a0a5ab;
     }
   }
 }
@@ -79,6 +95,7 @@
   ol,
   blockquote,
   .callout,
+  .fold,
   .media,
   .code-block-wrapper,
   .code-group,
@@ -103,7 +120,8 @@
   }
 
   blockquote > :last-child,
-  .callout-body > :last-child {
+  .callout-body > :last-child,
+  .fold > :last-child {
     margin-bottom: 0;
   }
 
@@ -198,6 +216,19 @@
     margin-bottom: 0.25rem;
     font-size: 0.8125rem;
     font-weight: 700;
+  }
+
+  .fold {
+    padding: 0.75rem 1rem;
+  }
+
+  .fold > summary {
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  .fold[open] > summary {
+    margin-bottom: 0.75rem;
   }
 
   .media :is(img, video, svg) {
@@ -397,6 +428,43 @@
 
   .callout.caution .callout-label {
     color: var(--callout-caution);
+  }
+
+  .fold {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+  }
+
+  pre code [data-code-role="comment"] {
+    color: var(--code-comment);
+  }
+
+  pre code [data-code-role="keyword"] {
+    color: var(--code-keyword);
+  }
+
+  pre code [data-code-role="string"] {
+    color: var(--code-string);
+  }
+
+  pre code [data-code-role="function"] {
+    color: var(--code-function);
+  }
+
+  pre code [data-code-role="type"] {
+    color: var(--code-type);
+  }
+
+  pre code [data-code-role="property"] {
+    color: var(--code-property);
+  }
+
+  pre code [data-code-role="variable"] {
+    color: var(--code-variable);
+  }
+
+  pre code [data-code-role="punctuation"] {
+    color: var(--code-punctuation);
   }
 
   .media-caption,

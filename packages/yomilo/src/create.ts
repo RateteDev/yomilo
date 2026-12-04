@@ -75,7 +75,10 @@ export interface Yomilo<N extends string, H = unknown> {
   readonly syntax: Syntax;
   readonly directiveNames: readonly N[];
   check(source: string, options?: CheckOptions): CheckResult;
-  prepare(segments: readonly Segment[], host: H): Promise<RenderSegment[]>;
+  prepare(
+    segments: readonly Segment[],
+    ...args: [unknown] extends [H] ? [host?: H] : [host: H]
+  ): Promise<RenderSegment[]>;
 }
 
 export type Highlight = (code: {
@@ -259,7 +262,8 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
       }
       throw new Error(`The fixes did not settle after ${FIX_PASSES} passes`);
     },
-    async prepare(segments, host) {
+    async prepare(segments, ...args) {
+      const host = args[0];
       const highlight = (code: RenderCodeBlock): void => {
         if (options.highlight === undefined || code.language === null) return;
         code.tokens = options.highlight({ language: code.language, value: code.value });

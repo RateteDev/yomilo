@@ -119,7 +119,12 @@ test("a callout type outside note, warning and caution is not drawn even when th
   });
   const segments = await unchecked.prepare(
     unchecked.check(':::callout{type="tip x"}\n本文\n:::\n').segments,
-    undefined,
   );
   expect(() => renderHtml(segments)).toThrow('Callout type "tip x"');
+});
+
+test("a code block without a language or label omits the empty header", async () => {
+  const result = renderHtml(await prepareSource("```\nplain\n```\n", testInputs()));
+  expect(result.html).not.toContain("code-block-header");
+  expect(result.html).toContain('<pre class="code-block-body" tabindex="0">');
 });
