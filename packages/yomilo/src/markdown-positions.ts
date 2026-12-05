@@ -326,7 +326,7 @@ export function adjustPositions(text: string, root: Root, extendContainers: bool
   }
 }
 
-type Transform = (tree: Root) => Root | undefined | undefined;
+type Transform = (tree: Root) => Root | undefined;
 type Parent = Extract<Nodes, { children: unknown[] }>;
 
 function position(start: number, end: number): NonNullable<Nodes["position"]> {

@@ -42,6 +42,6 @@ export const svgColors = defineRule({
     if (segment.type !== "block" || segment.node.type !== "directive") return;
     const { name, content } = segment.node;
     if (name !== "svg" || content.type !== "text") return;
-    for (const problem of fixedColors(content.text)) report(problem);
+    for (const problem of fixedColors(content.value)) report(problem);
   },
 });

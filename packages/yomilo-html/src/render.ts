@@ -52,7 +52,7 @@ function buildArticleTree(
       switch (node.type) {
         case "heading": {
           const { id, level } = node;
-          const heading = element(level, id === null ? {} : { id }, inlineNodes(node.content));
+          const heading = element(level, id === null ? {} : { id }, inlineNodes(node.children));
           if (level === "h1") {
             if (seenTitle) return [heading];
             seenTitle = true;
@@ -67,7 +67,9 @@ function buildArticleTree(
           return [heading];
         }
         case "paragraph":
-          return tight ? inlineNodes(node.content) : [element("p", {}, inlineNodes(node.content))];
+          return tight
+            ? inlineNodes(node.children)
+            : [element("p", {}, inlineNodes(node.children))];
         case "list":
           return [
             element(
@@ -94,7 +96,7 @@ function buildArticleTree(
                   table.align[index] && table.align[index] !== "unspecified"
                     ? { dataAlign: table.align[index] }
                     : {},
-                  inlineNodes(cell.content),
+                  inlineNodes(cell.children),
                 ),
               ),
             );

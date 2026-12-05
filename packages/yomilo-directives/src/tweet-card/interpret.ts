@@ -73,7 +73,7 @@ function mediaOf(root: unknown): TweetMedia[] {
     const height = size(item, "height");
     return [
       {
-        kind: "image" as const,
+        type: "image" as const,
         delivery: reference(url),
         alt: stringOf(item, "ext_alt_text"),
         dimensions: width > 0 && height > 0 ? { width, height } : null,

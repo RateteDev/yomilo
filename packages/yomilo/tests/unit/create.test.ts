@@ -63,7 +63,7 @@ test("a lone surrogate in the source is read as a replacement character", () => 
   const [segment] = createYomilo({ directives: [], rules: [] }).check("a\ud800b\n").segments;
   expect(segment).toMatchObject({
     type: "block",
-    node: { type: "paragraph", content: [{ type: "text", value: "a\ufffdb" }] },
+    node: { type: "paragraph", children: [{ type: "text", value: "a\ufffdb" }] },
   });
 });
 
@@ -124,4 +124,39 @@ test("prepare highlights code blocks with the highlighter passed to prepare", as
     type: "block",
     node: { type: "code", tokens: [{ start: 0, end: 5, role: "keyword" }] },
   });
+});
+
+const memo = defineDirective({
+  name: "memo",
+  content: "text",
+  attributes: {},
+  check: ({ content }, report) => {
+    if (content.type !== "text") return;
+    const index = content.value.indexOf("！！");
+    if (index !== -1) report(null, "Use one ！", { start: index, end: index + 2, text: "！" });
+  },
+});
+
+test("a fix inside text content points at its characters across lines and surrogate pairs", () => {
+  const checker = createYomilo({ directives: [memo], rules: [] });
+  const source = ":::memo\n😀a\n😀！！\n:::\n";
+  expect(checker.check(source).problems[0]?.fix?.span).toEqual({
+    start: { offset: 14, line: 3, column: 3 },
+    end: { offset: 16, line: 3, column: 5 },
+  });
+  expect(checker.check(source, { fix: "safe" }).source).toBe(":::memo\n😀a\n😀！\n:::\n");
+});
+
+test("a fix inside text content with CRLF line breaks replaces the whole content", () => {
+  const checker = createYomilo({ directives: [memo], rules: [] });
+  const source = ":::memo\r\na\r\n😀！！\r\n:::\r\n";
+  expect(checker.check(source).problems[0]?.fix).toEqual({
+    span: {
+      start: { offset: 9, line: 2, column: 1 },
+      end: { offset: 16, line: 3, column: 5 },
+    },
+    text: "a\n😀！",
+    unsafe: false,
+  });
+  expect(checker.check(source, { fix: "safe" }).source).toBe(":::memo\r\na\n😀！\r\n:::\r\n");
 });

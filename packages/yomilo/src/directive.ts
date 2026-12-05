@@ -60,7 +60,7 @@ function contentFix(
   if (content.type !== "text") {
     throw new Error(`The directive "${name}" fixed content that is not text`);
   }
-  const { text: value, span } = content;
+  const { value, span } = content;
   const unsafe = fix.unsafe ?? false;
   if (value.length !== span.end.offset - span.start.offset) {
     return { span, text: value.slice(0, fix.start) + fix.text + value.slice(fix.end), unsafe };

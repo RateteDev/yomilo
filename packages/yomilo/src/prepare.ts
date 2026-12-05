@@ -53,12 +53,12 @@ export type RenderInlineNode =
   | { type: "link"; href: string; children: RenderInlineNode[] };
 
 export type RenderHeading =
-  | { type: "heading"; level: "h1"; id: null; content: RenderInlineNode[] }
-  | { type: "heading"; level: "h2" | "h3"; id: ReferenceId; content: RenderInlineNode[] };
+  | { type: "heading"; level: "h1"; id: null; children: RenderInlineNode[] }
+  | { type: "heading"; level: "h2" | "h3"; id: ReferenceId; children: RenderInlineNode[] };
 
 export interface RenderParagraph {
   type: "paragraph";
-  content: RenderInlineNode[];
+  children: RenderInlineNode[];
 }
 
 export interface RenderListItem {
@@ -79,7 +79,7 @@ export interface RenderQuote {
 }
 
 export interface RenderTableCell {
-  content: RenderInlineNode[];
+  children: RenderInlineNode[];
 }
 
 export interface RenderTableRow {
@@ -106,7 +106,7 @@ export interface RenderDirectiveAttribute {
 export type RenderDirectiveContent =
   | { type: "none" }
   | { type: "markdown"; blocks: RenderBlockNode[] }
-  | { type: "text"; text: string }
+  | { type: "text"; value: string }
   | { type: "code-entries"; entries: RenderCodeEntry[] };
 
 export interface RenderDirective {
@@ -128,10 +128,25 @@ export type RenderBlockNode =
   | RenderThematicBreak
   | RenderDirective;
 
-export type RenderSegment =
-  | ({ type: "frontmatter"; index: number } & Frontmatter)
-  | { type: "block"; index: number; node: RenderBlockNode }
-  | { type: "rejected"; index: number; source: string; diagnostics: Diagnostic[] };
+export interface RenderFrontmatterSegment extends Frontmatter {
+  type: "frontmatter";
+  index: number;
+}
+
+export interface RenderBlockSegment {
+  type: "block";
+  index: number;
+  node: RenderBlockNode;
+}
+
+export interface RenderRejectedSegment {
+  type: "rejected";
+  index: number;
+  source: string;
+  diagnostics: Diagnostic[];
+}
+
+export type RenderSegment = RenderFrontmatterSegment | RenderBlockSegment | RenderRejectedSegment;
 
 function inline(node: InlineNode): RenderInlineNode {
   switch (node.type) {
@@ -151,7 +166,7 @@ function inlines(nodes: readonly InlineNode[]): RenderInlineNode[] {
 }
 
 function row(source: TableRow): RenderTableRow {
-  return { cells: source.cells.map((cell) => ({ content: inlines(cell.content) })) };
+  return { cells: source.cells.map((cell) => ({ children: inlines(cell.children) })) };
 }
 
 function renderCode(code: CodeBlock): RenderCodeBlock {
@@ -178,7 +193,7 @@ function renderContent(content: DirectiveContent): RenderDirectiveContent {
     case "markdown":
       return { type: "markdown", blocks: blocks(content.blocks) };
     case "text":
-      return { type: "text", text: content.text };
+      return { type: "text", value: content.value };
     case "code-entries":
       return { type: "code-entries", entries: codeEntries(content.entries) };
   }
@@ -202,13 +217,13 @@ function renderBlock(block: BlockNode): RenderBlockNode {
   switch (block.type) {
     case "heading": {
       const { level, id } = block;
-      const content = inlines(block.content);
-      if (level === "h1") return { type: "heading", level, id: null, content };
+      const children = inlines(block.children);
+      if (level === "h1") return { type: "heading", level, id: null, children };
       if (id === null) throw new Error(`An ${level} heading must have an ID`);
-      return { type: "heading", level, id, content };
+      return { type: "heading", level, id, children };
     }
     case "paragraph":
-      return { type: "paragraph", content: inlines(block.content) };
+      return { type: "paragraph", children: inlines(block.children) };
     case "list":
       return {
         type: "list",

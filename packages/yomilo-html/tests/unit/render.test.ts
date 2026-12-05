@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { createYomilo, defineDirective } from "@yomilo/core";
+import { createHtmlRenderer } from "@yomilo/html";
 import { fromHtmlIsomorphic } from "hast-util-from-html-isomorphic";
 import { prepareSource, renderHtml, testInputs } from "../utils/prepare.js";
 
@@ -127,4 +128,25 @@ test("a code block without a language or label omits the empty header", async ()
   const result = renderHtml(await prepareSource("```\nplain\n```\n", testInputs()));
   expect(result.html).not.toContain("code-block-header");
   expect(result.html).toContain('<pre class="code-block-body" tabindex="0">');
+});
+
+test("code tokens outside the code, reversed or splitting a surrogate pair are refused", async () => {
+  const plain = createYomilo({ directives: [], rules: [] });
+  const toHtml = createHtmlRenderer(plain, {});
+  const { segments } = plain.check("```ts\n😀x\n```\n");
+  const drawn = async (start: number, end: number) => {
+    const ready = await plain.prepare(segments, {
+      highlight: () => [{ start, end, role: "keyword" }],
+    });
+    return () => toHtml(ready);
+  };
+  expect((await drawn(0, 2))().html).toContain('<span data-code-role="keyword">😀</span>');
+  for (const [start, end] of [
+    [0, 4],
+    [2, 1],
+    [1, 3],
+    [0, 1],
+  ] as const) {
+    expect(await drawn(start, end)).toThrow("Invalid code token range in code-block-001");
+  }
 });

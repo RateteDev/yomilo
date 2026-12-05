@@ -36,7 +36,7 @@ function postedAt(value: TweetData["createdAt"], format: Intl.DateTimeFormat): E
 }
 
 function mediaItem(item: TweetMedia): Element {
-  const preview = item.kind === "video" ? item.poster : item.delivery;
+  const preview = item.type === "video" ? item.poster : item.delivery;
   const size = item.dimensions;
   const image =
     preview === null
@@ -52,7 +52,7 @@ function mediaItem(item: TweetMedia): Element {
           }),
         ];
   const classes = ["tweet-card__media-item"];
-  if (item.kind === "video") classes.push("tweet-card__media-video");
+  if (item.type === "video") classes.push("tweet-card__media-video");
   return element("div", { className: classes }, image);
 }
 

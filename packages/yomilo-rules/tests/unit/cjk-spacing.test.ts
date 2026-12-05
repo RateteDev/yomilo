@@ -24,3 +24,17 @@ test("spaces beside mentions, tags and paths and ideographic spaces stay", () =>
   const source = "# 題\n\n@owner こんな感じ。#yomilo で探し、./src を見る。日本語\u3000English\n";
   expect(yomilo.check(source, { fix: "safe" }).fixes).toEqual([]);
 });
+
+test("spans count UTF-16 units across surrogate pairs and CRLF line breaks", () => {
+  const yomilo = createYomilo({ directives: [], rules: [cjkSpacing] });
+  const source = "# 題\n\n😀 Yomilo は便利。\r\n次も Bun だ。\n";
+  const spans = yomilo.check(source).problems.map((problem) => problem.fix?.span);
+  expect(spans).toEqual([
+    { start: { offset: 14, line: 3, column: 10 }, end: { offset: 15, line: 3, column: 11 } },
+    { start: { offset: 23, line: 4, column: 3 }, end: { offset: 24, line: 4, column: 4 } },
+    { start: { offset: 27, line: 4, column: 7 }, end: { offset: 28, line: 4, column: 8 } },
+  ]);
+  expect(yomilo.check(source, { fix: "safe" }).source).toBe(
+    "# 題\n\n😀 Yomiloは便利。\r\n次もBunだ。\n",
+  );
+});

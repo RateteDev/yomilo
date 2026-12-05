@@ -16,9 +16,14 @@ test("preparing gives every heading but h1 its section ID", () => {
       return prepared.type === "block" ? prepared.node : null;
     }),
   ).toEqual([
-    { type: "heading", level: "h1", id: null, content: [{ type: "text", value: "題" }] },
-    { type: "heading", level: "h2", id: "section-01", content: [{ type: "text", value: "一" }] },
-    { type: "heading", level: "h3", id: "section-01-01", content: [{ type: "text", value: "小" }] },
+    { type: "heading", level: "h1", id: null, children: [{ type: "text", value: "題" }] },
+    { type: "heading", level: "h2", id: "section-01", children: [{ type: "text", value: "一" }] },
+    {
+      type: "heading",
+      level: "h3",
+      id: "section-01-01",
+      children: [{ type: "text", value: "小" }],
+    },
   ]);
 });
 
@@ -68,6 +73,6 @@ test("preparing does not modify its input or share its inline nodes", () => {
   if (paragraph?.type !== "block" || paragraph.node.type !== "paragraph") {
     throw new Error("Expected a paragraph");
   }
-  paragraph.node.content.length = 0;
+  paragraph.node.children.length = 0;
   expect(JSON.stringify(batch)).toBe(before);
 });

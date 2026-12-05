@@ -26,12 +26,12 @@ export interface Heading {
   type: "heading";
   level: HeadingLevel;
   id: ReferenceId | null;
-  content: InlineNode[];
+  children: InlineNode[];
 }
 
 export interface Paragraph {
   type: "paragraph";
-  content: InlineNode[];
+  children: InlineNode[];
 }
 
 export interface ListItem {
@@ -60,7 +60,7 @@ export interface CodeBlock {
 }
 
 export interface TableCell {
-  content: InlineNode[];
+  children: InlineNode[];
 }
 
 export interface TableRow {
@@ -95,7 +95,7 @@ export interface CodeEntry {
 export type DirectiveContent =
   | { type: "none" }
   | { type: "markdown"; blocks: BlockNode[] }
-  | { type: "text"; text: string; span: SourceSpan }
+  | { type: "text"; value: string; span: SourceSpan }
   | { type: "code-entries"; entries: CodeEntry[] };
 
 export interface Directive {

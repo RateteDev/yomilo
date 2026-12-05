@@ -354,12 +354,12 @@ class Mapper {
         else throw unsupported(span, "Only h1, h2, and h3 headings are supported");
         const count = countLeading(raw, "#");
         if (count !== node.depth) throw unsupported(span, "Setext headings are not supported");
-        const content = this.inlines(node.children, context, diagnostics);
-        value = { type: "heading", level, id: null, content };
+        const children = this.inlines(node.children, context, diagnostics);
+        value = { type: "heading", level, id: null, children };
         break;
       }
       case "paragraph":
-        value = { type: "paragraph", content: this.inlines(node.children, context, diagnostics) };
+        value = { type: "paragraph", children: this.inlines(node.children, context, diagnostics) };
         break;
       case "list": {
         const items: ListItem[] = [];
@@ -501,7 +501,7 @@ class Mapper {
         );
         continue;
       }
-      cells.push({ content: this.inlines(cell.children, context, diagnostics) });
+      cells.push({ children: this.inlines(cell.children, context, diagnostics) });
     }
     if (size !== columns || tableColumns(this.raw(node)) !== columns) {
       throw new Failure(

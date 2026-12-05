@@ -23,7 +23,7 @@ function data(over: Record<string, unknown> = {}): Record<string, unknown> {
 
 const available = (value: unknown) => ({ type: "available", value });
 const photo = (over: Record<string, unknown> = {}) => ({
-  kind: "image",
+  type: "image",
   delivery: reference("https://pbs.twimg.com/a.jpg"),
   alt: null,
   dimensions: null,
@@ -78,7 +78,7 @@ test("media whose height is zero is rejected", () => {
 
 test("a video delivery is checked as a video", () => {
   const delivery = { type: "embedded", mediaType: "image/png", bytes: "" };
-  expect(rejection(available(data({ media: [photo({ kind: "video", delivery })] })))).toBe(
+  expect(rejection(available(data({ media: [photo({ type: "video", delivery })] })))).toBe(
     'Expected an video MIME type, got "image/png"',
   );
 });
@@ -87,7 +87,7 @@ test("a poster is checked as an image", () => {
   const poster = { type: "embedded", mediaType: "video/mp4", bytes: "" };
   expect(
     rejection(
-      available(data({ media: [photo({ kind: "video", delivery: reference("v.mp4"), poster })] })),
+      available(data({ media: [photo({ type: "video", delivery: reference("v.mp4"), poster })] })),
     ),
   ).toBe('Expected an image MIME type, got "video/mp4"');
 });
@@ -170,7 +170,7 @@ test("reposts are unknown", () => {
 
 test("a video entry is read as an image preview with its size and alt text", () => {
   expect(interpreted(RESULT).media[0]).toEqual({
-    kind: "image",
+    type: "image",
     delivery: reference("https://pbs.twimg.com/p.jpg"),
     alt: "代替",
     dimensions: { width: 640, height: 360 },

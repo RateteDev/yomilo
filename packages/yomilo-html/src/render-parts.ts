@@ -68,6 +68,12 @@ export function unreachable(value: never): never {
   throw new Error(`Unsupported render node: ${JSON.stringify(value)}`);
 }
 
+function splitsPair(value: string, index: number): boolean {
+  const before = value.charCodeAt(index - 1);
+  const after = value.charCodeAt(index);
+  return before >= 0xd800 && before <= 0xdbff && after >= 0xdc00 && after <= 0xdfff;
+}
+
 function codePre(code: Code): Element {
   const lines: ElementContent[][] = [[]];
   const append = (value: string, role?: CodeRole): void => {
@@ -90,7 +96,9 @@ function codePre(code: Code): Element {
         !Number.isInteger(token.end) ||
         token.start < offset ||
         token.end < token.start ||
-        token.end > code.value.length
+        token.end > code.value.length ||
+        splitsPair(code.value, token.start) ||
+        splitsPair(code.value, token.end)
       ) {
         throw new Error(`Invalid code token range in ${code.id}`);
       }

@@ -21,7 +21,7 @@ import {
   trim,
 } from "./text.ts";
 
-export interface Attribute {
+interface Attribute {
   value: string | null;
   nameSpan: SourceSpan;
   span: SourceSpan;
@@ -165,7 +165,7 @@ export function parseAttributes(
   return values;
 }
 
-export function checkNames(
+function checkNames(
   attributes: Attributes,
   names: readonly string[],
   diagnostics: DiagnosticBag,
@@ -185,7 +185,7 @@ export function checkNames(
   }
 }
 
-export function stringValue(attributes: Attributes, name: string): string | null {
+function stringValue(attributes: Attributes, name: string): string | null {
   const attribute = attributes.get(name);
   if (attribute === undefined) return null;
   if (attribute.invalid !== null) throw new Failure(attribute.invalid);
@@ -202,7 +202,7 @@ export function stringValue(attributes: Attributes, name: string): string | null
   return attribute.value;
 }
 
-export function requiredValue(attributes: Attributes, name: string, header: SourceSpan): string {
+function requiredValue(attributes: Attributes, name: string, header: SourceSpan): string {
   const value = stringValue(attributes, name);
   if (value === null) {
     throw new Failure(
@@ -212,7 +212,7 @@ export function requiredValue(attributes: Attributes, name: string, header: Sour
   return value;
 }
 
-export function booleanValue(attributes: Attributes, name: string): boolean {
+function booleanValue(attributes: Attributes, name: string): boolean {
   const attribute = attributes.get(name);
   if (attribute === undefined) return false;
   if (attribute.invalid !== null) throw new Failure(attribute.invalid);
@@ -228,7 +228,7 @@ export function booleanValue(attributes: Attributes, name: string): boolean {
   );
 }
 
-export function valueSpan(attributes: Attributes, name: string, fallback: SourceSpan): SourceSpan {
+function valueSpan(attributes: Attributes, name: string, fallback: SourceSpan): SourceSpan {
   return attributes.get(name)?.valueSpan ?? fallback;
 }
 
@@ -383,7 +383,7 @@ function content(
       while (end > start && "\r\n".includes(source.text.charAt(end - 1))) end -= 1;
       return {
         type: "text",
-        text: normalizeLineEndings(source.text.slice(start, end)),
+        value: normalizeLineEndings(source.text.slice(start, end)),
         span: source.span(start, end),
       };
     }

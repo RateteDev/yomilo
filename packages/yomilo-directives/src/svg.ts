@@ -6,7 +6,7 @@ export type { SvgCheck, SvgProblem, ValidatedSvg } from "./svg/index.ts";
 
 function text(content: DirectiveContent | RenderDirectiveContent): string {
   if (content.type !== "text") throw new Error("The svg directive holds text content");
-  return content.text;
+  return content.value;
 }
 
 export const svg = defineDirective({

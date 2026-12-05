@@ -13,7 +13,7 @@ test("paragraph soft breaks keep newlines in every line ending style", () => {
     const paragraph = block(segments[0]);
     expect(paragraph.type).toBe("paragraph");
     if (paragraph.type !== "paragraph") return;
-    expect(paragraph.content).toMatchObject([{ type: "text", value: expected }]);
+    expect(paragraph.children).toMatchObject([{ type: "text", value: expected }]);
   }
 });
 
@@ -24,7 +24,7 @@ test("soft breaks survive inline boundaries and link labels", () => {
   expect(kinds(segments)).toEqual(["paragraph"]);
   const paragraph = block(segments[0]);
   if (paragraph.type !== "paragraph") return;
-  expect(paragraph.content.map((node) => node.type)).toEqual([
+  expect(paragraph.children.map((node) => node.type)).toEqual([
     "text",
     "strong",
     "text",
@@ -35,7 +35,7 @@ test("soft breaks survive inline boundaries and link labels", () => {
     "code",
     "text",
   ]);
-  expect(paragraph.content[7]).toEqual({ type: "code", value: "code span" });
+  expect(paragraph.children[7]).toEqual({ type: "code", value: "code span" });
 });
 
 test("a rejected source reports every diagnostic", () => {
@@ -74,7 +74,7 @@ test("explicit links keep a URL as display text while bare URLs are rejected", (
   const label = complete("[https://astro.build/](https://astro.build/)\n");
   const paragraph = block(label[0]);
   if (paragraph.type !== "paragraph") throw new Error("Expected a paragraph");
-  expect(paragraph.content).toMatchObject([
+  expect(paragraph.children).toMatchObject([
     {
       type: "link",
       href: "https://astro.build/",
@@ -182,5 +182,5 @@ test("a byte order mark at the start of a block is skipped", () => {
 test("NUL characters stay in the text", () => {
   const paragraph = block(complete("a\u0000b\n")[0]);
   if (paragraph.type !== "paragraph") throw new Error("Expected a paragraph");
-  expect(paragraph.content).toMatchObject([{ type: "text", value: "a\u0000b" }]);
+  expect(paragraph.children).toMatchObject([{ type: "text", value: "a\u0000b" }]);
 });

@@ -29,7 +29,7 @@ function characters(source: string, nodes: readonly InlineNode[], result: Charac
           const next: SourcePoint = {
             offset: point.offset + value.length,
             line: lineBreak ? point.line + 1 : point.line,
-            column: lineBreak ? 1 : value === "\r" ? point.column : point.column + value.length,
+            column: lineBreak ? 1 : point.column + value.length,
           };
           result.push({ value, start: point, end: next });
           point = next;
@@ -90,11 +90,11 @@ function inlineGroups(blocks: readonly BlockNode[], visit: (nodes: InlineNode[])
     switch (block.type) {
       case "heading":
       case "paragraph":
-        visit(block.content);
+        visit(block.children);
         break;
       case "table":
         for (const row of [block.header, ...block.rows]) {
-          for (const cell of row.cells) visit(cell.content);
+          for (const cell of row.cells) visit(cell.children);
         }
         break;
       case "list":

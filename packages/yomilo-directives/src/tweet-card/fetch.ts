@@ -30,7 +30,7 @@ function token(id: string): string {
   return ((Number(id) / 1e15) * Math.PI).toString(36).replace(/(0+|\.)/g, "");
 }
 
-function unavailable(message: string): TweetState {
+function failed(message: string): TweetState {
   return { type: "failed", message };
 }
 
@@ -49,7 +49,7 @@ async function tweetResult(id: string, options: FetchCacheOptions): Promise<stri
   if (response.status === 404) {
     return { type: "missing" };
   }
-  if (!response.ok) return unavailable(`HTTP ${response.status}`);
+  if (!response.ok) return failed(`HTTP ${response.status}`);
   const text = await response.text();
   writeCache(options, CACHE_KIND, id, text);
   return text;
@@ -60,11 +60,11 @@ export async function fetchTweet(
   options: FetchCacheOptions = {},
 ): Promise<TweetState> {
   const id = TWEET_URL.exec(href)?.[1];
-  if (id === undefined) return unavailable(`${href} is not a post URL`);
+  if (id === undefined) return failed(`${href} is not a post URL`);
   try {
     const result = await tweetResult(id, options);
     return typeof result === "string" ? interpretTweetResult(id, result) : result;
   } catch (error) {
-    return unavailable(String(error));
+    return failed(String(error));
   }
 }

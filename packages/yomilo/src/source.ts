@@ -111,5 +111,17 @@ export function spanText(source: string, span: SourceSpan): string {
 }
 
 export function sourceSpan(source: string, start: number, end: number): SourceSpan {
-  return new Source(source).span(start, end);
+  const text = new Source(source);
+  if (
+    !Number.isInteger(start) ||
+    !Number.isInteger(end) ||
+    start > end ||
+    !text.isCharBoundary(start) ||
+    !text.isCharBoundary(end)
+  ) {
+    throw new RangeError(
+      `The range ${start}..${end} is not a range of whole characters within the source`,
+    );
+  }
+  return text.span(start, end);
 }

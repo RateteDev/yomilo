@@ -29,7 +29,7 @@ export interface TweetCounts {
 }
 
 export interface TweetMedia {
-  readonly kind: MediaKind;
+  readonly type: MediaKind;
   readonly delivery: MediaDelivery;
   readonly alt: string | null;
   readonly dimensions: MediaDimensions | null;
@@ -59,7 +59,7 @@ export function checkTweetState(state: TweetState): void {
     ) {
       throw new Error("Tweet media dimensions must be positive");
     }
-    checkMediaDelivery(media.delivery, media.kind);
+    checkMediaDelivery(media.delivery, media.type);
     if (media.poster !== null) checkMediaDelivery(media.poster, "image");
   }
 }

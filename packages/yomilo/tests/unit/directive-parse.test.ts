@@ -88,7 +88,7 @@ test("block directives keep their text verbatim and their blocks structured", ()
   const [svg] = complete(":::svg{alt=x}\n\n\n<svg>\n  <g/>\n</svg>\n\n\n:::\n");
   const directive = block(svg);
   if (directive.type !== "directive") throw new Error("Expected a directive");
-  expect(directive.content).toMatchObject({ type: "text", text: "<svg>\n  <g/>\n</svg>" });
+  expect(directive.content).toMatchObject({ type: "text", value: "<svg>\n  <g/>\n</svg>" });
   const [callout] = complete(":::callout\n- 項目\n\n本文\n:::\n");
   const blocks = block(callout);
   if (blocks.type !== "directive" || blocks.content.type !== "markdown") {
