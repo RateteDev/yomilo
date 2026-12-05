@@ -250,3 +250,15 @@ test("zero or missing dimensions leave the dimensions out", () => {
     '{"user":{"name":"a","screen_name":"b"},"created_at":"x","mediaDetails":[{"media_url_https":"u","original_info":{"width":0,"height":9}}]}';
   expect(interpreted(json).media[0]?.dimensions).toBeNull();
 });
+
+test("dimensions are kept up to the largest safe integer and left out above it", () => {
+  const dimensions = (width: string, height: string) =>
+    interpreted(
+      `{"user":{"name":"a","screen_name":"b"},"created_at":"x","mediaDetails":[{"media_url_https":"u","original_info":{"width":${width},"height":${height}}}]}`,
+    ).media[0]?.dimensions;
+  expect(dimensions("4294967296", "9007199254740991")).toEqual({
+    width: 4294967296,
+    height: 9007199254740991,
+  });
+  expect(dimensions("9007199254740992", "9")).toBeNull();
+});

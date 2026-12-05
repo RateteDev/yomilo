@@ -540,3 +540,31 @@ describe("namespaceSvg", () => {
     }
   });
 });
+
+describe("integer attributes", () => {
+  const turbulence = (octaves: string) =>
+    checkSvg(`<svg><filter id="f"><feTurbulence numOctaves="${octaves}"/></filter></svg>`).type;
+  const tabindex = (value: string) => checkSvg(`<svg tabindex="${value}"/>`).type;
+
+  test("a positive integer above the old 32-bit limit is accepted while unsafe integers are not", () => {
+    expect(turbulence("4294967296")).toBe("valid");
+    expect(turbulence("9007199254740991")).toBe("valid");
+    expect(turbulence("9007199254740992")).toBe("invalid");
+    expect(turbulence("0")).toBe("invalid");
+  });
+
+  test("a signed integer must be safe", () => {
+    expect(tabindex("-9007199254740991")).toBe("valid");
+    expect(tabindex("-9007199254740992")).toBe("invalid");
+    expect(tabindex("9007199254740992")).toBe("invalid");
+  });
+
+  test("a repeat count in a timing reference must be a safe integer", () => {
+    const begin = (count: string) =>
+      checkSvg(
+        `<svg><rect width="1" height="1"><animate id="a" attributeName="x" values="1;2" dur="1s"/><animate attributeName="y" values="1;2" dur="1s" begin="a.repeat(${count})"/></rect></svg>`,
+      ).type;
+    expect(begin("4294967296")).toBe("valid");
+    expect(begin("9007199254740992")).toBe("invalid");
+  });
+});

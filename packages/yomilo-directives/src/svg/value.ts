@@ -281,22 +281,17 @@ export function expected(kind: Kind): string {
   }
 }
 
-const UNSIGNED_32 = /^\+?[0-9]+$/;
-const SIGNED_64 = /^[+-]?[0-9]+$/;
-const MAX_I64 = 9223372036854775807n;
-const MIN_I64 = -9223372036854775808n;
-const MAX_U32 = 4294967295n;
+const SIGNED_INTEGER = /^[+-]?[0-9]+$/;
+const UNSIGNED_INTEGER = /^\+?[0-9]+$/;
 
-function parseU32(value: string): number | null {
-  if (!UNSIGNED_32.test(value)) return null;
-  const parsed = BigInt(value.startsWith("+") ? value.slice(1) : value);
-  return parsed <= MAX_U32 ? Number(parsed) : null;
+function parseSafeInteger(value: string): number | null {
+  if (!SIGNED_INTEGER.test(value)) return null;
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) ? parsed : null;
 }
 
-function parseI64(value: string): boolean {
-  if (!SIGNED_64.test(value)) return false;
-  const parsed = BigInt(value.startsWith("+") ? value.slice(1) : value);
-  return parsed >= MIN_I64 && parsed <= MAX_I64;
+function parseNonnegativeInteger(value: string): number | null {
+  return UNSIGNED_INTEGER.test(value) ? parseSafeInteger(value) : null;
 }
 
 function isAsciiWhitespaceOrComma(ch: string): boolean {
@@ -324,9 +319,9 @@ export function valid(kind: Kind, input: string): boolean {
       return parsed !== null && parsed >= 0;
     }
     case "integer":
-      return parseI64(value);
+      return parseSafeInteger(value) !== null;
     case "positive-integer": {
-      const parsed = parseU32(value);
+      const parsed = parseNonnegativeInteger(value);
       return parsed !== null && parsed > 0;
     }
     case "length":
@@ -815,7 +810,7 @@ export function timingReference(value: string): [string, string] | null {
     if (marker === ".repeat(") {
       const close = rest.indexOf(")");
       if (close < 0) return null;
-      if (parseU32(rest.slice(0, close)) === null) return null;
+      if (parseNonnegativeInteger(rest.slice(0, close)) === null) return null;
       rest = rest.slice(close + 1);
     }
     rest = trim(rest);

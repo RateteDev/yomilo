@@ -3,8 +3,6 @@ import type { MediaDelivery } from "../media.ts";
 import { trim } from "../text.ts";
 import type { TweetCounts, TweetMedia, TweetState } from "./state.ts";
 
-const MAX_U32 = 4294967295;
-
 function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -60,9 +58,9 @@ function count(root: unknown, key: string): number {
   return value;
 }
 
-function size(item: unknown, key: string): number {
+function size(item: unknown, key: string): number | null {
   const value = unsignedOf(member(member(item, "original_info"), key));
-  return value !== null && value <= MAX_U32 ? value : 0;
+  return value !== null && value > 0 && Number.isSafeInteger(value) ? value : null;
 }
 
 function mediaOf(root: unknown): TweetMedia[] {
@@ -76,7 +74,7 @@ function mediaOf(root: unknown): TweetMedia[] {
         type: "image" as const,
         delivery: reference(url),
         alt: stringOf(item, "ext_alt_text"),
-        dimensions: width > 0 && height > 0 ? { width, height } : null,
+        dimensions: width !== null && height !== null ? { width, height } : null,
         poster: null,
       },
     ];

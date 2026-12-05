@@ -253,15 +253,15 @@ function ratio(attributes: Attributes, name: string, header: SourceSpan): Ratio 
   const digits = (text: string) =>
     [...text].every((character) => isAsciiDigit(character.charCodeAt(0)));
   if (!digits(widthText) || !digits(heightText)) throw invalidRatio(attributes, name, header);
-  const parseU32 = (text: string): number => {
-    if (text === "") throw invalidRatio(attributes, name, header);
+  const parsePositiveInteger = (text: string): number => {
     const number = Number(text);
-    if (number > 4294967295) throw invalidRatio(attributes, name, header);
+    if (text === "" || number === 0 || !Number.isSafeInteger(number)) {
+      throw invalidRatio(attributes, name, header);
+    }
     return number;
   };
-  const width = parseU32(widthText);
-  const height = parseU32(heightText);
-  if (width === 0 || height === 0) throw invalidRatio(attributes, name, header);
+  const width = parsePositiveInteger(widthText);
+  const height = parsePositiveInteger(heightText);
   let a = width;
   let b = height;
   while (b !== 0) [a, b] = [b, a % b];

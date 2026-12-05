@@ -199,8 +199,9 @@ test("ratios are reduced and bounded", () => {
   };
   expect(ratio("16/9")).toEqual({ width: 16, height: 9 });
   expect(ratio("1920/1080")).toEqual({ width: 16, height: 9 });
-  expect(ratio("4294967295/4294967295")).toEqual({ width: 1, height: 1 });
-  for (const value of ["0/9", "1/0", "4294967296/1", "a/b", "/", "1/2/3", "16"]) {
+  expect(ratio("4294967296/2")).toEqual({ width: 2147483648, height: 1 });
+  expect(ratio("9007199254740991/9007199254740991")).toEqual({ width: 1, height: 1 });
+  for (const value of ["0/9", "1/0", "9007199254740992/1", "a/b", "/", "1/2/3", "16"]) {
     expect(ratio(value)).toBeNull();
   }
 });
