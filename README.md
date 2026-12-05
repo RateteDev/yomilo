@@ -53,7 +53,7 @@ AIエージェントの出力や記事を、読みやすく描ける文書にす
 パッケージは[GitHub Releases](https://github.com/RateteDev/yomilo/releases)のtarballで配っています。
 
 ```sh
-# 入口・記法・HTMLの描画部を導入する（版はReleasesの最新に合わせる。例はv0.6.0）
+# 入口・記法・HTMLの描画部を導入する（versionはReleasesの最新に合わせる。例はv0.6.0）
 base=https://github.com/RateteDev/yomilo/releases/download/v0.6.0
 bun add $base/yomilo-core-0.6.0.tgz $base/yomilo-directives-0.6.0.tgz \
   $base/yomilo-html-0.6.0.tgz
