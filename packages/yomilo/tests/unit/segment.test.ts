@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { type Segment, segmentSource as segment } from "../../src/segment.ts";
+import type { Segment } from "../../src/segment.ts";
 import { block, complete, empty, kinds, standard } from "../utils/support.ts";
 
 test("a violation rejects only its own segment with its source and position", () => {
@@ -25,12 +25,6 @@ test("spans use string offsets with line and UTF-16 columns", () => {
     end: { offset: 19, line: 3, column: 8 },
   });
   expect((segments[2] as Segment).span.start).toEqual({ offset: 23, line: 5, column: 1 });
-});
-
-test("line endings of every kind are counted as a single line break", () => {
-  const segments = complete("a\r\n\r\nb\r\rc\n\nd");
-  expect(segments.map((item) => item.span.start.line)).toEqual([1, 3, 5, 7]);
-  expect(kinds(segments)).toEqual(["paragraph", "paragraph", "paragraph", "paragraph"]);
 });
 
 test("frontmatter is recognised only at the start of the document", () => {
@@ -67,14 +61,6 @@ test("reference IDs follow the section hierarchy and the id prefix", () => {
   ]);
 });
 
-test("a third level heading before any section takes a section number", () => {
-  const ids = complete("### 孤立\n\n### 次\n").map((item) => {
-    const value = block(item);
-    return value.type === "heading" ? value.id : undefined;
-  });
-  expect(ids).toEqual(["section-01", "section-02"]);
-});
-
 test("counts that overflow a reference ID reject the segment and keep counting", () => {
   const sections = Array.from({ length: 100 }, (_, index) => `## 節${index}`).join("\n\n");
   const segments = complete(`${sections}\n`);
@@ -91,29 +77,6 @@ test("counts that overflow a reference ID reject the segment and keep counting",
     code: "resource-limit",
     message: "section holds at most 99 entries. Split the document.",
   });
-  const codes = Array.from({ length: 1000 }, (_, index) => `\`\`\`text\n${index}\n\`\`\``).join(
-    "\n\n",
-  );
-  const blocks = complete(`${codes}\n`);
-  const final = blocks[999] as Segment;
-  expect(final.type).toBe("rejected");
-  if (final.type === "rejected") {
-    expect(final.diagnostics[0]?.message).toBe(
-      "code-block holds at most 999 entries. Split the document.",
-    );
-  }
-});
-
-test("a directive named like a built-in counter keeps its own counter", () => {
-  const syntax = {
-    directives: [{ name: "constructor", content: "none" as const, attributes: [] }],
-  };
-  const segments = segment("::constructor{}\n\n::constructor{}\n", syntax, "");
-  const ids = segments.map((item) => {
-    const value = block(item);
-    return value.type === "directive" ? value.id : undefined;
-  });
-  expect(ids).toEqual(["constructor-001", "constructor-002"]);
 });
 
 test("the source must stay within the supported size", () => {

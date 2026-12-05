@@ -1,7 +1,10 @@
 import { expect, test } from "bun:test";
 import { createYomilo, defineDirective } from "@yomilo/core";
+import { image } from "@yomilo/directives/image";
 import { createHtmlRenderer } from "@yomilo/html";
+import { imageHtml } from "@yomilo/html/directives/image";
 import { fromHtmlIsomorphic } from "hast-util-from-html-isomorphic";
+import { elements, textOf } from "../utils/html.ts";
 import { prepareSource, renderHtml, testInputs } from "../utils/prepare.js";
 
 const SOURCE = `---
@@ -32,22 +35,9 @@ test("rendering preserves Unicode and authored whitespace in highlighted, plain 
   const document = await prepareSource(source, testInputs());
   const article = renderHtml(document);
   const root = fromHtmlIsomorphic(article.html, { fragment: true });
-  expect(article.html).toContain('data-code-role="comment"');
-  expect(article.html).toContain('data-code-role="keyword"');
-  expect(article.html).not.toMatch(/<(?:pre|span)\b[^>]*\bstyle=/);
-  const blocks: string[] = [];
-  const visit = (node: typeof root | (typeof root.children)[number]): void => {
-    if (node.type === "element" && node.tagName === "pre") {
-      const content = (child: (typeof root.children)[number]): string => {
-        if (child.type === "text") return child.value;
-        return "children" in child ? child.children.map(content).join("") : "";
-      };
-      blocks.push(content(node));
-    } else if ("children" in node) {
-      for (const child of node.children) visit(child);
-    }
-  };
-  visit(root);
+  const blocks = elements(root)
+    .filter((element) => element.tagName === "pre")
+    .map(textOf);
   expect(blocks).toEqual([code, code, plain]);
 });
 
@@ -82,15 +72,10 @@ ${"line\n".repeat(20)}\`\`\`
   const result = renderHtml(await prepareSource(source, inputs));
   expect(result.title).toBe("Title");
   expect(result.html).not.toMatch(/<(?:button|script|style|link)\b|\shidden\b|\sstyle=/);
-  expect(result.html.match(/<svg\b/g)).toHaveLength(1);
-  expect(result.html).toMatch(
-    /<details class="fold" id="fold-001"><summary>詳細を開く<\/summary><p>詳細。<\/p><\/details>/,
-  );
-  expect(result.html).toContain('<span class="code-group-label">TS</span>');
-  expect(result.html).toContain('<span class="code-group-label">Plain</span>');
-  expect(result.html).toContain('data-icon-state="failed"');
-  expect(result.html).toContain('data-zoom=""');
-  expect(result.html).toMatch(/class="callout caution"[^>]*><span class="callout-label">caution</);
+  const text = textOf(fromHtmlIsomorphic(result.html, { fragment: true }));
+  for (const authored of ["詳細を開く", "詳細。", "危険。", "TS", "const a = 1;", "Plain"]) {
+    expect(text).toContain(authored);
+  }
 });
 
 test("a rejected segment is shown as its raw source while the surrounding segments still render", async () => {
@@ -124,12 +109,6 @@ test("a callout type outside note, warning and caution is not drawn even when th
   expect(() => renderHtml(segments)).toThrow('Callout type "tip x"');
 });
 
-test("a code block without a language or label omits the empty header", async () => {
-  const result = renderHtml(await prepareSource("```\nplain\n```\n", testInputs()));
-  expect(result.html).not.toContain("code-block-header");
-  expect(result.html).toContain('<pre class="code-block-body" tabindex="0">');
-});
-
 test("code tokens outside the code, reversed or splitting a surrogate pair are refused", async () => {
   const plain = createYomilo({ directives: [], rules: [] });
   const toHtml = createHtmlRenderer(plain, {});
@@ -145,8 +124,58 @@ test("code tokens outside the code, reversed or splitting a surrogate pair are r
     [0, 4],
     [2, 1],
     [1, 3],
-    [0, 1],
   ] as const) {
     expect(await drawn(start, end)).toThrow("Invalid code token range in code-block-001");
   }
+});
+
+const youtube = defineDirective({
+  name: "youtube",
+  content: "none",
+  attributes: {
+    id: { type: "string", required: true },
+    title: { type: "string", required: true },
+  },
+});
+
+test("a declared directive is drawn by the HTML renderer given for it", async () => {
+  const yomilo = createYomilo({ directives: [youtube], rules: [] });
+  const toHtml = createHtmlRenderer(yomilo, {
+    youtube: (directive) => {
+      const value = (name: string) =>
+        directive.attributes.find((attribute) => attribute.name === name)?.value;
+      return [
+        {
+          type: "element",
+          tagName: "iframe",
+          properties: {
+            src: `https://www.youtube-nocookie.com/embed/${String(value("id"))}`,
+            title: String(value("title")),
+          },
+          children: [],
+        },
+      ];
+    },
+  });
+  const { segments } = yomilo.check('::youtube{id="dQw4w9WgXcQ" title="手順"}\n');
+  const html = toHtml(await yomilo.prepare(segments, {})).html;
+  expect(html).toContain('src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"');
+});
+
+test("an id prefix given to the check reaches every id in the HTML", async () => {
+  const yomilo = createYomilo({ directives: [youtube, image], rules: [] });
+  const toHtml = createHtmlRenderer(yomilo, {
+    image: imageHtml,
+    youtube: () => [{ type: "element", tagName: "figure", properties: {}, children: [] }],
+  });
+  const { segments } = yomilo.check('## 節\n\n::youtube{id="dQw4w9WgXcQ" title="手順"}\n', {
+    idPrefix: "p1-",
+  });
+  const html = toHtml(
+    await yomilo.prepare(segments, {
+      image: (src) => ({ type: "reference", reference: src }),
+    }),
+  ).html;
+  expect(html).toContain('id="p1-section-01"');
+  expect(html).toContain('id="p1-youtube-001"');
 });

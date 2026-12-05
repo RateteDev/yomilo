@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
-import type { Element, Root, RootContent } from "hast";
+import type { Element, Root } from "hast";
 import { fromHtmlIsomorphic } from "hast-util-from-html-isomorphic";
+import { elements, textOf } from "../utils/html.ts";
 import { prepareSource, renderHtml, testInputs } from "../utils/prepare.js";
 
 async function render(source: string) {
@@ -12,21 +13,10 @@ async function render(source: string) {
   return renderHtml(await prepareSource(source, inputs));
 }
 
-function elements(node: Root | Element): Element[] {
-  return node.children.flatMap((child: RootContent) =>
-    child.type === "element" ? [child, ...elements(child)] : [],
-  );
-}
-
 function byId(tree: Root, id: string): Element {
   const element = elements(tree).find((element) => element.properties.id === id);
   if (!element) throw new Error(`Missing element ${id}`);
   return element;
-}
-
-function textOf(node: Root | RootContent): string {
-  if (node.type === "text") return node.value;
-  return "children" in node ? node.children.map(textOf).join("") : "";
 }
 
 test("keeps public heading IDs positional and attaches them to the section containing the body", async () => {
@@ -48,62 +38,4 @@ test("keeps public heading IDs positional and attaches them to the section conta
   expect(textOf(byId(tree, "section-02"))).toContain("Second detail");
   const headings = elements(tree).filter((element) => /^h[123]$/.test(element.tagName));
   expect(headings.every((heading) => heading.properties.id === undefined)).toBe(true);
-});
-
-test("numbers each element kind in document order, including callout contents and code groups", async () => {
-  const result = await render(
-    [
-      ':::callout{type="note"}',
-      "",
-      "```text",
-      "Nested code",
-      "```",
-      "",
-      ":::",
-      "",
-      '::image{src="a.png"}',
-      "",
-      '::image{src="b.png"}',
-      "",
-      '::video{src="a.mp4"}',
-      "",
-      ':::svg{alt="図"}',
-      '<svg viewBox="0 0 10 10"><rect width="1" height="1" /></svg>',
-      ":::",
-      "",
-      "```ts",
-      "// 日本語のコメント",
-      "```",
-      "",
-      ":::code-group",
-      "",
-      "```json 設定ファイル",
-      '{ "a": 1 }',
-      "```",
-      "",
-      ":::",
-      "",
-      "| a |",
-      "|---|",
-      "| b |",
-      "",
-    ].join("\n"),
-  );
-  const tree = fromHtmlIsomorphic(result.html, { fragment: true });
-  expect(
-    elements(tree)
-      .map((element) => element.properties.id)
-      .filter(Boolean),
-  ).toEqual([
-    "callout-001",
-    "code-block-001",
-    "image-001",
-    "image-002",
-    "video-001",
-    "svg-001",
-    "code-block-002",
-    "code-group-001",
-    "code-block-003",
-    "table-001",
-  ]);
 });

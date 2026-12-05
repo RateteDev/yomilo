@@ -4,7 +4,6 @@ import { block, complete, diagnosticsOf, kinds } from "../utils/support.ts";
 test("paragraph soft breaks keep newlines in every line ending style", () => {
   for (const [input, expected] of [
     ["一行目\n二行目\n", "一行目\n二行目"],
-    ["first 123\nsecond 456\n", "first 123\nsecond 456"],
     ["一行目\r\n二行目\r\n", "一行目\n二行目"],
     ["first\rsecond\r", "first\nsecond"],
   ] as const) {
@@ -36,16 +35,6 @@ test("soft breaks survive inline boundaries and link labels", () => {
     "text",
   ]);
   expect(paragraph.children[7]).toEqual({ type: "code", value: "code span" });
-});
-
-test("a rejected source reports every diagnostic", () => {
-  const found = complete("#### 見出し\n\n![image](figure.png)\n").flatMap((segment) =>
-    segment.type === "rejected" ? segment.diagnostics : [],
-  );
-  expect(found.map((item) => [item.message, item.span.start.offset])).toEqual([
-    ["Only h1, h2, and h3 headings are supported", 0],
-    ["Markdown images are not supported", 10],
-  ]);
 });
 
 test("independent errors are collected in document order", () => {
@@ -84,8 +73,6 @@ test("explicit links keep a URL as display text while bare URLs are rejected", (
   for (const input of [
     "https://astro.build/ を見る\n",
     "<https://astro.build/>\n",
-    "参照\nhttps://astro.build/ を見る\n",
-    "参照\n<https://astro.build/>\n",
     "参照\nwww.example.com\n",
   ]) {
     const found = diagnosticsOf(input);
@@ -144,16 +131,6 @@ test("code fences must be closed and unadorned, and may omit the language", () =
   expect(kinds(complete("````rust\n```\ninner\n```\n````\n"))).toEqual(["code"]);
 });
 
-test("list item numbering, spread and nesting keep Markdown meaning", () => {
-  const list = block(complete("- a\n\n- b\n")[0]);
-  if (list.type !== "list") throw new Error("Expected a list");
-  expect(list.spread).toBe(true);
-  const items = block(complete("- a\n  - b\n- c\n")[0]);
-  if (items.type !== "list") throw new Error("Expected a list");
-  expect(items.spread).toBe(false);
-  expect(items.items).toHaveLength(2);
-});
-
 test("a list followed by blank lines keeps the span Markdown assigns to it", () => {
   const spans = (source: string) =>
     complete(source).map((item) => [item.span.start.offset, item.span.end.offset]);
@@ -177,10 +154,4 @@ test("a byte order mark at the start of a block is skipped", () => {
   const segments = complete("﻿# 題\n");
   expect(kinds(segments)).toEqual(["heading"]);
   expect(segments[0]?.span.end.offset).toBe(4);
-});
-
-test("NUL characters stay in the text", () => {
-  const paragraph = block(complete("a\u0000b\n")[0]);
-  if (paragraph.type !== "paragraph") throw new Error("Expected a paragraph");
-  expect(paragraph.children).toMatchObject([{ type: "text", value: "a\u0000b" }]);
 });

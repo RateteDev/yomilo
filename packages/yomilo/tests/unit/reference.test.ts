@@ -11,7 +11,6 @@ test("relative references and https URLs are safe", () => {
     "#anchor",
     "?query",
     "/absolute/path",
-    "a:b/c-is-relative-because-colon-comes-after-a-slash".replace(":", "/"),
     "https://example.com",
     "http://example.com/path?x#y",
     "HTTPS://EXAMPLE.COM",

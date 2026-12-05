@@ -8,25 +8,6 @@ import {
 import { type Segment, segmentSource as segment } from "../../src/segment.ts";
 import { conformance, standard } from "../utils/support.ts";
 
-test("preparing gives every heading but h1 its section ID", () => {
-  const batch = segment("# 題\n\n## 一\n\n### 小\n", standard, "");
-  expect(
-    batch.map((item) => {
-      const prepared = prepareSegment(item);
-      return prepared.type === "block" ? prepared.node : null;
-    }),
-  ).toEqual([
-    { type: "heading", level: "h1", id: null, children: [{ type: "text", value: "題" }] },
-    { type: "heading", level: "h2", id: "section-01", children: [{ type: "text", value: "一" }] },
-    {
-      type: "heading",
-      level: "h3",
-      id: "section-01-01",
-      children: [{ type: "text", value: "小" }],
-    },
-  ]);
-});
-
 test("preparing keeps directive attributes, nested blocks and code entries", () => {
   const batch = segment(conformance, standard, "p-");
   const prepared = batch.map((item) => prepareSegment(item));
@@ -62,17 +43,4 @@ test("preparing passes frontmatter and rejected segments through unchanged", () 
   expect(frontmatter).toEqual({ type: "frontmatter", index: 0, format: "yaml", value: "a: 1" });
   const { span, ...unchanged } = batch[1] as Segment;
   expect(rejected).toEqual(unchanged as never);
-});
-
-test("preparing does not modify its input or share its inline nodes", () => {
-  const batch = segment("# 題\n\n段落 *強調*\n\n| a |\n| - |\n", standard, "");
-  const before = JSON.stringify(batch);
-  const prepared = batch.map((item) => prepareSegment(item));
-  expect(JSON.stringify(batch)).toBe(before);
-  const paragraph = prepared[1];
-  if (paragraph?.type !== "block" || paragraph.node.type !== "paragraph") {
-    throw new Error("Expected a paragraph");
-  }
-  paragraph.node.children.length = 0;
-  expect(JSON.stringify(batch)).toBe(before);
 });

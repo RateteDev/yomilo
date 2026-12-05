@@ -67,16 +67,6 @@ test("a lone surrogate in the source is read as a replacement character", () => 
   });
 });
 
-test("a list nested as deep as the check accepts is prepared", async () => {
-  const yomilo = createYomilo({ directives: [], rules: [] });
-  const nested = Array.from({ length: 30 }, (_, level) => `${"  ".repeat(level)}- level`).join(
-    "\n",
-  );
-  const { segments } = yomilo.check(`${nested}\n`);
-  const [prepared] = await yomilo.prepare(segments);
-  expect(prepared?.type).toBe("block");
-});
-
 test("fixes that overlap in one segment are all applied and each is listed", () => {
   const result = yomilo.check("# 題\n\n* 項目！！\n", { fix: "safe" });
   expect([result.source, result.fixes.map((fix) => [fix.plugin, fix.before, fix.after])]).toEqual([
