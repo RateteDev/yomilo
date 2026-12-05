@@ -2,7 +2,7 @@ import { animationAttributeName } from "./attributes.ts";
 import { animation } from "./policy.ts";
 import { attribute, parseXml, type XmlAttribute, XmlError } from "./xml.ts";
 
-export interface SvgFix {
+interface SvgFix {
   readonly start: number;
   readonly end: number;
   readonly text: string;

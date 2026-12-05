@@ -9,7 +9,7 @@ const XMLNS_NAMESPACE = "http://www.w3.org/2000/xmlns/";
 const MAX_NODES = 10_000;
 const MAX_NAMESPACES = 0xffff;
 
-export interface NamespaceBinding {
+interface NamespaceBinding {
   readonly prefix: string | null;
   readonly uri: string;
 }

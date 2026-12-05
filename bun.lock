@@ -57,7 +57,6 @@
         "@yomilo/directives": "workspace:*",
         "@yomilo/highlight": "workspace:*",
         "hast-util-from-html-isomorphic": "^2.0.0",
-        "unist-util-visit": "^5.0.0",
       },
       "peerDependencies": {
         "@yomilo/core": "workspace:*",

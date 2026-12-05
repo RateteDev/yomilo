@@ -18,7 +18,7 @@ export interface AppliedFix {
   readonly unsafe: boolean;
 }
 
-export function chooseFixes<T>(items: readonly T[], fixOf: (item: T) => Fix): T[] {
+function chooseFixes<T>(items: readonly T[], fixOf: (item: T) => Fix): T[] {
   const sorted = [...items].sort((a, b) => fixOf(a).span.start.offset - fixOf(b).span.start.offset);
   const chosen: T[] = [];
   for (const item of sorted) {
@@ -34,7 +34,7 @@ export function chooseFixes<T>(items: readonly T[], fixOf: (item: T) => Fix): T[
   return chosen;
 }
 
-export function applyFixes(source: string, fixes: readonly Fix[]): string {
+function applyFixes(source: string, fixes: readonly Fix[]): string {
   let result = "";
   let cursor = 0;
   for (const fix of fixes) {

@@ -29,7 +29,6 @@
   "devDependencies": {
     "@yomilo/core": "workspace:*",
     "@yomilo/directives": "workspace:*",
-    "unist-util-visit": "^5.0.0",
     "hast-util-from-html-isomorphic": "^2.0.0",
     "@yomilo/highlight": "workspace:*"
   }

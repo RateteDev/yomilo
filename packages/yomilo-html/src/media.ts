@@ -4,7 +4,7 @@ export const EAGER_IMAGE_COUNT = 1;
 
 const RATIO_PATTERN = /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/;
 
-export function normalizeRatio(value: string): string | null {
+function normalizeRatio(value: string): string | null {
   const match = RATIO_PATTERN.exec(value.trim());
   if (!match) {
     return null;
