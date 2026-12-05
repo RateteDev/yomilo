@@ -1,45 +1,45 @@
 export type SimpleKind =
-  | "Id"
-  | "Identifier"
-  | "IdList"
-  | "Text"
-  | "Number"
-  | "Nonnegative"
-  | "Integer"
-  | "PositiveInteger"
-  | "Length"
-  | "PositiveLength"
-  | "Lengths"
-  | "Numbers"
-  | "PositiveNumbers"
-  | "Points"
-  | "Path"
-  | "Transform"
-  | "ViewBox"
-  | "AspectRatio"
-  | "Color"
-  | "Paint"
-  | "FontFamily"
-  | "FontSize"
-  | "FontWeight"
-  | "Opacity"
-  | "Angle"
-  | "Orient"
-  | "MotionRotate"
-  | "Dasharray"
-  | "Spacing"
-  | "BaselineShift"
-  | "Clip"
-  | "Href"
-  | "Url"
-  | "Timing"
-  | "Clock"
-  | "Repeat"
-  | "KeyTimes"
-  | "KeySplines"
-  | "AttributeName"
-  | "AnimatedValue"
-  | "AnimatedValues";
+  | "id"
+  | "identifier"
+  | "id-list"
+  | "text"
+  | "number"
+  | "nonnegative"
+  | "integer"
+  | "positive-integer"
+  | "length"
+  | "positive-length"
+  | "lengths"
+  | "numbers"
+  | "positive-numbers"
+  | "points"
+  | "path"
+  | "transform"
+  | "view-box"
+  | "aspect-ratio"
+  | "color"
+  | "paint"
+  | "font-family"
+  | "font-size"
+  | "font-weight"
+  | "opacity"
+  | "angle"
+  | "orient"
+  | "motion-rotate"
+  | "dasharray"
+  | "spacing"
+  | "baseline-shift"
+  | "clip"
+  | "href"
+  | "url"
+  | "timing"
+  | "clock"
+  | "repeat"
+  | "key-times"
+  | "key-splines"
+  | "attribute-name"
+  | "animated-value"
+  | "animated-values";
 
 export interface EnumKind {
   readonly enum: string;
@@ -255,33 +255,33 @@ const FILTER_INPUT: readonly string[] = [
 ];
 
 const PRESENTATION: readonly (readonly [string, Kind])[] = [
-  ["fill", "Paint"],
-  ["stroke", "Paint"],
-  ["color", "Color"],
-  ["opacity", "Opacity"],
-  ["fill-opacity", "Opacity"],
-  ["stroke-opacity", "Opacity"],
-  ["stroke-width", "PositiveLength"],
-  ["stroke-dashoffset", "Length"],
-  ["stroke-miterlimit", "Nonnegative"],
-  ["stroke-dasharray", "Dasharray"],
+  ["fill", "paint"],
+  ["stroke", "paint"],
+  ["color", "color"],
+  ["opacity", "opacity"],
+  ["fill-opacity", "opacity"],
+  ["stroke-opacity", "opacity"],
+  ["stroke-width", "positive-length"],
+  ["stroke-dashoffset", "length"],
+  ["stroke-miterlimit", "nonnegative"],
+  ["stroke-dasharray", "dasharray"],
   ["stroke-linecap", enumeration("butt|round|square|inherit")],
   ["stroke-linejoin", enumeration("miter|miter-clip|round|bevel|arcs|inherit")],
   ["fill-rule", enumeration("nonzero|evenodd|inherit")],
   ["clip-rule", enumeration("nonzero|evenodd|inherit")],
-  ["clip-path", "Url"],
-  ["mask", "Url"],
-  ["filter", "Url"],
-  ["clip", "Clip"],
-  ["marker-start", "Url"],
-  ["marker-mid", "Url"],
-  ["marker-end", "Url"],
-  ["transform", "Transform"],
-  ["transform-origin", "Lengths"],
-  ["font-family", "FontFamily"],
-  ["font-size", "FontSize"],
-  ["font-size-adjust", "Nonnegative"],
-  ["font-weight", "FontWeight"],
+  ["clip-path", "url"],
+  ["mask", "url"],
+  ["filter", "url"],
+  ["clip", "clip"],
+  ["marker-start", "url"],
+  ["marker-mid", "url"],
+  ["marker-end", "url"],
+  ["transform", "transform"],
+  ["transform-origin", "lengths"],
+  ["font-family", "font-family"],
+  ["font-size", "font-size"],
+  ["font-size-adjust", "nonnegative"],
+  ["font-weight", "font-weight"],
   ["font-style", enumeration("normal|italic|oblique|inherit")],
   ["font-variant", enumeration("normal|small-caps|inherit")],
   [
@@ -290,8 +290,8 @@ const PRESENTATION: readonly (readonly [string, Kind])[] = [
       "normal|ultra-condensed|extra-condensed|condensed|semi-condensed|semi-expanded|expanded|extra-expanded|ultra-expanded|inherit",
     ),
   ],
-  ["letter-spacing", "Spacing"],
-  ["word-spacing", "Spacing"],
+  ["letter-spacing", "spacing"],
+  ["word-spacing", "spacing"],
   ["text-anchor", enumeration("start|middle|end|inherit")],
   [
     "dominant-baseline",
@@ -305,7 +305,7 @@ const PRESENTATION: readonly (readonly [string, Kind])[] = [
       "auto|baseline|before-edge|text-before-edge|middle|central|after-edge|text-after-edge|ideographic|alphabetic|hanging|mathematical|inherit",
     ),
   ],
-  ["baseline-shift", "BaselineShift"],
+  ["baseline-shift", "baseline-shift"],
   ["text-decoration", enumeration("none|underline|overline|line-through|inherit")],
   ["direction", enumeration("ltr|rtl|inherit")],
   [
@@ -316,8 +316,8 @@ const PRESENTATION: readonly (readonly [string, Kind])[] = [
     "writing-mode",
     enumeration("horizontal-tb|vertical-rl|vertical-lr|lr|rl|tb|lr-tb|rl-tb|tb-rl|inherit"),
   ],
-  ["glyph-orientation-horizontal", "Angle"],
-  ["glyph-orientation-vertical", "Angle"],
+  ["glyph-orientation-horizontal", "angle"],
+  ["glyph-orientation-vertical", "angle"],
   ["visibility", enumeration("visible|hidden|collapse|inherit")],
   ["display", enumeration("inline|block|none|contents|inherit")],
   ["overflow", enumeration("visible|hidden|scroll|auto|inherit")],
@@ -345,11 +345,11 @@ const PRESENTATION: readonly (readonly [string, Kind])[] = [
   ],
   ["color-interpolation", enumeration("auto|sRGB|linearRGB|inherit")],
   ["color-interpolation-filters", enumeration("auto|sRGB|linearRGB|inherit")],
-  ["stop-color", "Color"],
-  ["stop-opacity", "Opacity"],
-  ["flood-color", "Color"],
-  ["flood-opacity", "Opacity"],
-  ["lighting-color", "Color"],
+  ["stop-color", "color"],
+  ["stop-opacity", "opacity"],
+  ["flood-color", "color"],
+  ["flood-opacity", "opacity"],
+  ["lighting-color", "color"],
   ["mask-type", enumeration("luminance|alpha")],
 ];
 
@@ -374,55 +374,55 @@ const UNITS = enumeration("userSpaceOnUse|objectBoundingBox");
 const EDGE_MODE = enumeration("duplicate|wrap|none");
 
 const ELEMENT_RULES: readonly Rule[] = [
-  ["Text", [["svg"], ["version", "baseProfile"]]],
-  ["PositiveNumbers", [["filter"], ["filterRes"]]],
-  ["ViewBox", [["svg", "symbol", "view", "marker", "pattern"], ["viewBox"]]],
+  ["text", [["svg"], ["version", "baseProfile"]]],
+  ["positive-numbers", [["filter"], ["filterRes"]]],
+  ["view-box", [["svg", "symbol", "view", "marker", "pattern"], ["viewBox"]]],
   [
-    "AspectRatio",
+    "aspect-ratio",
     [["svg", "symbol", "view", "marker", "pattern", "feImage"], ["preserveAspectRatio"]],
   ],
-  ["Length", [SHAPE_BOX, ["x", "y"]]],
-  ["PositiveLength", [SHAPE_BOX, ["width", "height"]]],
-  ["PositiveLength", [["rect"], ["rx", "ry"]], [["ellipse"], ["rx", "ry"]]],
+  ["length", [SHAPE_BOX, ["x", "y"]]],
+  ["positive-length", [SHAPE_BOX, ["width", "height"]]],
+  ["positive-length", [["rect"], ["rx", "ry"]], [["ellipse"], ["rx", "ry"]]],
   [
-    "Length",
+    "length",
     [
       ["circle", "ellipse", "radialGradient"],
       ["cx", "cy"],
     ],
   ],
-  ["PositiveLength", [["circle", "radialGradient"], ["r"]], [["radialGradient"], ["fr"]]],
-  ["Length", [["radialGradient"], ["fx", "fy"]]],
+  ["positive-length", [["circle", "radialGradient"], ["r"]], [["radialGradient"], ["fr"]]],
+  ["length", [["radialGradient"], ["fx", "fy"]]],
   [
-    "Length",
+    "length",
     [
       ["line", "linearGradient"],
       ["x1", "y1", "x2", "y2"],
     ],
   ],
-  ["Points", [["polygon", "polyline"], ["points"]]],
-  ["Path", [["path"], ["d"]]],
+  ["points", [["polygon", "polyline"], ["points"]]],
+  ["path", [["path"], ["d"]]],
   [
-    "Nonnegative",
+    "nonnegative",
     [["path", "rect", "circle", "ellipse", "line", "polygon", "polyline"], ["pathLength"]],
   ],
   [
-    "Lengths",
+    "lengths",
     [
       ["text", "tspan"],
       ["x", "y", "dx", "dy"],
     ],
   ],
-  ["Numbers", [["text", "tspan"], ["rotate"]]],
-  ["PositiveLength", [["text", "tspan", "textPath"], ["textLength"]]],
+  ["numbers", [["text", "tspan"], ["rotate"]]],
+  ["positive-length", [["text", "tspan", "textPath"], ["textLength"]]],
   [enumeration("spacing|spacingAndGlyphs"), [["text", "tspan", "textPath"], ["lengthAdjust"]]],
-  ["Length", [["textPath"], ["startOffset"]]],
+  ["length", [["textPath"], ["startOffset"]]],
   [enumeration("align|stretch"), [["textPath"], ["method"]]],
   [enumeration("auto|exact"), [["textPath"], ["spacing"]]],
   [enumeration("left|right"), [["textPath"], ["side"]]],
-  ["Path", [["textPath"], ["path"]]],
+  ["path", [["textPath"], ["path"]]],
   [
-    "Href",
+    "href",
     [
       ["a", "use", "textPath", "mpath", "linearGradient", "radialGradient", "pattern", "feImage"],
       ["href"],
@@ -437,23 +437,23 @@ const ELEMENT_RULES: readonly Rule[] = [
     [["mask"], ["maskUnits", "maskContentUnits"]],
     [["filter"], ["filterUnits", "primitiveUnits"]],
   ],
-  ["Transform", [GRADIENTS, ["gradientTransform"]], [["pattern"], ["patternTransform"]]],
+  ["transform", [GRADIENTS, ["gradientTransform"]], [["pattern"], ["patternTransform"]]],
   [enumeration("pad|reflect|repeat"), [GRADIENTS, ["spreadMethod"]]],
-  ["PositiveLength", [["stop"], ["offset"]]],
-  ["PositiveLength", [["marker"], ["markerWidth", "markerHeight"]]],
+  ["positive-length", [["stop"], ["offset"]]],
+  ["positive-length", [["marker"], ["markerWidth", "markerHeight"]]],
   [
-    "Length",
+    "length",
     [
       ["marker", "symbol"],
       ["refX", "refY"],
     ],
   ],
   [enumeration("strokeWidth|userSpaceOnUse"), [["marker"], ["markerUnits"]]],
-  ["Orient", [["marker"], ["orient"]]],
-  ["Length", [FILTER_REGION, ["x", "y", "width", "height"]]],
-  ["Identifier", [FILTER_INPUT, ["in"]]],
-  ["Identifier", [["feBlend", "feComposite", "feDisplacementMap"], ["in2"]]],
-  ["Identifier", [FILTER_REGION, ["result"]]],
+  ["orient", [["marker"], ["orient"]]],
+  ["length", [FILTER_REGION, ["x", "y", "width", "height"]]],
+  ["identifier", [FILTER_INPUT, ["in"]]],
+  ["identifier", [["feBlend", "feComposite", "feDisplacementMap"], ["in2"]]],
+  ["identifier", [FILTER_REGION, ["result"]]],
   [
     enumeration(
       "normal|multiply|screen|darken|lighten|overlay|color-dodge|color-burn|hard-light|soft-light|difference|exclusion|hue|saturation|color|luminosity",
@@ -461,84 +461,84 @@ const ELEMENT_RULES: readonly Rule[] = [
     [["feBlend"], ["mode"]],
   ],
   [enumeration("matrix|saturate|hueRotate|luminanceToAlpha"), [["feColorMatrix"], ["type"]]],
-  ["Numbers", [["feColorMatrix"], ["values"]]],
+  ["numbers", [["feColorMatrix"], ["values"]]],
   [enumeration("over|in|out|atop|xor|arithmetic|lighter"), [["feComposite"], ["operator"]]],
-  ["Number", [["feComposite"], ["k1", "k2", "k3", "k4"]]],
-  ["PositiveNumbers", [["feConvolveMatrix"], ["order"]]],
-  ["Numbers", [["feConvolveMatrix"], ["kernelMatrix"]]],
-  ["Number", [["feConvolveMatrix"], ["divisor", "bias"]]],
-  ["Integer", [["feConvolveMatrix"], ["targetX", "targetY"]]],
+  ["number", [["feComposite"], ["k1", "k2", "k3", "k4"]]],
+  ["positive-numbers", [["feConvolveMatrix"], ["order"]]],
+  ["numbers", [["feConvolveMatrix"], ["kernelMatrix"]]],
+  ["number", [["feConvolveMatrix"], ["divisor", "bias"]]],
+  ["integer", [["feConvolveMatrix"], ["targetX", "targetY"]]],
   [EDGE_MODE, [["feConvolveMatrix"], ["edgeMode"]], [["feGaussianBlur"], ["edgeMode"]]],
   [enumeration("true|false"), [["feConvolveMatrix"], ["preserveAlpha"]]],
   [
-    "PositiveNumbers",
+    "positive-numbers",
     [["feConvolveMatrix", "feDiffuseLighting", "feSpecularLighting"], ["kernelUnitLength"]],
   ],
-  ["Number", [["feDiffuseLighting", "feSpecularLighting"], ["surfaceScale"]]],
+  ["number", [["feDiffuseLighting", "feSpecularLighting"], ["surfaceScale"]]],
   [
-    "Nonnegative",
+    "nonnegative",
     [["feDiffuseLighting"], ["diffuseConstant"]],
     [["feSpecularLighting"], ["specularConstant", "specularExponent"]],
   ],
-  ["Number", [["feDisplacementMap"], ["scale"]]],
+  ["number", [["feDisplacementMap"], ["scale"]]],
   [enumeration("R|G|B|A"), [["feDisplacementMap"], ["xChannelSelector", "yChannelSelector"]]],
-  ["Number", [["feDistantLight"], ["azimuth", "elevation"]]],
+  ["number", [["feDistantLight"], ["azimuth", "elevation"]]],
   [
-    "Number",
+    "number",
     [
       ["fePointLight", "feSpotLight"],
       ["x", "y", "z"],
     ],
   ],
   [
-    "Number",
+    "number",
     [
       ["feSpotLight"],
       ["pointsAtX", "pointsAtY", "pointsAtZ", "specularExponent", "limitingConeAngle"],
     ],
   ],
   [
-    "Number",
+    "number",
     [
       ["feDropShadow", "feOffset"],
       ["dx", "dy"],
     ],
   ],
-  ["PositiveNumbers", [["feDropShadow", "feGaussianBlur"], ["stdDeviation"]]],
+  ["positive-numbers", [["feDropShadow", "feGaussianBlur"], ["stdDeviation"]]],
   [enumeration("erode|dilate"), [["feMorphology"], ["operator"]]],
-  ["PositiveNumbers", [["feMorphology"], ["radius"]]],
-  ["PositiveNumbers", [["feTurbulence"], ["baseFrequency"]]],
-  ["PositiveInteger", [["feTurbulence"], ["numOctaves"]]],
-  ["Number", [["feTurbulence"], ["seed"]]],
+  ["positive-numbers", [["feMorphology"], ["radius"]]],
+  ["positive-numbers", [["feTurbulence"], ["baseFrequency"]]],
+  ["positive-integer", [["feTurbulence"], ["numOctaves"]]],
+  ["number", [["feTurbulence"], ["seed"]]],
   [enumeration("stitch|noStitch"), [["feTurbulence"], ["stitchTiles"]]],
   [enumeration("fractalNoise|turbulence"), [["feTurbulence"], ["type"]]],
   [enumeration("identity|table|discrete|linear|gamma"), [FUNCTIONS, ["type"]]],
-  ["Numbers", [FUNCTIONS, ["tableValues"]]],
-  ["Number", [FUNCTIONS, ["slope", "intercept", "amplitude", "exponent", "offset"]]],
+  ["numbers", [FUNCTIONS, ["tableValues"]]],
+  ["number", [FUNCTIONS, ["slope", "intercept", "amplitude", "exponent", "offset"]]],
 ];
 
 function commonKind(name: string): Kind | null {
   switch (name) {
     case "id":
-      return "Id";
+      return "id";
     case "class":
     case "lang":
     case "systemLanguage":
     case "role":
     case "requiredFeatures":
     case "requiredExtensions":
-      return "Text";
+      return "text";
     case "externalResourcesRequired":
       return enumeration("true|false");
     case "focusable":
       return enumeration("true|false|auto");
     case "tabindex":
-      return "Integer";
+      return "integer";
     case "aria-label":
-      return "Text";
+      return "text";
     case "aria-labelledby":
     case "aria-describedby":
-      return "IdList";
+      return "id-list";
     case "aria-hidden":
       return enumeration("true|false");
     default:
@@ -549,21 +549,21 @@ function commonKind(name: string): Kind | null {
 function animationKind(element: string, name: string): Kind | null {
   switch (name) {
     case "href":
-      return "Href";
+      return "href";
     case "attributeName":
-      return element !== "animateMotion" ? "AttributeName" : null;
+      return element !== "animateMotion" ? "attribute-name" : null;
     case "attributeType":
       return element !== "animateMotion" ? enumeration("auto|CSS|XML") : null;
     case "begin":
     case "end":
-      return "Timing";
+      return "timing";
     case "dur":
     case "min":
     case "max":
     case "repeatDur":
-      return "Clock";
+      return "clock";
     case "repeatCount":
-      return "Repeat";
+      return "repeat";
     case "fill":
       return enumeration("freeze|remove");
     case "restart":
@@ -576,24 +576,24 @@ function animationKind(element: string, name: string): Kind | null {
       return element !== "set" ? enumeration("none|sum") : null;
     case "keyTimes":
     case "keyPoints":
-      return element !== "set" ? "KeyTimes" : null;
+      return element !== "set" ? "key-times" : null;
     case "keySplines":
-      return element !== "set" ? "KeySplines" : null;
+      return element !== "set" ? "key-splines" : null;
     case "from":
     case "by":
-      return element !== "set" ? "AnimatedValue" : null;
+      return element !== "set" ? "animated-value" : null;
     case "to":
-      return "AnimatedValue";
+      return "animated-value";
     case "values":
-      return element !== "set" ? "AnimatedValues" : null;
+      return element !== "set" ? "animated-values" : null;
     case "type":
       return element === "animateTransform"
         ? enumeration("translate|scale|rotate|skewX|skewY")
         : null;
     case "path":
-      return element === "animateMotion" ? "Path" : null;
+      return element === "animateMotion" ? "path" : null;
     case "rotate":
-      return element === "animateMotion" ? "MotionRotate" : null;
+      return element === "animateMotion" ? "motion-rotate" : null;
     case "origin":
       return element === "animateMotion" ? enumeration("default") : null;
     default:

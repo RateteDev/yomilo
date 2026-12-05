@@ -19,23 +19,23 @@ function scopedId(ids: ReadonlyMap<string, string>, id: string): string {
 
 function rewriteValue(kind: Kind, value: string, ids: ReadonlyMap<string, string>): string | null {
   switch (kind) {
-    case "Id":
+    case "id":
       return scopedId(ids, value);
-    case "Href": {
+    case "href": {
       const target = fragment(value);
       if (target === null) throw new Error("Validated SVG holds an invalid fragment");
       return `#${scopedId(ids, target)}`;
     }
-    case "Url":
-    case "Paint": {
+    case "url":
+    case "paint": {
       const target = urlFragment(value);
       return target === null ? null : `url(#${scopedId(ids, target)})`;
     }
-    case "IdList":
+    case "id-list":
       return splitAsciiWhitespace(value)
         .map((id) => scopedId(ids, id))
         .join(" ");
-    case "Timing":
+    case "timing":
       return value
         .split(";")
         .map((part) => {
@@ -88,10 +88,10 @@ export function namespaceSvg(svg: ValidatedSvg, prefix: string): ValidatedSvg {
       if (kind === null) throw new Error("Validated SVG holds an attribute outside the allowlist");
       const value = trim(candidate.value);
       let rewritten: string | null;
-      if (kind === "AnimatedValue" || kind === "AnimatedValues") {
+      if (kind === "animated-value" || kind === "animated-values") {
         const target = animationKind(element, targets);
         if (!target.ok) throw new Error("Validated SVG holds an invalid animation target");
-        if (kind === "AnimatedValues") {
+        if (kind === "animated-values") {
           let changed = false;
           const tokens = value.split(";").map((token) => {
             const replaced = rewriteValue(target.kind, trim(token), ids);

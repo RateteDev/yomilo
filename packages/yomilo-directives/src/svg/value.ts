@@ -210,73 +210,73 @@ function isEnumKind(kind: Kind): kind is EnumKind {
 export function expected(kind: Kind): string {
   if (isEnumKind(kind)) return kind.enum.replaceAll("|", ", ");
   switch (kind) {
-    case "Id":
-    case "Identifier":
+    case "id":
+    case "identifier":
       return "a nonempty name using letters, digits, underscore, hyphen, dot, or colon";
-    case "IdList":
+    case "id-list":
       return "space-separated local SVG IDs";
-    case "Href":
+    case "href":
       return "#id pointing to a declared ID in this SVG; data and external URLs are not allowed";
-    case "Url":
+    case "url":
       return "none or url(#id) pointing to a declared ID in this SVG";
-    case "Color":
+    case "color":
       return "a CSS named/hex/functional color, currentColor, or var(--token)";
-    case "Paint":
+    case "paint":
       return "a color, none, context-fill, context-stroke, or url(#id)";
-    case "Path":
+    case "path":
       return "SVG path commands and numeric coordinates";
-    case "Transform":
+    case "transform":
       return "matrix, translate, scale, rotate, skewX, or skewY with numeric arguments";
-    case "Timing":
+    case "timing":
       return "clock offsets, indefinite, local SVG events, or local animation ID.begin/ID.end/ID.repeat(n) with optional offsets";
-    case "Clock":
+    case "clock":
       return "a nonnegative SMIL clock, media, or indefinite";
-    case "Repeat":
+    case "repeat":
       return "a positive repeat count or indefinite";
-    case "KeyTimes":
+    case "key-times":
       return "semicolon-separated numbers between 0 and 1";
-    case "KeySplines":
+    case "key-splines":
       return "semicolon-separated groups of four numbers between 0 and 1";
-    case "Length":
-    case "PositiveLength":
-    case "Lengths":
+    case "length":
+    case "positive-length":
+    case "lengths":
       return "numeric SVG lengths with standard units or percentages";
-    case "ViewBox":
+    case "view-box":
       return "four numbers with positive width and height";
-    case "AspectRatio":
+    case "aspect-ratio":
       return "none or xMin/xMid/xMax YMin/YMid/YMax alignment with optional meet or slice";
-    case "FontFamily":
+    case "font-family":
       return "local font-family names; URL functions and CSS escapes are not allowed";
-    case "FontSize":
+    case "font-size":
       return "a standard font-size keyword or nonnegative length";
-    case "FontWeight":
+    case "font-weight":
       return "normal, bold, bolder, lighter, inherit, or a number between 1 and 1000";
-    case "Opacity":
+    case "opacity":
       return "a nonnegative number or percentage";
-    case "Angle":
-    case "Orient":
-    case "MotionRotate":
+    case "angle":
+    case "orient":
+    case "motion-rotate":
       return "an angle or an element-specific auto orientation";
-    case "Dasharray":
+    case "dasharray":
       return "none or nonnegative SVG lengths";
-    case "Spacing":
-    case "BaselineShift":
+    case "spacing":
+    case "baseline-shift":
       return "an SVG length or a spacing/baseline keyword";
-    case "Clip":
+    case "clip":
       return "auto or rect() with four lengths or auto values";
-    case "Text":
+    case "text":
       return "plain XML text";
-    case "Number":
-    case "Nonnegative":
-    case "Integer":
-    case "PositiveInteger":
-    case "Numbers":
-    case "PositiveNumbers":
-    case "Points":
+    case "number":
+    case "nonnegative":
+    case "integer":
+    case "positive-integer":
+    case "numbers":
+    case "positive-numbers":
+    case "points":
       return "finite numeric values of the element's required type";
-    case "AttributeName":
-    case "AnimatedValue":
-    case "AnimatedValues":
+    case "attribute-name":
+    case "animated-value":
+    case "animated-values":
       return "a safe drawing animation target and matching values";
   }
 }
@@ -304,52 +304,52 @@ function isAsciiWhitespaceOrComma(ch: string): boolean {
 }
 
 export function valid(kind: Kind, input: string): boolean {
-  if (kind === "Text") return true;
-  if (kind === "Id") return id(input);
+  if (kind === "text") return true;
+  if (kind === "id") return id(input);
   const value = trim(input);
   if (value.length === 0) {
-    return kind === "IdList" || kind === "Path" || kind === "Points" || kind === "Transform";
+    return kind === "id-list" || kind === "path" || kind === "points" || kind === "transform";
   }
   for (const ch of value) if (isControl(ch) && !isAsciiWhitespace(ch)) return false;
   if (isEnumKind(kind)) return kind.enum.split("|").some((candidate) => candidate === value);
   switch (kind) {
-    case "Identifier":
+    case "identifier":
       return id(value);
-    case "IdList":
+    case "id-list":
       return splitAsciiWhitespace(value).every(id);
-    case "Number":
+    case "number":
       return number(value) !== null;
-    case "Nonnegative": {
+    case "nonnegative": {
       const parsed = number(value);
       return parsed !== null && parsed >= 0;
     }
-    case "Integer":
+    case "integer":
       return parseI64(value);
-    case "PositiveInteger": {
+    case "positive-integer": {
       const parsed = parseU32(value);
       return parsed !== null && parsed > 0;
     }
-    case "Length":
+    case "length":
       return length(value, false);
-    case "PositiveLength":
+    case "positive-length":
       return length(value, true);
-    case "Lengths":
+    case "lengths":
       return lengthList(value, false);
-    case "Numbers":
+    case "numbers":
       return numbers(value) !== null;
-    case "PositiveNumbers": {
+    case "positive-numbers": {
       const parsed = numbers(value);
       return parsed?.every((candidate) => candidate >= 0) ?? false;
     }
-    case "Points": {
+    case "points": {
       const parsed = numbers(value);
       return parsed !== null && parsed.length >= 2 && parsed.length % 2 === 0;
     }
-    case "Path":
+    case "path":
       return /^[0-9\t\n\f\r MmZzLlHhVvCcSsQqTtAaEe.,+-]*$/.test(value);
-    case "Transform":
+    case "transform":
       return transform(value);
-    case "ViewBox": {
+    case "view-box": {
       const parsed = numbers(value);
       return (
         parsed !== null &&
@@ -358,15 +358,15 @@ export function valid(kind: Kind, input: string): boolean {
         (parsed[3] as number) > 0
       );
     }
-    case "AspectRatio":
+    case "aspect-ratio":
       return aspectRatio(value);
-    case "Color":
+    case "color":
       return color(value);
-    case "Paint":
+    case "paint":
       return paint(value);
-    case "FontFamily":
+    case "font-family":
       return fontFamily(value);
-    case "FontSize":
+    case "font-size":
       return (
         [
           "xx-small",
@@ -382,53 +382,53 @@ export function valid(kind: Kind, input: string): boolean {
           "inherit",
         ].includes(value) || length(value, true)
       );
-    case "FontWeight": {
+    case "font-weight": {
       if (["normal", "bold", "bolder", "lighter", "inherit"].includes(value)) return true;
       const parsed = number(value);
       return parsed !== null && parsed >= 1 && parsed <= 1000;
     }
-    case "Opacity": {
+    case "opacity": {
       const parsed = number(stripSuffix(value, "%") ?? value);
       return parsed !== null && parsed >= 0;
     }
-    case "Angle":
+    case "angle":
       return angle(value);
-    case "Orient":
+    case "orient":
       return value === "auto" || value === "auto-start-reverse" || angle(value);
-    case "MotionRotate":
+    case "motion-rotate":
       return value === "auto" || value === "auto-reverse" || angle(value);
-    case "Dasharray":
+    case "dasharray":
       return value === "none" || lengthList(value, true);
-    case "Spacing":
+    case "spacing":
       return value === "normal" || length(value, false);
-    case "BaselineShift":
+    case "baseline-shift":
       return value === "baseline" || value === "sub" || value === "super" || length(value, false);
-    case "Clip": {
+    case "clip": {
       if (value === "auto") return true;
       const args = functionArguments(value, "rect");
       if (args === null) return false;
       const parts = splitMatching(args, isAsciiWhitespaceOrComma).filter((part) => part.length > 0);
       return parts.length === 4 && parts.every((part) => part === "auto" || length(part, false));
     }
-    case "Href":
+    case "href":
       return fragment(value) !== null;
-    case "Url":
+    case "url":
       return value === "none" || urlFragment(value) !== null;
-    case "Timing":
+    case "timing":
       return timing(value) !== null;
-    case "Clock":
+    case "clock":
       return value === "indefinite" || value === "media" || clock(value) !== null;
-    case "Repeat": {
+    case "repeat": {
       if (value === "indefinite") return true;
       const parsed = number(value);
       return parsed !== null && parsed > 0;
     }
-    case "KeyTimes":
+    case "key-times":
       return value.split(";").every((part) => {
         const parsed = number(trim(part));
         return parsed !== null && parsed >= 0 && parsed <= 1;
       });
-    case "KeySplines":
+    case "key-splines":
       return value.split(";").every((part) => {
         const parsed = numbers(trim(part));
         return (
@@ -437,9 +437,9 @@ export function valid(kind: Kind, input: string): boolean {
           parsed.every((candidate) => candidate >= 0 && candidate <= 1)
         );
       });
-    case "AttributeName":
-    case "AnimatedValue":
-    case "AnimatedValues":
+    case "attribute-name":
+    case "animated-value":
+    case "animated-values":
       return false;
   }
 }
@@ -476,18 +476,18 @@ export function urlFragment(value: string): string | null {
 export function references(kind: Kind, input: string): string[] {
   const value = trim(input);
   switch (kind) {
-    case "Href": {
+    case "href": {
       const target = fragment(value);
       return target === null ? [] : [target];
     }
-    case "Url":
-    case "Paint": {
+    case "url":
+    case "paint": {
       const target = urlFragment(value);
       return target === null ? [] : [target];
     }
-    case "IdList":
+    case "id-list":
       return splitAsciiWhitespace(value);
-    case "Timing":
+    case "timing":
       return timing(value) ?? [];
     default:
       return [];

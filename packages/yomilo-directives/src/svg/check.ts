@@ -258,18 +258,18 @@ function checkAttribute(
     return;
   }
   attributes.add(attributeName(candidate));
-  const value = kind === "Id" ? candidate.value : trim(candidate.value);
+  const value = kind === "id" ? candidate.value : trim(candidate.value);
   let reason: string | null = null;
-  if (kind === "AttributeName") {
+  if (kind === "attribute-name") {
     const result = animationKind(node, ids);
     if (!result.ok) reason = result.reason;
-  } else if (kind === "AnimatedValue" || kind === "AnimatedValues") {
+  } else if (kind === "animated-value" || kind === "animated-values") {
     const skipped =
       !animationKind(node, ids).ok ||
       (element === "animateTransform" && attribute(node, "type") === undefined);
     if (!skipped) {
       const accepted =
-        kind === "AnimatedValues"
+        kind === "animated-values"
           ? value.split(";").every((part) => animationValue(node, trim(part), ids))
           : animationValue(node, value, ids);
       if (!accepted) {
@@ -284,7 +284,7 @@ function checkAttribute(
     attributeError(node, candidate, qualified, reason, problems);
     return;
   }
-  if (kind === "AttributeName") {
+  if (kind === "attribute-name") {
     attributes.add(animationAttributeName(node) as string);
   }
   if (candidate.namespace === null && candidate.name === "id") {
@@ -300,7 +300,7 @@ function checkAttribute(
     }
   }
   let referenceKind: Kind | null = kind;
-  if (kind === "AnimatedValue" || kind === "AnimatedValues") {
+  if (kind === "animated-value" || kind === "animated-values") {
     const result = animationKind(node, ids);
     referenceKind = result.ok ? result.kind : null;
   }
@@ -308,7 +308,7 @@ function checkAttribute(
   if (referenceKind !== null) {
     const resolved = referenceKind;
     found =
-      kind === "AnimatedValues"
+      kind === "animated-values"
         ? value.split(";").flatMap((part) => references(resolved, trim(part)))
         : references(resolved, value);
   }
@@ -326,7 +326,7 @@ function checkAttribute(
     }
     if (
       (element === "mpath" || element === "textPath") &&
-      kind === "Href" &&
+      kind === "href" &&
       target.name !== "path"
     ) {
       attributeError(
@@ -337,7 +337,7 @@ function checkAttribute(
         problems,
       );
     }
-    if (kind === "Timing" && syncbase(value, reference) && !animation(target.name)) {
+    if (kind === "timing" && syncbase(value, reference) && !animation(target.name)) {
       attributeError(
         node,
         candidate,
@@ -348,7 +348,7 @@ function checkAttribute(
     }
     if (
       animation(element) &&
-      kind === "Href" &&
+      kind === "href" &&
       (animation(target.name) || target.name === "mpath")
     ) {
       attributeError(

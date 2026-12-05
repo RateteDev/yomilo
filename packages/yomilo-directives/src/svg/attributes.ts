@@ -23,7 +23,7 @@ export function collectIds(document: XmlDocument): Ids {
   const ids: Ids = new Map();
   for (const element of document.elements) {
     const found = attribute(element, "id");
-    if (found !== undefined && valid("Id", found.value) && !ids.has(found.value)) {
+    if (found !== undefined && valid("id", found.value) && !ids.has(found.value)) {
       ids.set(found.value, element);
     }
   }
@@ -39,7 +39,7 @@ export function attributeKind(element: XmlElement, candidate: XmlAttribute): Kin
     candidate.namespace === XML_NAMESPACE &&
     (candidate.name === "space" || candidate.name === "lang")
   ) {
-    return "Text";
+    return "text";
   }
   return null;
 }
@@ -80,7 +80,7 @@ export function animationKind(element: XmlElement, ids: Ids): KindResult {
   if (animation(target.name) || target.name === "mpath") {
     return failure("animations cannot modify other animation elements");
   }
-  if (element.name === "animateMotion") return { ok: true, kind: "Points" };
+  if (element.name === "animateMotion") return { ok: true, kind: "points" };
   const resolved = animationAttributeName(element);
   if (resolved === null) return failure("missing animation attributeName");
   if (!ANIMATABLE_NAMES.has(resolved)) {
