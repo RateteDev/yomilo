@@ -3,10 +3,22 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 import { frontmatterFromMarkdown } from "mdast-util-frontmatter";
 import { frontmatter } from "micromark-extension-frontmatter";
 import { gfm } from "micromark-extension-gfm";
-import { gfmExtensions } from "./autolink.ts";
 import { type DiagnosticBag, diagnostic, Failure } from "./diagnostic.ts";
-import { adjustPositions } from "./positions.ts";
-import type { Line, Source } from "./source.ts";
+import type { Fix } from "./fix.ts";
+import { textSyntax } from "./markdown-inline.ts";
+import { adjustPositions, gfmExtensions } from "./markdown-positions.ts";
+import type {
+  BlockNode,
+  CodeBlock,
+  ColumnAlignment,
+  Frontmatter,
+  HeadingLevel,
+  InlineNode,
+  ListItem,
+  TableRow,
+} from "./nodes.ts";
+import { checkReferenceValue } from "./reference.ts";
+import type { Line, Source, SourceSpan } from "./source.ts";
 import {
   countLeading,
   isAsciiDigit,
@@ -17,19 +29,6 @@ import {
   trimEndOf,
   trimStartOf,
 } from "./text.ts";
-import type {
-  BlockNode,
-  CodeBlock,
-  ColumnAlignment,
-  Fix,
-  Frontmatter,
-  HeadingLevel,
-  InlineNode,
-  ListItem,
-  SourceSpan,
-  TableRow,
-} from "./types.ts";
-import { checkReferenceValue, textSyntax } from "./validate.ts";
 
 interface Context {
   directive: boolean;

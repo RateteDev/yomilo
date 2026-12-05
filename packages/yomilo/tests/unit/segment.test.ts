@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
-import { segmentSource as segment } from "../../../src/engine/segment.ts";
-import type { Segment } from "../../../src/engine/types.ts";
-import { block, complete, empty, kinds, standard } from "./support.ts";
+import { type Segment, segmentSource as segment } from "../../src/segment.ts";
+import { block, complete, empty, kinds, standard } from "../utils/support.ts";
 
 test("a violation rejects only its own segment with its source and position", () => {
   const source = "## 節\n\n前の段落。\n\nこれは**重要。**次の文。\n\n- 後の項目\n";

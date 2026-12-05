@@ -1,4 +1,21 @@
-import type { Syntax } from "./types.ts";
+export type AttributeKind = "string" | "boolean" | "ratio" | "reference" | "url";
+export type ContentKind = "none" | "markdown" | "text" | "code-entries";
+
+export interface AttributeSyntax {
+  name: string;
+  type: AttributeKind;
+  required: boolean;
+}
+
+export interface DirectiveSyntax {
+  name: string;
+  content: ContentKind;
+  attributes: AttributeSyntax[];
+}
+
+export interface Syntax {
+  directives: DirectiveSyntax[];
+}
 
 const RESERVED_NAMES = ["section", "code-block", "table"];
 const DIRECTIVE_NAME = /^[a-z]+(-[a-z]+)*$/;

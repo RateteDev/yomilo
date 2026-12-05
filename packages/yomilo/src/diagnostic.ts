@@ -1,4 +1,51 @@
-import type { Diagnostic, DiagnosticClass, DiagnosticCode, Fix, SourceSpan } from "./types.ts";
+import type { Fix } from "./fix.ts";
+import type { SourceSpan } from "./source.ts";
+
+export type DiagnosticClass = "invalid-syntax" | "unsupported" | "semantic";
+
+export type DiagnosticCode =
+  | "unclosed-directive"
+  | "unexpected-directive-close"
+  | "unknown-directive"
+  | "directive-form"
+  | "directive-placement"
+  | "nested-directive"
+  | "attribute-syntax"
+  | "duplicate-attribute"
+  | "unknown-attribute"
+  | "attribute-type"
+  | "missing-attribute"
+  | "invalid-attribute-value"
+  | "unsupported-node"
+  | "unsupported-syntax"
+  | "invalid-inline-syntax"
+  | "unclosed-code-fence"
+  | "invalid-code-fence"
+  | "unexpected-code-metadata"
+  | "invalid-code-entries"
+  | "missing-code-entry-label"
+  | "duplicate-code-entry-label"
+  | "invalid-list-number"
+  | "invalid-table"
+  | "unsafe-reference"
+  | "parser-failure"
+  | "missing-position"
+  | "resource-limit"
+  | "plugin";
+
+export interface RelatedLocation {
+  message: string;
+  span: SourceSpan;
+}
+
+export interface Diagnostic {
+  class: DiagnosticClass;
+  code: DiagnosticCode;
+  message: string;
+  span: SourceSpan;
+  related: RelatedLocation[];
+  fix: Fix | null;
+}
 
 export function diagnostic(
   diagnosticClass: DiagnosticClass,
@@ -15,7 +62,7 @@ export function related(value: Diagnostic, span: SourceSpan, message: string): D
   return value;
 }
 
-function isInvariant(value: Diagnostic): boolean {
+export function isInvariant(value: Diagnostic): boolean {
   return value.code === "missing-position" || value.code === "parser-failure";
 }
 
@@ -27,43 +74,10 @@ export class Failure {
   }
 }
 
-export class StructureError extends Error {
-  readonly invariant: boolean;
-  readonly diagnostics: Diagnostic[];
-
-  constructor(diagnostics: Diagnostic[], invariant: boolean) {
-    const first = diagnostics[0] as Diagnostic;
-    super(`${first.code} at ${first.span.start.line}:${first.span.start.column}: ${first.message}`);
-    this.name = "StructureError";
-    this.invariant = invariant;
-    this.diagnostics = diagnostics;
-  }
-
-  static from(value: Diagnostic): StructureError {
-    return new StructureError([value], isInvariant(value));
-  }
-}
-
-type SegmentErrorKind = "invalid-syntax" | "invalid-id-prefix";
-
-export class SegmentError extends Error {
-  readonly kind: SegmentErrorKind | "structure";
-  readonly structure: StructureError | null;
-
-  constructor(kind: SegmentErrorKind | "structure", message: string, structure?: StructureError) {
-    super(message);
-    this.name = "SegmentError";
-    this.kind = kind;
-    this.structure = structure ?? null;
-  }
-
-  static structure(error: StructureError): SegmentError {
-    return new SegmentError("structure", error.message, error);
-  }
-
-  static fromDiagnostic(value: Diagnostic): SegmentError {
-    return SegmentError.structure(StructureError.from(value));
-  }
+export function diagnosticError(value: Diagnostic): Error {
+  return new Error(
+    `${value.code} at ${value.span.start.line}:${value.span.start.column}: ${value.message}`,
+  );
 }
 
 type Captured<T> = { value: T } | null;
@@ -134,10 +148,39 @@ export class DiagnosticBag {
     this.suppressed = keep;
   }
 
-  intoValues(): Diagnostic[] {
+  ordered(): Diagnostic[] {
     this.values.sort((a, b) => a.span.start.byteOffset - b.span.start.byteOffset);
     const invariant = this.values.find(isInvariant);
-    if (invariant !== undefined) throw StructureError.from(invariant);
+    if (invariant !== undefined) throw diagnosticError(invariant);
     return this.values;
   }
+}
+
+export interface Problem {
+  readonly plugin: string | null;
+  readonly code: string;
+  readonly message: string;
+  readonly span: SourceSpan | null;
+  readonly related: readonly RelatedLocation[];
+  readonly fix: Fix | null;
+}
+
+function at(span: SourceSpan | null): string {
+  return span === null ? "-" : `${span.start.line}:${span.start.column}`;
+}
+
+function indent(message: string): string {
+  return message.replace(/\r?\n/g, "\n    ");
+}
+
+export function formatProblems(path: string, problems: readonly Problem[]): string {
+  return [
+    path,
+    ...problems.flatMap((problem) => [
+      `  ${at(problem.span)}  ${problem.plugin ?? problem.code}: ${indent(problem.message)}`,
+      ...problem.related.map(
+        (related) => `    ${at(related.span)}  related: ${indent(related.message)}`,
+      ),
+    ]),
+  ].join("\n");
 }

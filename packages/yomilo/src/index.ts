@@ -1,18 +1,19 @@
 export {
-  type AppliedFix,
   type CheckOptions,
   type CheckResult,
   createYomilo,
-  type FixLevel,
-  type Highlight,
   type HostOf,
-  type PrepareOptions,
-  type Problem,
-  sourceSpan,
-  spanText,
   type Yomilo,
   type YomiloOptions,
-} from "./create.js";
+} from "./create.ts";
+export {
+  type Diagnostic,
+  type DiagnosticClass,
+  type DiagnosticCode,
+  formatProblems,
+  type Problem,
+  type RelatedLocation,
+} from "./diagnostic.ts";
 export {
   type AnyDirectivePlugin,
   type CheckedDirective,
@@ -22,10 +23,59 @@ export {
   defineDirective,
   type PrepareContext,
   type PreparedNode,
-} from "./directive.js";
-export type * from "./engine/types.ts";
-export { checkReference } from "./engine/validate.ts";
-export { formatProblems } from "./problems.js";
+} from "./directive.ts";
+export type { AppliedFix, Fix, FixLevel } from "./fix.ts";
+export type {
+  AttributeValue,
+  BlockNode,
+  CodeBlock,
+  CodeEntry,
+  ColumnAlignment,
+  Directive,
+  DirectiveAttribute,
+  DirectiveContent,
+  Frontmatter,
+  FrontmatterFormat,
+  Heading,
+  HeadingLevel,
+  InlineNode,
+  Link,
+  List,
+  ListItem,
+  ListKind,
+  Paragraph,
+  Quote,
+  Ratio,
+  ReferenceId,
+  Table,
+  TableCell,
+  TableRow,
+} from "./nodes.ts";
+export type {
+  CodeRole,
+  CodeToken,
+  Highlight,
+  PrepareOptions,
+  RenderBlockNode,
+  RenderCodeBlock,
+  RenderCodeEntry,
+  RenderDirective,
+  RenderDirectiveAttribute,
+  RenderDirectiveContent,
+  RenderHeading,
+  RenderInlineNode,
+  RenderLink,
+  RenderList,
+  RenderListItem,
+  RenderParagraph,
+  RenderQuote,
+  RenderSegment,
+  RenderSegmentContent,
+  RenderTable,
+  RenderTableCell,
+  RenderTableRow,
+} from "./prepare.ts";
+export { checkReference } from "./reference.ts";
 export {
   type Body,
   blockOf,
@@ -33,4 +83,13 @@ export {
   type FixInput,
   headingLevel,
   type RulePlugin,
-} from "./rule.js";
+} from "./rule.ts";
+export type { RejectedSegment, Segment, SegmentContent } from "./segment.ts";
+export { type SourcePoint, type SourceSpan, sourceSpan, spanText } from "./source.ts";
+export type {
+  AttributeKind,
+  AttributeSyntax,
+  ContentKind,
+  DirectiveSyntax,
+  Syntax,
+} from "./syntax.ts";

@@ -1,42 +1,12 @@
-import type { AnyDirectivePlugin, DirectivePlugin } from "./directive.js";
-import { applyFixes, chooseFixes } from "./engine/fix.ts";
-import { prepareSegmentValue } from "./engine/prepare.ts";
-import { segmentSource } from "./engine/segment.ts";
-import { indexOfByte, Source } from "./engine/source.ts";
-import { wellFormed } from "./engine/text.ts";
-import type {
-  CodeToken,
-  Diagnostic,
-  Fix,
-  RelatedLocation,
-  RenderBlockNode,
-  RenderCodeBlock,
-  RenderSegment,
-  Segment,
-  SourceSpan,
-  Syntax,
-} from "./engine/types.ts";
-import type { FixInput, RulePlugin } from "./rule.js";
-
-export interface Problem {
-  readonly plugin: string | null;
-  readonly code: string;
-  readonly message: string;
-  readonly span: SourceSpan | null;
-  readonly related: readonly RelatedLocation[];
-  readonly fix: Fix | null;
-}
-
-export interface AppliedFix {
-  readonly plugin: string | null;
-  readonly code: string;
-  readonly message: string;
-  readonly before: string;
-  readonly after: string;
-  readonly unsafe: boolean;
-}
-
-export type FixLevel = "safe" | "unsafe";
+import type { Diagnostic, Problem } from "./diagnostic.ts";
+import type { AnyDirectivePlugin, DirectivePlugin } from "./directive.ts";
+import { type AppliedFix, type FixLevel, fixProblems } from "./fix.ts";
+import { type PrepareOptions, prepareSegments, type RenderSegment } from "./prepare.ts";
+import type { FixInput, RulePlugin } from "./rule.ts";
+import { type Segment, segmentSource } from "./segment.ts";
+import { type SourceSpan, spanText } from "./source.ts";
+import type { Syntax } from "./syntax.ts";
+import { wellFormed } from "./text.ts";
 
 export interface CheckOptions {
   readonly idPrefix?: string;
@@ -71,10 +41,6 @@ export type HostOf<D extends readonly AnyDirectivePlugin[]> = UnionToIntersectio
   }[number]
 >;
 
-export interface PrepareOptions {
-  readonly highlight?: Highlight;
-}
-
 export interface Yomilo<N extends string, H = unknown> {
   readonly syntax: Syntax;
   readonly directiveNames: readonly N[];
@@ -85,61 +51,12 @@ export interface Yomilo<N extends string, H = unknown> {
   ): Promise<RenderSegment[]>;
 }
 
-export type Highlight = (code: {
-  readonly language: string;
-  readonly value: string;
-}) => CodeToken[] | null;
-
 export interface YomiloOptions<D extends readonly AnyDirectivePlugin[]> {
   readonly directives: D;
   readonly rules: readonly RulePlugin[];
 }
 
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
 const FIX_PASSES = 10;
-
-export function spanText(source: string, span: SourceSpan): string {
-  return decoder.decode(encoder.encode(source).slice(span.start.byteOffset, span.end.byteOffset));
-}
-
-export function sourceSpan(source: string, start: number, end: number): SourceSpan {
-  const index = (byte: number): number => {
-    const found = indexOfByte(source, byte);
-    if (found === null) throw new Error(`Byte offset ${byte} is not on a character boundary`);
-    return found;
-  };
-  return new Source(source).span(index(start), index(end));
-}
-
-function fixOnce(
-  source: string,
-  problems: readonly Problem[],
-  level: FixLevel,
-): { source: string; fixes: AppliedFix[] } {
-  const chosen = chooseFixes(
-    problems.flatMap((problem) =>
-      problem.fix === null || (problem.fix.unsafe && level === "safe")
-        ? []
-        : [{ problem, fix: problem.fix }],
-    ),
-    (item) => item.fix,
-  );
-  return {
-    source: applyFixes(
-      source,
-      chosen.map((item) => item.fix),
-    ),
-    fixes: chosen.map(({ problem, fix }) => ({
-      plugin: problem.plugin,
-      code: problem.code,
-      message: problem.message,
-      before: spanText(source, fix.span),
-      after: fix.text,
-      unsafe: fix.unsafe,
-    })),
-  };
-}
 
 function unique(kind: string, names: readonly string[]): void {
   const seen = new Set<string>();
@@ -149,18 +66,10 @@ function unique(kind: string, names: readonly string[]): void {
   }
 }
 
-function reject(source: Uint8Array, segment: Segment, diagnostics: Diagnostic[]): Segment {
+function reject(source: string, segment: Segment, diagnostics: Diagnostic[]): Segment {
   return {
     ...segment,
-    content: {
-      kind: "rejected",
-      value: {
-        source: decoder.decode(
-          source.slice(segment.span.start.byteOffset, segment.span.end.byteOffset),
-        ),
-        diagnostics,
-      },
-    },
+    content: { kind: "rejected", value: { source: spanText(source, segment.span), diagnostics } },
   };
 }
 
@@ -238,11 +147,10 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
         record(rule.name, segment, segment?.span ?? fix?.span ?? null, message, fix),
       );
     }
-    const bytes = encoder.encode(source);
     return {
       segments: segments.map((segment) => {
         const diagnostics = reports.get(segment.index);
-        return diagnostics === undefined ? segment : reject(bytes, segment, diagnostics);
+        return diagnostics === undefined ? segment : reject(source, segment, diagnostics);
       }),
       problems,
     };
@@ -258,49 +166,15 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
       let current = source;
       for (let pass = 0; pass < FIX_PASSES; pass += 1) {
         const inspection = inspect(current, idPrefix);
-        const applied = fixOnce(current, inspection.problems, level);
+        const applied = fixProblems(current, inspection.problems, level);
         if (applied.fixes.length === 0) return { source: current, ...inspection, fixes };
         fixes.push(...applied.fixes);
         current = applied.source;
       }
       throw new Error(`The fixes did not settle after ${FIX_PASSES} passes`);
     },
-    async prepare(segments, ...args) {
-      const prepareOptions = args[0] as (HostOf<D> & PrepareOptions) | undefined;
-      const highlightCode = prepareOptions?.highlight;
-      const highlight = (code: RenderCodeBlock): void => {
-        if (highlightCode === undefined || code.language === null) return;
-        code.tokens = highlightCode({ language: code.language, value: code.value });
-      };
-      const visit = async (nodes: readonly RenderBlockNode[]): Promise<void> => {
-        for (const node of nodes) {
-          if (node.kind === "code") {
-            highlight(node.value);
-          } else if (node.kind === "list") {
-            for (const item of node.value.items) await visit(item.blocks);
-          } else if (node.kind === "quote") {
-            await visit(node.value.blocks);
-          } else if (node.kind === "directive") {
-            const plugin = directives.get(node.value.name);
-            if (plugin === undefined) {
-              throw new Error(`Undeclared directive "${node.value.name}" was parsed`);
-            }
-            node.value.data = await plugin.prepare(node.value, { host: prepareOptions as never });
-            const content = node.value.content;
-            if (content.kind === "blocks") await visit(content.value);
-            if (content.kind === "code-entries") {
-              for (const entry of content.value) highlight(entry.code);
-            }
-          }
-        }
-      };
-      return Promise.all(
-        segments.map(async (segment) => {
-          const ready = prepareSegmentValue(segment);
-          if (ready.content.kind === "block") await visit([ready.content.value]);
-          return ready;
-        }),
-      );
+    prepare(segments, ...args) {
+      return prepareSegments(segments, directives, args[0] as PrepareOptions | undefined);
     },
   };
   return yomilo;

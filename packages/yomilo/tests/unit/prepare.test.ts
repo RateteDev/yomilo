@@ -1,8 +1,11 @@
 import { expect, test } from "bun:test";
-import { prepareSegmentValue as prepareSegment } from "../../../src/engine/prepare.ts";
-import { segmentSource as segment } from "../../../src/engine/segment.ts";
-import type { RenderBlockNode, RenderCodeBlock } from "../../../src/engine/types.ts";
-import { conformance, standard } from "./support.ts";
+import {
+  renderSegment as prepareSegment,
+  type RenderBlockNode,
+  type RenderCodeBlock,
+} from "../../src/prepare.ts";
+import { segmentSource as segment } from "../../src/segment.ts";
+import { conformance, standard } from "../utils/support.ts";
 
 test("preparing gives every heading but h1 its section ID", () => {
   const batch = segment("# 題\n\n## 一\n\n### 小\n", standard, "");

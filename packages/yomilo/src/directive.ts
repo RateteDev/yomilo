@@ -1,16 +1,8 @@
-import type {
-  AttributeKind,
-  AttributeValue,
-  ContentKind,
-  DirectiveContent,
-  DirectiveSyntax,
-  Ratio,
-  RenderDirective,
-  RenderDirectiveContent,
-  SourcePoint,
-  SourceSpan,
-} from "./engine/types.ts";
-import type { FixInput } from "./rule.js";
+import type { AttributeValue, DirectiveContent, Ratio } from "./nodes.ts";
+import type { RenderDirective, RenderDirectiveContent } from "./prepare.ts";
+import type { FixInput } from "./rule.ts";
+import type { SourcePoint, SourceSpan } from "./source.ts";
+import type { AttributeKind, ContentKind, DirectiveSyntax } from "./syntax.ts";
 
 interface AttributeDeclaration {
   readonly type: AttributeKind;

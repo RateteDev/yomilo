@@ -1,6 +1,15 @@
 import { diagnostic, Failure } from "./diagnostic.ts";
-import type { Source } from "./source.ts";
-import type { BlockNode, IdCounters, ReferenceId, SourceSpan } from "./types.ts";
+import type { BlockNode, ReferenceId } from "./nodes.ts";
+import type { Source, SourceSpan } from "./source.ts";
+
+export interface IdCounters {
+  section: number;
+  parent: number | null;
+  child: number;
+  code: number;
+  table: number;
+  directives: Record<string, number>;
+}
 
 export function emptyCounters(): IdCounters {
   return { section: 0, parent: null, child: 0, code: 0, table: 0, directives: {} };

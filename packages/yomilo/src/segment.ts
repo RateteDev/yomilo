@@ -1,20 +1,35 @@
-import { DiagnosticBag, diagnostic, Failure, SegmentError, StructureError } from "./diagnostic.ts";
-import { structureDirective } from "./directive.ts";
+import {
+  type Diagnostic,
+  DiagnosticBag,
+  diagnostic,
+  diagnosticError,
+  Failure,
+  isInvariant,
+} from "./diagnostic.ts";
+import { structureDirective } from "./directive-parse.ts";
 import { assignIds, emptyCounters } from "./ids.ts";
 import { DEFAULT_CONTEXT, parse, tree } from "./markdown.ts";
+import type { BlockNode, Frontmatter } from "./nodes.ts";
 import { scan } from "./scan.ts";
-import { Source } from "./source.ts";
-import { idPrefixIsValid, validateSyntax } from "./syntax.ts";
+import { Source, type SourceSpan } from "./source.ts";
+import { idPrefixIsValid, type Syntax, validateSyntax } from "./syntax.ts";
 import { utf8Length } from "./text.ts";
-import type {
-  BlockNode,
-  Diagnostic,
-  Frontmatter,
-  Segment,
-  SegmentContent,
-  SourceSpan,
-  Syntax,
-} from "./types.ts";
+
+export interface RejectedSegment {
+  source: string;
+  diagnostics: Diagnostic[];
+}
+
+export type SegmentContent =
+  | { kind: "frontmatter"; value: Frontmatter }
+  | { kind: "block"; value: BlockNode }
+  | { kind: "rejected"; value: RejectedSegment };
+
+export interface Segment {
+  index: number;
+  content: SegmentContent;
+  span: SourceSpan;
+}
 
 const MAX_SOURCE_BYTES = 8 * 1024 * 1024;
 
@@ -26,10 +41,6 @@ interface Element {
   content: Content | null;
 }
 
-function structureFailure(failure: Failure): SegmentError {
-  return SegmentError.fromDiagnostic(failure.diagnostic);
-}
-
 function single(parsed: ReturnType<typeof parse>, span: SourceSpan): Content | null {
   const blocks = parsed.blocks;
   if (parsed.frontmatter !== null && blocks.length === 0) {
@@ -39,7 +50,7 @@ function single(parsed: ReturnType<typeof parse>, span: SourceSpan): Content | n
   if (parsed.frontmatter === null && blocks.length === 1) {
     return { kind: "block", value: blocks[0] as BlockNode };
   }
-  throw SegmentError.fromDiagnostic(
+  throw diagnosticError(
     diagnostic(
       "semantic",
       "parser-failure",
@@ -63,8 +74,7 @@ function elements(
         parsedTree = tree(text, part.start, part.end, part.start === 0);
       } catch (error) {
         if (!(error instanceof Failure)) throw error;
-        const structure = StructureError.from(error.diagnostic);
-        if (structure.invariant) throw SegmentError.structure(structure);
+        if (isInvariant(error.diagnostic)) throw diagnosticError(error.diagnostic);
         diagnostics.push(error.diagnostic);
         result.push({ start: part.start, end: part.end, content: null });
         continue;
@@ -75,7 +85,7 @@ function elements(
         try {
           range = mapper.range(node);
         } catch (error) {
-          if (error instanceof Failure) throw structureFailure(error);
+          if (error instanceof Failure) throw diagnosticError(error.diagnostic);
           throw error;
         }
         const start = text.lineStart(range[0]);
@@ -113,16 +123,15 @@ function partitionPoint<T>(values: readonly T[], predicate: (value: T) => boolea
 
 export function segmentSource(source: string, syntax: Syntax, idPrefix: string): Segment[] {
   const syntaxProblem = validateSyntax(syntax);
-  if (syntaxProblem !== null) throw new SegmentError("invalid-syntax", syntaxProblem);
+  if (syntaxProblem !== null) throw new Error(syntaxProblem);
   if (!idPrefixIsValid(idPrefix)) {
-    throw new SegmentError(
-      "invalid-id-prefix",
+    throw new Error(
       `ID prefix '${idPrefix}' must start with a letter and hold only letters, digits, '-' and '_'`,
     );
   }
   const ids = emptyCounters();
   if (utf8Length(source) > MAX_SOURCE_BYTES) {
-    throw SegmentError.fromDiagnostic(
+    throw diagnosticError(
       diagnostic(
         "semantic",
         "resource-limit",
@@ -135,19 +144,13 @@ export function segmentSource(source: string, syntax: Syntax, idPrefix: string):
   const diagnostics = new DiagnosticBag();
   const parts = elements(text, 0, syntax, diagnostics);
   const grouped: Diagnostic[][] = parts.map(() => []);
-  let ordered: Diagnostic[];
-  try {
-    ordered = diagnostics.intoValues();
-  } catch (error) {
-    if (error instanceof StructureError) throw SegmentError.structure(error);
-    throw error;
-  }
+  const ordered = diagnostics.ordered();
   for (const value of ordered) {
     const offset = value.span.start.byteOffset;
     let index = partitionPoint(parts, (element) => text.byte(element.start) <= offset) - 1;
     if (index < 0 && parts.length > 0) index = 0;
     if (index < 0) {
-      throw SegmentError.fromDiagnostic(
+      throw diagnosticError(
         diagnostic(
           "semantic",
           "parser-failure",

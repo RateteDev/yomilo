@@ -1,12 +1,5 @@
 import { expect, test } from "bun:test";
-import type { Diagnostic, Syntax } from "../../../src/engine/types.ts";
-import { block, complete, empty, kinds, note, standard, youtube } from "./support.ts";
-
-function diagnosticsOf(source: string, syntax: Syntax = standard): Diagnostic[] {
-  return complete(source, syntax).flatMap((item) =>
-    item.content.kind === "rejected" ? item.content.value.diagnostics : [],
-  );
-}
+import { block, complete, diagnosticsOf, kinds } from "../utils/support.ts";
 
 test("paragraph soft breaks keep newlines in every line ending style", () => {
   for (const [input, expected] of [
@@ -151,78 +144,6 @@ test("code fences must be closed and unadorned, and may omit the language", () =
     "invalid-code-fence",
   ]);
   expect(kinds(complete("````rust\n```\ninner\n```\n````\n"))).toEqual(["code"]);
-});
-
-test("a declared directive is read with its attributes in declaration order", () => {
-  const syntax: Syntax = { directives: [youtube, note] };
-  const segments = complete('::youtube{id="dQw4w9WgXcQ" title="Demo"}\n', syntax);
-  const directive = block(segments[0]);
-  if (directive.kind !== "directive") throw new Error("Expected a directive");
-  expect(directive.value.name).toBe("youtube");
-  expect(directive.value.attributes.map((attribute) => [attribute.name, attribute.value])).toEqual([
-    ["id", { kind: "string", value: "dQw4w9WgXcQ" }],
-    ["title", { kind: "string", value: "Demo" }],
-    ["autoplay", { kind: "boolean", value: false }],
-  ]);
-  expect(directive.value.attributes[0]?.span).toEqual({
-    start: { byteOffset: 13, line: 1, column: 14 },
-    end: { byteOffset: 26, line: 1, column: 27 },
-  });
-});
-
-test("directive declarations decide what is rejected", () => {
-  const syntax: Syntax = { directives: [youtube, note] };
-  const codes = (source: string) => diagnosticsOf(source, syntax).map((item) => item.code);
-  expect(codes('::youtube{id="dQw4w9WgXcQ" title="Demo"}\n')).toEqual([]);
-  expect(diagnosticsOf('::youtube{id="x" title="Demo"}\n', empty).map((item) => item.code)).toEqual(
-    ["unknown-directive"],
-  );
-  expect(codes('::youtube{id="x"}\n')).toEqual(["missing-attribute"]);
-  expect(codes('::youtube{id="x" title="y" start="10"}\n')).toEqual(["unknown-attribute"]);
-  expect(codes('::youtube{id="x" id="y" title="z"}\n')).toContain("duplicate-attribute");
-  expect(codes("::youtube{id=x title=y autoplay=maybe}\n")).toEqual(["attribute-type"]);
-  expect(codes(":::youtube{id=x title=y}\nbody\n:::\n")).toEqual(["directive-form"]);
-  expect(codes("::note\n")).toEqual(["directive-form"]);
-  expect(codes("::youtube\n")).toEqual(["attribute-syntax"]);
-  expect(codes(":::note\nSee **this**.\n:::\n")).toEqual([]);
-});
-
-test("directive placement, nesting and closing are validated", () => {
-  const codes = (source: string) => diagnosticsOf(source).map((item) => item.code);
-  expect(codes("text\n:::callout\nbody\n:::\n")).toContain("directive-placement");
-  expect(codes(":::callout\nbody\n:::\nafter\n")).toContain("directive-placement");
-  expect(codes(":::callout\n:::callout\ninner\n:::\n:::\n")).toContain("nested-directive");
-  expect(codes(":::\n")).toEqual(["unexpected-directive-close"]);
-  expect(codes(":::callout\nbody\n")).toEqual(["unclosed-directive"]);
-  expect(codes(":::callout\n```text\n:::\n```\n:::\n")).toEqual([]);
-  expect(codes(':::callout{type="x\n body\n:::\n')).toContain("attribute-syntax");
-});
-
-test("ratios are reduced and bounded", () => {
-  const ratio = (value: string) => {
-    const segments = complete(`::image{src=a.png ratio=${value}}\n`);
-    if (segments[0]?.content.kind !== "block") return null;
-    const directive = block(segments[0]);
-    if (directive.kind !== "directive") return null;
-    return directive.value.attributes.find((attribute) => attribute.name === "ratio")?.value;
-  };
-  expect(ratio("16/9")).toEqual({ kind: "ratio", value: { width: 16, height: 9 } });
-  expect(ratio("1920/1080")).toEqual({ kind: "ratio", value: { width: 16, height: 9 } });
-  expect(ratio("4294967295/4294967295")).toEqual({ kind: "ratio", value: { width: 1, height: 1 } });
-  for (const value of ["0/9", "1/0", "4294967296/1", "a/b", "/", "1/2/3", "16"]) {
-    expect(ratio(value)).toBeNull();
-  }
-});
-
-test("code entries need unique printable labels", () => {
-  const codes = (source: string) => diagnosticsOf(source).map((item) => item.code);
-  expect(codes(":::code-group\n```bash npm\nx\n```\n```bash pnpm\ny\n```\n:::\n")).toEqual([]);
-  expect(codes(":::code-group\n```bash\nx\n```\n:::\n")).toEqual(["missing-code-entry-label"]);
-  expect(codes(":::code-group\n```bash a\nx\n```\n```sh a\ny\n```\n:::\n")).toEqual([
-    "duplicate-code-entry-label",
-  ]);
-  expect(codes(":::code-group\ntext\n:::\n")).toEqual(["invalid-code-entries"]);
-  expect(codes(":::code-group\n:::\n")).toEqual(["invalid-code-entries"]);
 });
 
 test("list item numbering, spread and nesting keep Markdown meaning", () => {

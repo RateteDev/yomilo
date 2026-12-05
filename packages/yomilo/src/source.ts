@@ -1,4 +1,13 @@
-import type { SourcePoint, SourceSpan } from "./types.ts";
+export interface SourcePoint {
+  byteOffset: number;
+  line: number;
+  column: number;
+}
+
+export interface SourceSpan {
+  start: SourcePoint;
+  end: SourcePoint;
+}
 
 export interface Line {
   text: string;
@@ -154,4 +163,20 @@ export class Source {
     }
     return lines;
   }
+}
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+export function spanText(source: string, span: SourceSpan): string {
+  return decoder.decode(encoder.encode(source).slice(span.start.byteOffset, span.end.byteOffset));
+}
+
+export function sourceSpan(source: string, start: number, end: number): SourceSpan {
+  const index = (byte: number): number => {
+    const found = indexOfByte(source, byte);
+    if (found === null) throw new Error(`Byte offset ${byte} is not on a character boundary`);
+    return found;
+  };
+  return new Source(source).span(index(start), index(end));
 }

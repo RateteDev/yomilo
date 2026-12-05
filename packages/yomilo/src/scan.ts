@@ -1,8 +1,8 @@
-import { type Attributes, parseAttributes } from "./attributes.ts";
-import { type DiagnosticBag, diagnostic, Failure, related } from "./diagnostic.ts";
+import { type Diagnostic, type DiagnosticBag, diagnostic, Failure, related } from "./diagnostic.ts";
+import { type Attributes, parseAttributes } from "./directive-parse.ts";
 import type { Line, Source } from "./source.ts";
+import type { ContentKind, Syntax } from "./syntax.ts";
 import { countLeading, isAsciiDigit, isAsciiLower, isBlank, trimEndOf, trimStart } from "./text.ts";
-import type { ContentKind, Diagnostic, Syntax } from "./types.ts";
 
 export interface RawDirective {
   index: number;

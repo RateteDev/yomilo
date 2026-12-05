@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { segmentSource } from "../../../src/engine/segment.ts";
-import type { BlockNode, Segment, SegmentContent, Syntax } from "../../../src/engine/types.ts";
+import type { Diagnostic } from "../../src/diagnostic.ts";
+import type { BlockNode } from "../../src/nodes.ts";
+import { type Segment, type SegmentContent, segmentSource } from "../../src/segment.ts";
+import type { Syntax } from "../../src/syntax.ts";
 
 export const standard: Syntax = {
   directives: [
@@ -62,7 +64,7 @@ export const standard: Syntax = {
 };
 
 export const conformance = readFileSync(
-  join(import.meta.dir, "../../fixtures/conformance.md"),
+  join(import.meta.dir, "../fixtures/conformance.md"),
   "utf8",
 );
 
@@ -101,4 +103,10 @@ export function block(segment: Segment | undefined): BlockNode {
 
 export function complete(source: string, syntax: Syntax = standard, prefix = ""): Segment[] {
   return segmentSource(source, syntax, prefix);
+}
+
+export function diagnosticsOf(source: string, syntax: Syntax = standard): Diagnostic[] {
+  return complete(source, syntax).flatMap((item) =>
+    item.content.kind === "rejected" ? item.content.value.diagnostics : [],
+  );
 }

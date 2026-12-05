@@ -1,4 +1,6 @@
-import type { BlockNode, Segment, SourceSpan } from "./engine/types.ts";
+import type { BlockNode } from "./nodes.ts";
+import type { Segment } from "./segment.ts";
+import type { SourceSpan } from "./source.ts";
 
 export interface FixInput {
   readonly span: SourceSpan;
