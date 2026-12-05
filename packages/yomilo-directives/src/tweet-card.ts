@@ -6,7 +6,6 @@ export type {
   TweetCounts,
   TweetData,
   TweetDateTime,
-  TweetLink,
   TweetMedia,
   TweetState,
   TweetUnavailableReason,

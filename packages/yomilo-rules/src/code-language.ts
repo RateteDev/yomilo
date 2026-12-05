@@ -44,7 +44,7 @@ export const codeLanguage = defineRule({
         if (fence === undefined) throw new Error("A code block must start with its fence");
         const { start } = code.span;
         const point: SourcePoint = {
-          byteOffset: start.byteOffset + fence.length,
+          offset: start.offset + fence.length,
           line: start.line,
           column: start.column + fence.length,
         };

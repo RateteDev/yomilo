@@ -1,5 +1,5 @@
 export interface SourcePoint {
-  byteOffset: number;
+  offset: number;
   line: number;
   column: number;
 }
@@ -15,8 +15,6 @@ export interface Line {
   end: number;
 }
 
-const ASCII = /^\p{ASCII}*$/u;
-
 function partitionPoint(values: readonly number[], predicate: (value: number) => boolean): number {
   let low = 0;
   let high = values.length;
@@ -28,51 +26,10 @@ function partitionPoint(values: readonly number[], predicate: (value: number) =>
   return low;
 }
 
-function byteOffsets(text: string): Uint32Array {
-  const offsets = new Uint32Array(text.length + 1);
-  let bytes = 0;
-  for (let index = 0; index < text.length; index += 1) {
-    offsets[index] = bytes;
-    const code = text.charCodeAt(index);
-    if (code < 0x80) bytes += 1;
-    else if (code < 0x800) bytes += 2;
-    else if (code >= 0xd800 && code <= 0xdbff) {
-      const next = text.charCodeAt(index + 1);
-      if (next >= 0xdc00 && next <= 0xdfff) {
-        offsets[index + 1] = bytes + 2;
-        bytes += 4;
-        index += 1;
-      } else bytes += 3;
-    } else bytes += 3;
-  }
-  offsets[text.length] = bytes;
-  return offsets;
-}
-
-export function indexOfByte(text: string, byte: number): number | null {
-  let bytes = 0;
-  let index = 0;
-  while (bytes < byte && index < text.length) {
-    const code = text.charCodeAt(index);
-    if (code < 0x80) bytes += 1;
-    else if (code < 0x800) bytes += 2;
-    else if (code >= 0xd800 && code <= 0xdbff) {
-      const next = text.charCodeAt(index + 1);
-      if (next >= 0xdc00 && next <= 0xdfff) {
-        bytes += 4;
-        index += 1;
-      } else bytes += 3;
-    } else bytes += 3;
-    index += 1;
-  }
-  return bytes === byte ? index : null;
-}
-
 export class Source {
   readonly text: string;
   readonly lineStarts: number[];
   private readonly spans = new WeakMap<object, SourceSpan>();
-  private offsets: Uint32Array | null | undefined;
 
   constructor(text: string) {
     this.text = text;
@@ -96,13 +53,6 @@ export class Source {
     return this.spans.get(node) as SourceSpan;
   }
 
-  byte(index: number): number {
-    if (this.offsets === undefined) {
-      this.offsets = ASCII.test(this.text) ? null : byteOffsets(this.text);
-    }
-    return this.offsets === null ? index : (this.offsets[index] as number);
-  }
-
   isCharBoundary(index: number): boolean {
     if (index < 0 || index > this.text.length) return false;
     if (index === 0 || index === this.text.length) return true;
@@ -112,17 +62,8 @@ export class Source {
   }
 
   point(index: number): SourcePoint {
-    const lineIndex = partitionPoint(this.lineStarts, (start) => start <= index) - 1;
-    const lineStart = this.lineStarts[lineIndex] as number;
-    let column = index - lineStart;
-    for (let position = lineStart; position < index; position += 1) {
-      const code = this.text.charCodeAt(position);
-      if (code >= 0xdc00 && code <= 0xdfff) {
-        const before = this.text.charCodeAt(position - 1);
-        if (position > lineStart && before >= 0xd800 && before <= 0xdbff) column -= 1;
-      }
-    }
-    return { byteOffset: this.byte(index), line: lineIndex + 1, column: column + 1 };
+    const line = partitionPoint(this.lineStarts, (start) => start <= index);
+    return { offset: index, line, column: index - (this.lineStarts[line - 1] as number) + 1 };
   }
 
   span(start: number, end: number): SourceSpan {
@@ -165,18 +106,10 @@ export class Source {
   }
 }
 
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
-
 export function spanText(source: string, span: SourceSpan): string {
-  return decoder.decode(encoder.encode(source).slice(span.start.byteOffset, span.end.byteOffset));
+  return source.slice(span.start.offset, span.end.offset);
 }
 
 export function sourceSpan(source: string, start: number, end: number): SourceSpan {
-  const index = (byte: number): number => {
-    const found = indexOfByte(source, byte);
-    if (found === null) throw new Error(`Byte offset ${byte} is not on a character boundary`);
-    return found;
-  };
-  return new Source(source).span(index(start), index(end));
+  return new Source(source).span(start, end);
 }

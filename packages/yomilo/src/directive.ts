@@ -37,18 +37,14 @@ export type DirectiveFix =
       readonly unsafe?: boolean;
     };
 
-const encoder = new TextEncoder();
-
 function advance(point: SourcePoint, text: string): SourcePoint {
-  let { line, column } = point;
-  const characters = Array.from(text);
-  for (const [index, character] of characters.entries()) {
-    if (character === "\n" || (character === "\r" && characters[index + 1] !== "\n")) {
-      line += 1;
-      column = 1;
-    } else if (character !== "\r") column += 1;
-  }
-  return { byteOffset: point.byteOffset + encoder.encode(text).length, line, column };
+  const lines = text.split(/\r\n|\r|\n/);
+  const last = lines[lines.length - 1] as string;
+  return {
+    offset: point.offset + text.length,
+    line: point.line + lines.length - 1,
+    column: lines.length === 1 ? point.column + last.length : last.length + 1,
+  };
 }
 
 function contentFix(
@@ -66,7 +62,7 @@ function contentFix(
   }
   const { value, span } = content;
   const unsafe = fix.unsafe ?? false;
-  if (encoder.encode(value).length !== span.end.byteOffset - span.start.byteOffset) {
+  if (value.length !== span.end.offset - span.start.offset) {
     return { span, text: value.slice(0, fix.start) + fix.text + value.slice(fix.end), unsafe };
   }
   const start = advance(span.start, value.slice(0, fix.start));

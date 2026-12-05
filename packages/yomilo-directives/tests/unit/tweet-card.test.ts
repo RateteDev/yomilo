@@ -16,14 +16,12 @@ function data(over: Record<string, unknown> = {}): Record<string, unknown> {
     text: "取得したポスト",
     createdAt: { kind: "original", value: "2026-10-12T15:04:05Z" },
     counts: { replies: null, reposts: null, likes: 3, quotes: null, views: null, bookmarks: null },
-    links: [],
     media: [],
     ...over,
   };
 }
 
 const available = (value: unknown) => ({ state: "available", value });
-const link = (start: number, end: number, href = "https://example.com/x") => ({ start, end, href });
 const photo = (over: Record<string, unknown> = {}) => ({
   kind: "image",
   delivery: reference("https://pbs.twimg.com/a.jpg"),
@@ -42,71 +40,9 @@ function rejection(value: unknown): string {
   throw new Error("The tweet state was accepted");
 }
 
-const LINKS_MESSAGE =
-  "Tweet links must have ordered, nonoverlapping UTF-8 byte ranges within the original text";
-
 test("an available tweet is accepted", () => {
   const state = available(data());
   expect(() => checkTweetState(state as TweetState)).not.toThrow();
-});
-
-test("links in order and adjacent to each other are accepted", () => {
-  const state = available(data({ text: "one two", links: [link(0, 3), link(3, 4), link(4, 7)] }));
-  expect(() => checkTweetState(state as TweetState)).not.toThrow();
-});
-
-test("overlapping links are rejected", () => {
-  expect(
-    rejection(available(data({ text: "link one two", links: [link(0, 8), link(5, 12)] }))),
-  ).toBe(LINKS_MESSAGE);
-});
-
-test("links out of order are rejected", () => {
-  expect(
-    rejection(available(data({ text: "link one two", links: [link(5, 8), link(0, 4)] }))),
-  ).toBe(LINKS_MESSAGE);
-});
-
-test("a link whose range is empty is rejected", () => {
-  expect(rejection(available(data({ text: "abc", links: [link(1, 1)] })))).toBe(LINKS_MESSAGE);
-});
-
-test("a link that ends past the text is rejected", () => {
-  expect(rejection(available(data({ text: "abc", links: [link(0, 4)] })))).toBe(LINKS_MESSAGE);
-});
-
-test("a link that ends exactly at the end of the text is accepted", () => {
-  const state = available(data({ text: "abc", links: [link(0, 3)] }));
-  expect(() => checkTweetState(state as TweetState)).not.toThrow();
-});
-
-test("the range of a link is counted in UTF-8 bytes, so a four-byte character fills 0 to 4", () => {
-  const state = available(data({ text: "\u{1f331}", links: [link(0, 4)] }));
-  expect(() => checkTweetState(state as TweetState)).not.toThrow();
-});
-
-test("a link that ends inside a four-byte character is rejected", () => {
-  expect(rejection(available(data({ text: "\u{1f331}", links: [link(0, 2)] })))).toBe(
-    LINKS_MESSAGE,
-  );
-});
-
-test("a link that starts inside a three-byte character is rejected", () => {
-  expect(rejection(available(data({ text: "日本", links: [link(1, 6)] })))).toBe(LINKS_MESSAGE);
-});
-
-test("a link with an unsafe href is rejected", () => {
-  expect(
-    rejection(available(data({ text: "abc", links: [link(0, 3, "javascript:alert(1)")] }))),
-  ).toBe(
-    'Unsafe delivery or metadata reference "javascript:alert(1)": Reference must use a safe, unambiguous URI scheme',
-  );
-});
-
-test("a link with a relative href is rejected because link hrefs must be absolute", () => {
-  expect(rejection(available(data({ text: "abc", links: [link(0, 3, "a/b")] })))).toStartWith(
-    'Unsafe delivery or metadata reference "a/b": ',
-  );
 });
 
 test("a profile href that is not absolute is rejected", () => {
@@ -246,10 +182,6 @@ test("a video entry is read as an image preview with its size and alt text", () 
 
 test("a photo without original_info has no dimensions", () => {
   expect(interpreted(RESULT).media[1]?.dimensions).toBeNull();
-});
-
-test("the links of the text are not read", () => {
-  expect(interpreted(RESULT).links).toEqual([]);
 });
 
 test("a read result passes the same check as any other tweet", () => {

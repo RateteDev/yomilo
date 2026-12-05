@@ -60,7 +60,7 @@ test("malformed attribute blocks report where they went wrong", () => {
     const [found] = diagnosticsOf(source);
     expect(found?.code).toBe("attribute-syntax");
     expect(found?.message).toBe(message);
-    expect([found?.span.start.byteOffset, found?.span.end.byteOffset]).toEqual([start, end]);
+    expect([found?.span.start.offset, found?.span.end.offset]).toEqual([start, end]);
   }
 });
 
@@ -72,8 +72,8 @@ test("duplicate attributes point at both declarations", () => {
     message: "Duplicate attribute 'src'",
     related: [{ message: "First declaration" }],
   });
-  expect(found?.span.start.byteOffset).toBe(18);
-  expect(found?.related[0]?.span.start.byteOffset).toBe(8);
+  expect(found?.span.start.offset).toBe(18);
+  expect(found?.related[0]?.span.start.offset).toBe(8);
 });
 
 test("attribute values are checked against their declared type", () => {
@@ -165,8 +165,8 @@ test("a declared directive is read with its attributes in declaration order", ()
     ["autoplay", { kind: "boolean", value: false }],
   ]);
   expect(directive.value.attributes[0]?.span).toEqual({
-    start: { byteOffset: 13, line: 1, column: 14 },
-    end: { byteOffset: 26, line: 1, column: 27 },
+    start: { offset: 13, line: 1, column: 14 },
+    end: { offset: 26, line: 1, column: 27 },
   });
 });
 

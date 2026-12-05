@@ -92,8 +92,8 @@ export class DiagnosticBag {
   }
 
   push(value: Diagnostic): void {
-    const start = value.span.start.byteOffset;
-    const end = value.span.end.byteOffset;
+    const start = value.span.start.offset;
+    const end = value.span.end.offset;
     if (!isInvariant(value)) {
       let low = 0;
       let high = this.suppressed.length;
@@ -149,7 +149,7 @@ export class DiagnosticBag {
   }
 
   ordered(): Diagnostic[] {
-    this.values.sort((a, b) => a.span.start.byteOffset - b.span.start.byteOffset);
+    this.values.sort((a, b) => a.span.start.offset - b.span.start.offset);
     const invariant = this.values.find(isInvariant);
     if (invariant !== undefined) throw diagnosticError(invariant);
     return this.values;

@@ -13,7 +13,6 @@ import type { BlockNode, Frontmatter } from "./nodes.ts";
 import { scan } from "./scan.ts";
 import { Source, type SourceSpan } from "./source.ts";
 import { idPrefixIsValid, type Syntax, validateSyntax } from "./syntax.ts";
-import { utf8Length } from "./text.ts";
 
 export interface RejectedSegment {
   source: string;
@@ -31,7 +30,7 @@ export interface Segment {
   span: SourceSpan;
 }
 
-const MAX_SOURCE_BYTES = 8 * 1024 * 1024;
+const MAX_SOURCE_LENGTH = 8 * 1024 * 1024;
 
 type Content = { kind: "frontmatter"; value: Frontmatter } | { kind: "block"; value: BlockNode };
 
@@ -130,13 +129,13 @@ export function segmentSource(source: string, syntax: Syntax, idPrefix: string):
     );
   }
   const ids = emptyCounters();
-  if (utf8Length(source) > MAX_SOURCE_BYTES) {
+  if (source.length > MAX_SOURCE_LENGTH) {
     throw diagnosticError(
       diagnostic(
         "semantic",
         "resource-limit",
         new Source("").wholeSpan(),
-        "Source exceeds the supported byte limit",
+        "Source exceeds the supported length",
       ),
     );
   }
@@ -146,8 +145,8 @@ export function segmentSource(source: string, syntax: Syntax, idPrefix: string):
   const grouped: Diagnostic[][] = parts.map(() => []);
   const ordered = diagnostics.ordered();
   for (const value of ordered) {
-    const offset = value.span.start.byteOffset;
-    let index = partitionPoint(parts, (element) => text.byte(element.start) <= offset) - 1;
+    const offset = value.span.start.offset;
+    let index = partitionPoint(parts, (element) => element.start <= offset) - 1;
     if (index < 0 && parts.length > 0) index = 0;
     if (index < 0) {
       throw diagnosticError(

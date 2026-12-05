@@ -42,9 +42,9 @@ test("a rejected source reports every diagnostic", () => {
   const found = complete("#### 見出し\n\n![image](figure.png)\n").flatMap((segment) =>
     segment.content.kind === "rejected" ? segment.content.value.diagnostics : [],
   );
-  expect(found.map((item) => [item.message, item.span.start.byteOffset])).toEqual([
+  expect(found.map((item) => [item.message, item.span.start.offset])).toEqual([
     ["Only h1, h2, and h3 headings are supported", 0],
-    ["Markdown images are not supported", 16],
+    ["Markdown images are not supported", 10],
   ]);
 });
 
@@ -55,7 +55,7 @@ test("independent errors are collected in document order", () => {
     "unknown-attribute",
     "attribute-type",
   ]);
-  const starts = found.map((item) => item.span.start.byteOffset);
+  const starts = found.map((item) => item.span.start.offset);
   expect(starts).toEqual([...starts].sort((a, b) => a - b));
   const unclosed = diagnosticsOf("#### 見出し\n\n:::callout{type=note}\n本文\n");
   expect(unclosed.map((item) => item.code)).toEqual(["unsupported-syntax", "unclosed-directive"]);
@@ -63,8 +63,8 @@ test("independent errors are collected in document order", () => {
     {
       message: "Reached end of input",
       span: {
-        start: { byteOffset: 45, line: 5, column: 1 },
-        end: { byteOffset: 45, line: 5, column: 1 },
+        start: { offset: 35, line: 5, column: 1 },
+        end: { offset: 35, line: 5, column: 1 },
       },
     },
   ]);
@@ -158,7 +158,7 @@ test("list item numbering, spread and nesting keep Markdown meaning", () => {
 
 test("a list followed by blank lines keeps the span Markdown assigns to it", () => {
   const spans = (source: string) =>
-    complete(source).map((item) => [item.span.start.byteOffset, item.span.end.byteOffset]);
+    complete(source).map((item) => [item.span.start.offset, item.span.end.offset]);
   expect(spans("- a\n")).toEqual([[0, 3]]);
   expect(spans("- a\n\n")).toEqual([[0, 4]]);
   expect(spans("- a\n\n\nb")).toEqual([
@@ -178,7 +178,7 @@ test("a list followed by blank lines keeps the span Markdown assigns to it", () 
 test("a byte order mark at the start of a block is skipped", () => {
   const segments = complete("﻿# 題\n");
   expect(kinds(segments)).toEqual(["heading"]);
-  expect(segments[0]?.span.end.byteOffset).toBe(8);
+  expect(segments[0]?.span.end.offset).toBe(4);
 });
 
 test("NUL characters stay in the text", () => {

@@ -1,14 +1,7 @@
+import type { CodeRole, CodeToken, Highlight } from "@yomilo/core";
 import { createHighlighterCoreSync, type HighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import { CODE_LANGUAGES, type CodeLanguageDefinition } from "./languages.ts";
-
-const encoder = new TextEncoder();
-
-function utf8Length(value: string): number {
-  return encoder.encode(value).length;
-}
-
-import type { CodeRole, CodeToken, Highlight } from "@yomilo/core";
 
 const MAX_LINE_LENGTH = 4000;
 
@@ -136,19 +129,11 @@ function tokenize(definition: CodeLanguageDefinition, source: string): CodeToken
     const line = original.endsWith("\n") ? original.slice(0, -1) : original;
     const result = grammar.tokenizeLine(line, stack);
     stack = result.ruleStack;
-    let measuredIndex = 0;
-    let measuredBytes = 0;
-    const byteAt = (index: number): number => {
-      measuredBytes += utf8Length(line.slice(measuredIndex, index));
-      measuredIndex = index;
-      return base + measuredBytes;
-    };
     for (const token of result.tokens) {
-      const start = byteAt(token.startIndex);
-      const end = byteAt(Math.min(token.endIndex, line.length));
-      pushToken(tokens, start, end, roleOf(token.scopes));
+      const end = Math.min(token.endIndex, line.length);
+      pushToken(tokens, base + token.startIndex, base + end, roleOf(token.scopes));
     }
-    base += utf8Length(original);
+    base += original.length;
   }
   return tokens;
 }

@@ -127,7 +127,6 @@ export function interpretTweetResult(id: string, json: string): TweetState {
       text: tweetText(root),
       createdAt: { kind: "original", value: createdAt },
       counts,
-      links: [],
       media: mediaOf(root),
     },
   };

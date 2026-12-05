@@ -18,21 +18,15 @@ export interface AppliedFix {
   readonly unsafe: boolean;
 }
 
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
-
 export function chooseFixes<T>(items: readonly T[], fixOf: (item: T) => Fix): T[] {
-  const sorted = [...items].sort(
-    (a, b) => fixOf(a).span.start.byteOffset - fixOf(b).span.start.byteOffset,
-  );
+  const sorted = [...items].sort((a, b) => fixOf(a).span.start.offset - fixOf(b).span.start.offset);
   const chosen: T[] = [];
   for (const item of sorted) {
     const previous = chosen[chosen.length - 1];
-    const start = fixOf(item).span.start.byteOffset;
+    const start = fixOf(item).span.start.offset;
     if (
       previous === undefined ||
-      (start >= fixOf(previous).span.end.byteOffset &&
-        start !== fixOf(previous).span.start.byteOffset)
+      (start >= fixOf(previous).span.end.offset && start !== fixOf(previous).span.start.offset)
     ) {
       chosen.push(item);
     }
@@ -41,15 +35,13 @@ export function chooseFixes<T>(items: readonly T[], fixOf: (item: T) => Fix): T[
 }
 
 export function applyFixes(source: string, fixes: readonly Fix[]): string {
-  const bytes = encoder.encode(source);
-  const parts: Uint8Array[] = [];
+  let result = "";
   let cursor = 0;
   for (const fix of fixes) {
-    parts.push(bytes.slice(cursor, fix.span.start.byteOffset), encoder.encode(fix.text));
-    cursor = fix.span.end.byteOffset;
+    result += source.slice(cursor, fix.span.start.offset) + fix.text;
+    cursor = fix.span.end.offset;
   }
-  parts.push(bytes.slice(cursor));
-  return parts.map((part) => decoder.decode(part)).join("");
+  return result + source.slice(cursor);
 }
 
 export function fixProblems(

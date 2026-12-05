@@ -68,9 +68,6 @@ export function unreachable(value: never): never {
   throw new Error(`Unsupported render node: ${JSON.stringify(value)}`);
 }
 
-const encoder = new TextEncoder();
-const decoder = new TextDecoder("utf-8", { fatal: true });
-
 function codePre(code: Code): Element {
   const lines: ElementContent[][] = [[]];
   const append = (value: string, role?: CodeRole): void => {
@@ -86,7 +83,6 @@ function codePre(code: Code): Element {
   };
 
   if (code.tokens !== null) {
-    const bytes = encoder.encode(code.value);
     let offset = 0;
     for (const token of code.tokens) {
       if (
@@ -94,15 +90,15 @@ function codePre(code: Code): Element {
         !Number.isInteger(token.end) ||
         token.start < offset ||
         token.end < token.start ||
-        token.end > bytes.length
+        token.end > code.value.length
       ) {
-        throw new Error(`Invalid UTF-8 code token range in ${code.id}`);
+        throw new Error(`Invalid code token range in ${code.id}`);
       }
-      append(decoder.decode(bytes.subarray(offset, token.start)));
-      append(decoder.decode(bytes.subarray(token.start, token.end)), token.role);
+      append(code.value.slice(offset, token.start));
+      append(code.value.slice(token.start, token.end), token.role);
       offset = token.end;
     }
-    append(decoder.decode(bytes.subarray(offset)));
+    append(code.value.slice(offset));
   } else {
     append(code.value);
   }

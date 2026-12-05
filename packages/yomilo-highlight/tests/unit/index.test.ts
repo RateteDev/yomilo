@@ -14,10 +14,6 @@ const ROLES = [
   "punctuation",
 ];
 
-function bytesOf(text: string): Uint8Array {
-  return new TextEncoder().encode(text);
-}
-
 function tokensOf(language: string, value: string) {
   const tokens = highlight({ language, value });
   if (tokens === null) throw new Error(`Expected highlighting for ${language}`);
@@ -25,10 +21,9 @@ function tokensOf(language: string, value: string) {
 }
 
 function slices(language: string, value: string) {
-  const bytes = bytesOf(value);
   return tokensOf(language, value).map((token) => [
     token.role,
-    new TextDecoder().decode(bytes.slice(token.start, token.end)),
+    value.slice(token.start, token.end),
   ]);
 }
 
@@ -86,7 +81,7 @@ const SAMPLES: [string, string][] = [
 
 test("every language tokenises, in order, without overlap, within the text and in known roles", () => {
   for (const [language, source] of SAMPLES) {
-    const length = bytesOf(source).length;
+    const length = source.length;
     const tokens = tokensOf(language, source);
     let previous = 0;
     for (const token of tokens) {
@@ -119,16 +114,15 @@ test("tokens carry the roles of the shared role vocabulary", () => {
   expect(slices("javascript", "a + b;\n")).toContainEqual(["punctuation", "+"]);
 });
 
-test("token offsets are UTF-8 byte offsets", () => {
+test("token offsets are string indices", () => {
   const source = 'const s = "日本語😀"; // コメント\nconst t = "x";\n';
   const found = slices("javascript", source);
   expect(found).toContainEqual(["string", '"日本語😀"']);
   expect(found).toContainEqual(["comment", "// コメント"]);
   expect(found).toContainEqual(["string", '"x"']);
   const tokens = tokensOf("javascript", source);
-  const bytes = bytesOf(source);
   const first = tokens.find((token) => token.role === "string");
-  expect(first && bytes.slice(first.start, first.end).length).toBe(bytesOf('"日本語😀"').length);
+  expect(first && [first.start, first.end]).toEqual([10, 17]);
 });
 
 test("tokens that span lines keep the offsets of the whole text", () => {
@@ -139,42 +133,7 @@ test("tokens that span lines keep the offsets of the whole text", () => {
   expect(found).toContainEqual(["keyword", "let"]);
   const tokens = tokensOf("javascript", source);
   const last = tokens[tokens.length - 1];
-  expect(last?.end ?? 0).toBeLessThanOrEqual(bytesOf(source).length);
-});
-
-test("tokens carry the roles of the shared role vocabulary", () => {
-  expect(slices("javascript", 'const x = "a"; // c\n')).toContainEqual(["string", '"a"']);
-  expect(slices("javascript", 'const x = "a"; // c\n')).toContainEqual(["comment", "// c"]);
-  expect(slices("rust", "fn main() {}\n")).toContainEqual(["keyword", "fn"]);
-  expect(slices("python", "# c\ndef f(): pass\n")).toContainEqual(["comment", "# c"]);
-  expect(slices("json", '{"key": "value"}\n')).toContainEqual(["property", '"key"']);
-  expect(slices("json", '{"key": "value"}\n')).toContainEqual(["string", '"value"']);
-  expect(slices("typescript", "o.key;\n")).toContainEqual(["property", "key"]);
-  expect(slices("yaml", "key: value\n")).toContainEqual(["property", "key"]);
-  expect(slices("javascript", "a + b;\n")).toContainEqual(["punctuation", "+"]);
-});
-
-test("token offsets are UTF-8 byte offsets", () => {
-  const source = 'const s = "日本語😀"; // コメント\nconst t = "x";\n';
-  const found = slices("javascript", source);
-  expect(found).toContainEqual(["string", '"日本語😀"']);
-  expect(found).toContainEqual(["comment", "// コメント"]);
-  expect(found).toContainEqual(["string", '"x"']);
-  const tokens = tokensOf("javascript", source);
-  const bytes = bytesOf(source);
-  const first = tokens.find((token) => token.role === "string");
-  expect(first && bytes.slice(first.start, first.end).length).toBe(bytesOf('"日本語😀"').length);
-});
-
-test("tokens that span lines keep the offsets of the whole text", () => {
-  const source = "/* 一\n二 */\nlet x = 1;\n";
-  const found = slices("javascript", source);
-  expect(found.some(([role, text]) => role === "comment" && text?.includes("一"))).toBe(true);
-  expect(found.some(([role, text]) => role === "comment" && text?.includes("二 */"))).toBe(true);
-  expect(found).toContainEqual(["keyword", "let"]);
-  const tokens = tokensOf("javascript", source);
-  const last = tokens[tokens.length - 1];
-  expect(last?.end ?? 0).toBeLessThanOrEqual(bytesOf(source).length);
+  expect(last?.end ?? 0).toBeLessThanOrEqual(source.length);
 });
 
 test("a line too long to highlight leaves the code plain", () => {

@@ -243,7 +243,7 @@ function pushInline(nodes: InlineNode[], node: InlineNode): void {
     if (
       previous.kind === "text" &&
       node.kind === "text" &&
-      previous.span.end.byteOffset === node.span.start.byteOffset
+      previous.span.end.offset === node.span.start.offset
     ) {
       previous.value += node.value;
       previous.span = { start: previous.span.start, end: node.span.end };

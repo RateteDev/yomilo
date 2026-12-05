@@ -341,7 +341,7 @@ export function scan(
         content.startsWith(":::") && trimEndOf(content, " \t") !== ":::"
           ? (blockEnd(source, lines, index, false, diagnostics, false, true) ?? lines.length - 1)
           : index;
-      diagnostics.suppress(source.byte(line.start), source.byte((lines[end] as Line).end));
+      diagnostics.suppress(line.start, (lines[end] as Line).end);
       index = end + 1;
       tracker = new FenceTracker();
       continue;

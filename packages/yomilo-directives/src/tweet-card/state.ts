@@ -27,12 +27,6 @@ export interface TweetCounts {
   readonly bookmarks: number | null;
 }
 
-export interface TweetLink {
-  readonly start: number;
-  readonly end: number;
-  readonly href: string;
-}
-
 export interface TweetMedia {
   readonly kind: MediaKind;
   readonly delivery: MediaDelivery;
@@ -47,7 +41,6 @@ export interface TweetData {
   readonly text: string;
   readonly createdAt: TweetDateTime;
   readonly counts: TweetCounts;
-  readonly links: TweetLink[];
   readonly media: TweetMedia[];
 }
 
@@ -60,32 +53,11 @@ export type TweetState =
   | { readonly state: "unavailable"; readonly value: { readonly reason: TweetUnavailableReason } }
   | { readonly state: "not-requested" };
 
-function startsCharacter(bytes: Uint8Array, offset: number): boolean {
-  return offset === bytes.length || ((bytes[offset] as number) & 0xc0) !== 0x80;
-}
-
 export function checkTweetState(state: TweetState): void {
   if (state.state !== "available") return;
   const tweet = state.value;
   checkSafeReference(tweet.author.profileHref, true);
   if (tweet.author.avatar !== null) checkMediaDelivery(tweet.author.avatar, "image");
-  const bytes = new TextEncoder().encode(tweet.text);
-  let end = 0;
-  for (const link of tweet.links) {
-    if (
-      link.start < end ||
-      link.start >= link.end ||
-      link.end > bytes.length ||
-      !startsCharacter(bytes, link.start) ||
-      !startsCharacter(bytes, link.end)
-    ) {
-      throw new Error(
-        "Tweet links must have ordered, nonoverlapping UTF-8 byte ranges within the original text",
-      );
-    }
-    checkSafeReference(link.href, true);
-    end = link.end;
-  }
   for (const media of tweet.media) {
     if (
       media.dimensions !== null &&

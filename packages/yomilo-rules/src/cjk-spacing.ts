@@ -11,7 +11,6 @@ const CJK = /[\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}]/u;
 const SPACE = /^[ \t]$/;
 const BOUNDARY = /^\s$/u;
 const PLAIN_WORD = /^[A-Za-z0-9][A-Za-z0-9.+_-]*$/;
-const encoder = new TextEncoder();
 
 interface Character {
   readonly value: string;
@@ -28,9 +27,9 @@ function characters(source: string, nodes: readonly InlineNode[], result: Charac
         for (const [index, value] of raw.entries()) {
           const lineBreak = value === "\n" || (value === "\r" && raw[index + 1] !== "\n");
           const next: SourcePoint = {
-            byteOffset: point.byteOffset + encoder.encode(value).length,
+            offset: point.offset + value.length,
             line: lineBreak ? point.line + 1 : point.line,
-            column: lineBreak ? 1 : value === "\r" ? point.column : point.column + 1,
+            column: lineBreak ? 1 : value === "\r" ? point.column : point.column + value.length,
           };
           result.push({ value, start: point, end: next });
           point = next;

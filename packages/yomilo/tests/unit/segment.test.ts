@@ -14,17 +14,17 @@ test("a violation rejects only its own segment with its source and position", ()
   expect(content.value.diagnostics[0]?.span.start.line).toBe(5);
 });
 
-test("spans use UTF-8 byte offsets with line and code point columns", () => {
+test("spans use string offsets with line and UTF-16 columns", () => {
   const segments = complete("日本語😀 text\n\n😀 *強調*\r\n\r\n- 項目\r\n");
   expect((segments[0] as Segment).span).toEqual({
-    start: { byteOffset: 0, line: 1, column: 1 },
-    end: { byteOffset: 18, line: 1, column: 10 },
+    start: { offset: 0, line: 1, column: 1 },
+    end: { offset: 10, line: 1, column: 11 },
   });
   expect((segments[1] as Segment).span).toEqual({
-    start: { byteOffset: 20, line: 3, column: 1 },
-    end: { byteOffset: 33, line: 3, column: 7 },
+    start: { offset: 12, line: 3, column: 1 },
+    end: { offset: 19, line: 3, column: 8 },
   });
-  expect((segments[2] as Segment).span.start).toEqual({ byteOffset: 37, line: 5, column: 1 });
+  expect((segments[2] as Segment).span.start).toEqual({ offset: 23, line: 5, column: 1 });
 });
 
 test("line endings of every kind are counted as a single line break", () => {
@@ -117,7 +117,7 @@ test("a directive named like a built-in counter keeps its own counter", () => {
 
 test("the source must stay within the supported size", () => {
   expect(() => complete("a".repeat(8 * 1024 * 1024 + 1), empty)).toThrow(
-    "resource-limit at 1:1: Source exceeds the supported byte limit",
+    "resource-limit at 1:1: Source exceeds the supported length",
   );
 });
 
