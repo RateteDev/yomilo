@@ -49,7 +49,7 @@ function tweetText(root: unknown): string {
 }
 
 function reference(url: string): MediaDelivery {
-  return { kind: "reference", value: { reference: url } };
+  return { type: "reference", reference: url };
 }
 
 function count(root: unknown, key: string): number {
@@ -84,10 +84,10 @@ function mediaOf(root: unknown): TweetMedia[] {
 }
 
 function failed(message: string): TweetState {
-  return { state: "unavailable", value: { reason: { kind: "failed", value: { message } } } };
+  return { type: "failed", message };
 }
 
-const MISSING: TweetState = { state: "unavailable", value: { reason: { kind: "missing" } } };
+const MISSING: TweetState = { type: "missing" };
 
 export function interpretTweetResult(id: string, json: string): TweetState {
   let root: unknown;
@@ -115,7 +115,7 @@ export function interpretTweetResult(id: string, json: string): TweetState {
     bookmarks: null,
   };
   return {
-    state: "available",
+    type: "available",
     value: {
       id: stringOf(root, "id_str") ?? id,
       author: {
@@ -125,7 +125,7 @@ export function interpretTweetResult(id: string, json: string): TweetState {
         avatar: avatar === null ? null : reference(avatar),
       },
       text: tweetText(root),
-      createdAt: { kind: "original", value: createdAt },
+      createdAt: { type: "original", value: createdAt },
       counts,
       media: mediaOf(root),
     },

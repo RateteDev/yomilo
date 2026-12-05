@@ -18,7 +18,7 @@ test("a declared directive is drawn by the HTML renderer given for it", async ()
   const toHtml = createHtmlRenderer(yomilo, {
     youtube: (directive) => {
       const value = (name: string) =>
-        directive.attributes.find((attribute) => attribute.name === name)?.value.value;
+        directive.attributes.find((attribute) => attribute.name === name)?.value;
       return [
         {
           type: "element",
@@ -51,7 +51,7 @@ test("an element drawn by a plugin is numbered by its directive name without shi
   );
   const html = toHtml(
     await yomilo.prepare(segments, {
-      image: (src) => ({ kind: "reference", value: { reference: src } }),
+      image: (src) => ({ type: "reference", reference: src }),
     }),
   ).html;
   expect(html).toContain('id="youtube-001"');
@@ -69,7 +69,7 @@ test("an id prefix given to the check reaches every id in the HTML", async () =>
   });
   const html = toHtml(
     await yomilo.prepare(segments, {
-      image: (src) => ({ kind: "reference", value: { reference: src } }),
+      image: (src) => ({ type: "reference", reference: src }),
     }),
   ).html;
   expect(html).toContain('id="p1-section-01"');

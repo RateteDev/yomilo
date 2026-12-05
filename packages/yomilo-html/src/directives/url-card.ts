@@ -7,9 +7,9 @@ export const urlCardHtml: DirectiveHtml = (directive) => {
   if (href === null) throw new Error(`Directive ${directive.id} has no href`);
   const page = dataOf<PageFetch>(directive);
   const card = buildUrlCard(href, {
-    title: page.title.state === "available" ? page.title.value : null,
-    favicon: page.icon.state === "available" ? mediaSource(page.icon.value) : null,
+    title: page.title.type === "available" ? page.title.value : null,
+    favicon: page.icon.type === "available" ? mediaSource(page.icon.value) : null,
   });
-  card.properties.dataIconState = page.icon.state;
+  card.properties.dataIconState = page.icon.type;
   return [card];
 };

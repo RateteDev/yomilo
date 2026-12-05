@@ -11,23 +11,23 @@ const yomilo = createYomilo({
   rules: [],
 });
 
-const reference = (value: string) => ({ kind: "reference", value: { reference: value } }) as const;
+const reference = (value: string) => ({ type: "reference", reference: value }) as const;
 
 const hosts: ImageHost & VideoHost & PageHost & TweetHost = {
   image: (src: string) => reference(`https://cdn.example/${src}`),
   video: (src: string) => reference(`https://cdn.example/${src}`),
-  page: () => ({ title: { state: "available", value: "T" }, icon: { state: "missing" } }) as const,
-  tweet: () => ({ state: "not-requested" }) as const,
+  page: () => ({ title: { type: "available", value: "T" }, icon: { type: "missing" } }) as const,
+  tweet: () => ({ type: "not-requested" }) as const,
 };
 
 async function prepared(source: string, host: typeof hosts = hosts) {
   const segments = yomilo.check(source).segments;
   const ready = await yomilo.prepare(segments, host);
-  const content = ready[0]?.content;
-  if (content?.kind !== "block" || content.value.kind !== "directive") {
+  const segment = ready[0];
+  if (segment?.type !== "block" || segment.node.type !== "directive") {
     throw new Error("Expected a directive block");
   }
-  return content.value.value.data;
+  return segment.node.data;
 }
 
 test("the image plugin passes the src to the host and keeps its delivery", async () => {
@@ -46,7 +46,7 @@ test("the image plugin refuses a delivery with an unsafe reference", async () =>
 test("the image plugin refuses an embedded video", async () => {
   const host = {
     ...hosts,
-    image: () => ({ kind: "embedded", value: { mediaType: "video/mp4", bytes: "" } }) as const,
+    image: () => ({ type: "embedded", mediaType: "video/mp4", bytes: "" }) as const,
   };
   await expect(prepared('::image{src="a.png"}\n', host)).rejects.toThrow(
     'Expected an image MIME type, got "video/mp4"',
@@ -62,7 +62,7 @@ test("the video plugin passes the src to the host and keeps its delivery", async
 test("the video plugin refuses an embedded image", async () => {
   const host = {
     ...hosts,
-    video: () => ({ kind: "embedded", value: { mediaType: "image/png", bytes: "" } }) as const,
+    video: () => ({ type: "embedded", mediaType: "image/png", bytes: "" }) as const,
   };
   await expect(prepared('::video{src="a.mp4"}\n', host)).rejects.toThrow(
     'Expected an video MIME type, got "image/png"',
@@ -71,8 +71,8 @@ test("the video plugin refuses an embedded image", async () => {
 
 test("the url-card plugin keeps the page fetch of the host", async () => {
   expect(await prepared('::url-card{href="https://example.com"}\n')).toEqual({
-    title: { state: "available", value: "T" },
-    icon: { state: "missing" },
+    title: { type: "available", value: "T" },
+    icon: { type: "missing" },
   });
 });
 
@@ -81,8 +81,8 @@ test("the url-card plugin refuses an icon with an unsafe reference", async () =>
     ...hosts,
     page: () =>
       ({
-        title: { state: "missing" },
-        icon: { state: "available", value: reference("javascript:alert(1)") },
+        title: { type: "missing" },
+        icon: { type: "available", value: reference("javascript:alert(1)") },
       }) as const,
   };
   await expect(prepared('::url-card{href="https://example.com"}\n', host)).rejects.toThrow(
@@ -92,7 +92,7 @@ test("the url-card plugin refuses an icon with an unsafe reference", async () =>
 
 test("the tweet-card plugin keeps the state of the host", async () => {
   expect(await prepared('::tweet-card{href="https://x.com/a/status/1"}\n')).toEqual({
-    state: "not-requested",
+    type: "not-requested",
   });
 });
 

@@ -91,11 +91,8 @@ test("an entity is decoded once", () => {
 test("an embedded icon of a video type is rejected", () => {
   expect(() =>
     checkPageFetch({
-      title: { state: "missing" },
-      icon: {
-        state: "available",
-        value: { kind: "embedded", value: { mediaType: "video/mp4", bytes: "" } },
-      },
+      title: { type: "missing" },
+      icon: { type: "available", value: { type: "embedded", mediaType: "video/mp4", bytes: "" } },
     }),
   ).toThrow('Expected an image MIME type, got "video/mp4"');
 });

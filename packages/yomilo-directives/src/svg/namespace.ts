@@ -5,56 +5,10 @@ import {
   trim,
 } from "../text.ts";
 import { animationKind, attributeKind, collectIds, escapeAttribute } from "./attributes.ts";
-import { checkSvg } from "./check.ts";
 import type { Kind } from "./policy.ts";
 import type { ValidatedSvg } from "./types.ts";
 import { fragment, timingReference, urlFragment } from "./value.ts";
 import { attribute, parseXml, XmlError } from "./xml.ts";
-
-const KEYS: readonly string[] = ["source", "elementNames", "attributeNames"];
-
-function sameNames(left: readonly string[], right: readonly string[]): boolean {
-  return left.length === right.length && left.every((name, index) => name === right[index]);
-}
-
-function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((item) => typeof item === "string");
-}
-
-function revalidated(svg: ValidatedSvg): ValidatedSvg {
-  const candidate: unknown = svg;
-  if (typeof candidate !== "object" || candidate === null || Array.isArray(candidate)) {
-    throw new Error("invalid type, expected struct SvgData");
-  }
-  for (const key of Object.keys(candidate)) {
-    if (!KEYS.includes(key)) {
-      throw new Error(
-        `unknown field \`${key}\`, expected one of \`source\`, \`elementNames\`, \`attributeNames\``,
-      );
-    }
-  }
-  const fields = candidate as Record<string, unknown>;
-  if (typeof fields.source !== "string")
-    throw new Error("invalid type, expected `source` to be a string");
-  if (!isStringArray(fields.elementNames)) {
-    throw new Error("invalid type, expected `elementNames` to be a sequence of strings");
-  }
-  if (!isStringArray(fields.attributeNames)) {
-    throw new Error("invalid type, expected `attributeNames` to be a sequence of strings");
-  }
-  const result = checkSvg(fields.source);
-  if (result.kind === "invalid") {
-    const problem = result.value[0];
-    throw new Error(`${problem?.line}:${problem?.column}: ${problem?.message}`);
-  }
-  if (
-    !sameNames(result.value.elementNames, fields.elementNames) ||
-    !sameNames(result.value.attributeNames, fields.attributeNames)
-  ) {
-    throw new Error("SVG vocabulary does not match its validated source");
-  }
-  return result.value;
-}
 
 function scopedId(ids: ReadonlyMap<string, string>, id: string): string {
   const scoped = ids.get(id);
@@ -108,8 +62,7 @@ function checkPrefix(prefix: string): void {
   }
 }
 
-export function namespaceSvg(input: ValidatedSvg, prefix: string): ValidatedSvg {
-  const svg = revalidated(input);
+export function namespaceSvg(svg: ValidatedSvg, prefix: string): ValidatedSvg {
   checkPrefix(prefix);
   let document: ReturnType<typeof parseXml>;
   try {

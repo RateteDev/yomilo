@@ -49,14 +49,10 @@ function buildArticleTree(
 
   const blocks = (nodes: RenderBlockNode[], tight = false): ElementContent[] =>
     nodes.flatMap((node) => {
-      switch (node.kind) {
+      switch (node.type) {
         case "heading": {
-          const { id, level } = node.value;
-          const heading = element(
-            level,
-            id === null ? {} : { id },
-            inlineNodes(node.value.content),
-          );
+          const { id, level } = node;
+          const heading = element(level, id === null ? {} : { id }, inlineNodes(node.content));
           if (level === "h1") {
             if (seenTitle) return [heading];
             seenTitle = true;
@@ -71,27 +67,23 @@ function buildArticleTree(
           return [heading];
         }
         case "paragraph":
-          return tight
-            ? inlineNodes(node.value.content)
-            : [element("p", {}, inlineNodes(node.value.content))];
+          return tight ? inlineNodes(node.content) : [element("p", {}, inlineNodes(node.content))];
         case "list":
           return [
             element(
-              node.value.kind === "ordered" ? "ol" : "ul",
+              node.ordered ? "ol" : "ul",
               {},
-              node.value.items.map((item) =>
-                element("li", {}, blocks(item.blocks, !node.value.spread)),
-              ),
+              node.items.map((item) => element("li", {}, blocks(item.blocks, !node.spread))),
             ),
           ];
         case "quote":
-          return [element("blockquote", {}, blocks(node.value.blocks))];
+          return [element("blockquote", {}, blocks(node.blocks))];
         case "thematic-break":
           return [element("hr")];
         case "code":
-          return [codeBlock(node.value)];
+          return [codeBlock(node)];
         case "table": {
-          const table = node.value;
+          const table = node;
           const row = (cells: typeof table.header.cells, tag: string): Element =>
             element(
               "tr",
@@ -120,13 +112,13 @@ function buildArticleTree(
           ];
         }
         case "directive": {
-          const render = directives[node.value.name];
+          const render = directives[node.name];
           if (render === undefined) {
-            throw new Error(`No HTML renderer is given for the directive "${node.value.name}"`);
+            throw new Error(`No HTML renderer is given for the directive "${node.name}"`);
           }
-          const content = node.value.content;
-          const rendered = render(node.value, {
-            children: content.kind === "blocks" ? blocks(content.value) : [],
+          const content = node.content;
+          const rendered = render(node, {
+            children: content.type === "markdown" ? blocks(content.blocks) : [],
             sequence: (name) => {
               const count = sequences.get(name) ?? 0;
               sequences.set(name, count + 1);
@@ -135,9 +127,9 @@ function buildArticleTree(
           });
           const [first] = rendered;
           if (first?.type !== "element") {
-            throw new Error(`The HTML renderer of "${node.value.name}" must start with an element`);
+            throw new Error(`The HTML renderer of "${node.name}" must start with an element`);
           }
-          first.properties = { ...first.properties, id: node.value.id };
+          first.properties = { ...first.properties, id: node.id };
           return rendered;
         }
         default:
@@ -148,15 +140,15 @@ function buildArticleTree(
   const root: Root = {
     type: "root",
     children: segments.flatMap((segment): ElementContent[] => {
-      switch (segment.content.kind) {
+      switch (segment.type) {
         case "frontmatter":
           return [];
         case "block":
-          return blocks([segment.content.value]);
+          return blocks([segment.node]);
         case "rejected":
-          return [element("p", { dataRejected: "" }, [text(segment.content.value.source)])];
+          return [element("p", { dataRejected: "" }, [text(segment.source)])];
         default:
-          return unreachable(segment.content);
+          return unreachable(segment);
       }
     }),
   };
@@ -182,7 +174,7 @@ export function createHtmlRenderer<N extends string>(
       headings,
       frontmatter:
         segments.flatMap((segment) =>
-          segment.content.kind === "frontmatter" ? [segment.content.value] : [],
+          segment.type === "frontmatter" ? [{ format: segment.format, value: segment.value }] : [],
         )[0] ?? null,
     };
   };

@@ -1,4 +1,4 @@
-import type { BlockNode } from "./nodes.ts";
+import type { HeadingLevel } from "./nodes.ts";
 import type { Segment } from "./segment.ts";
 import type { SourceSpan } from "./source.ts";
 
@@ -26,11 +26,6 @@ export function defineRule<const R extends RulePlugin>(rule: R): R {
   return rule;
 }
 
-export function blockOf(segment: Segment): BlockNode | null {
-  return segment.content.kind === "block" ? segment.content.value : null;
-}
-
-export function headingLevel(segment: Segment): "h1" | "h2" | "h3" | null {
-  const block = blockOf(segment);
-  return block?.kind === "heading" ? block.value.level : null;
+export function headingLevel(segment: Segment): HeadingLevel | null {
+  return segment.type === "block" && segment.node.type === "heading" ? segment.node.level : null;
 }

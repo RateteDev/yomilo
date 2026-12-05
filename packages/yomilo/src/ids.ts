@@ -56,19 +56,18 @@ function visit(
 ): void {
   for (const block of blocks) {
     const span = source.spanOf(block);
-    switch (block.kind) {
+    switch (block.type) {
       case "heading": {
-        const heading = block.value;
-        if (heading.level === "h1") {
-          heading.id = null;
+        if (block.level === "h1") {
+          block.id = null;
           counters.parent = null;
           counters.child = 0;
-        } else if (heading.level === "h2") {
-          heading.id = next(counters, "section", prefix, "section", 2, span);
+        } else if (block.level === "h2") {
+          block.id = next(counters, "section", prefix, "section", 2, span);
           counters.parent = counters.section;
           counters.child = 0;
         } else if (counters.parent !== null) {
-          heading.id = next(
+          block.id = next(
             counters,
             "child",
             prefix,
@@ -77,36 +76,28 @@ function visit(
             span,
           );
         } else {
-          heading.id = next(counters, "section", prefix, "section", 2, span);
+          block.id = next(counters, "section", prefix, "section", 2, span);
         }
         break;
       }
       case "code":
-        block.value.id = next(counters, "code", prefix, "code-block", 3, span);
+        block.id = next(counters, "code", prefix, "code-block", 3, span);
         break;
       case "table":
-        block.value.id = next(counters, "table", prefix, "table", 3, span);
+        block.id = next(counters, "table", prefix, "table", 3, span);
         break;
       case "list":
-        for (const item of block.value.items) visit(source, item.blocks, counters, prefix);
+        for (const item of block.items) visit(source, item.blocks, counters, prefix);
         break;
       case "quote":
-        visit(source, block.value.blocks, counters, prefix);
+        visit(source, block.blocks, counters, prefix);
         break;
       case "directive": {
-        const directive = block.value;
-        directive.id = next(
-          counters,
-          { directive: directive.name },
-          prefix,
-          directive.name,
-          3,
-          span,
-        );
-        if (directive.content.kind === "blocks") {
-          visit(source, directive.content.value, counters, prefix);
-        } else if (directive.content.kind === "code-entries") {
-          for (const entry of directive.content.value) {
+        block.id = next(counters, { directive: block.name }, prefix, block.name, 3, span);
+        if (block.content.type === "markdown") {
+          visit(source, block.content.blocks, counters, prefix);
+        } else if (block.content.type === "code-entries") {
+          for (const entry of block.content.entries) {
             entry.code.id = next(counters, "code", prefix, "code-block", 3, source.spanOf(entry));
           }
         }

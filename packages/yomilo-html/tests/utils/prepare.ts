@@ -57,8 +57,8 @@ export function prepareSource(source: string, inputs: TestInputs): Promise<Rende
     image: (src) => media("image", inputs.images, src),
     video: (src) => media("video", inputs.videos, src),
     page: (href) =>
-      inputs.pages[href] ?? { title: { state: "not-requested" }, icon: { state: "not-requested" } },
-    tweet: (href) => inputs.tweets[href] ?? { state: "not-requested" },
+      inputs.pages[href] ?? { title: { type: "not-requested" }, icon: { type: "not-requested" } },
+    tweet: (href) => inputs.tweets[href] ?? { type: "not-requested" },
     highlight,
   });
 }

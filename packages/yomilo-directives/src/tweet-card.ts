@@ -1,6 +1,7 @@
 import { defineDirective, type PrepareContext } from "@yomilo/core";
 import { checkTweetState, type TweetState } from "./tweet-card/state.ts";
 
+export type { FetchState } from "./fetch-state.ts";
 export type {
   TweetAuthor,
   TweetCounts,
@@ -8,7 +9,6 @@ export type {
   TweetDateTime,
   TweetMedia,
   TweetState,
-  TweetUnavailableReason,
 } from "./tweet-card/state.ts";
 
 export interface TweetHost {

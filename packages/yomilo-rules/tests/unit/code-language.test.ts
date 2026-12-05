@@ -6,7 +6,7 @@ const yomilo = createYomilo({ directives: [], rules: [codeLanguage] });
 
 test("a code block without a language rejects its block and is fixed to the text language", () => {
   const source = "# 題\n\n- 項目\n\n  ```\n  x\n  ```\n";
-  expect(yomilo.check(source).segments.map((segment) => segment.content.kind)).toEqual([
+  expect(yomilo.check(source).segments.map((segment) => segment.type)).toEqual([
     "block",
     "rejected",
   ]);

@@ -20,7 +20,7 @@ interface Character {
 
 function characters(source: string, nodes: readonly InlineNode[], result: Character[]): void {
   for (const node of nodes) {
-    switch (node.kind) {
+    switch (node.type) {
       case "text": {
         const raw = Array.from(spanText(source, node.span));
         let point = node.span.start;
@@ -41,10 +41,10 @@ function characters(source: string, nodes: readonly InlineNode[], result: Charac
         break;
       case "emphasis":
       case "strong":
-        characters(source, node.value, result);
+        characters(source, node.children, result);
         break;
       case "link":
-        characters(source, node.value.content, result);
+        characters(source, node.children, result);
         break;
     }
   }
@@ -87,24 +87,24 @@ function removableSpaces(source: string, nodes: readonly InlineNode[]): SourceSp
 
 function inlineGroups(blocks: readonly BlockNode[], visit: (nodes: InlineNode[]) => void): void {
   for (const block of blocks) {
-    switch (block.kind) {
+    switch (block.type) {
       case "heading":
       case "paragraph":
-        visit(block.value.content);
+        visit(block.content);
         break;
       case "table":
-        for (const row of [block.value.header, ...block.value.rows]) {
+        for (const row of [block.header, ...block.rows]) {
           for (const cell of row.cells) visit(cell.content);
         }
         break;
       case "list":
-        for (const item of block.value.items) inlineGroups(item.blocks, visit);
+        for (const item of block.items) inlineGroups(item.blocks, visit);
         break;
       case "quote":
-        inlineGroups(block.value.blocks, visit);
+        inlineGroups(block.blocks, visit);
         break;
       case "directive":
-        if (block.value.content.kind === "blocks") inlineGroups(block.value.content.value, visit);
+        if (block.content.type === "markdown") inlineGroups(block.content.blocks, visit);
         break;
       case "code":
       case "thematic-break":
@@ -117,8 +117,8 @@ export const cjkSpacing = defineRule({
   name: "cjk-spacing",
   body: ({ source, segments }, report) => {
     for (const segment of segments) {
-      if (segment.content.kind !== "block") continue;
-      inlineGroups([segment.content.value], (nodes) => {
+      if (segment.type !== "block") continue;
+      inlineGroups([segment.node], (nodes) => {
         for (const span of removableSpaces(source, nodes)) {
           report(segment, "Remove the space between CJK and Latin text", { span, text: "" });
         }

@@ -53,8 +53,8 @@ test("rendering preserves Unicode and authored whitespace in highlighted, plain 
 test("the body-only API shows all authored content without controls, icons or hidden parts", async () => {
   const inputs = testInputs();
   inputs.pages["https://example.com/"] = {
-    title: { state: "failed", value: { message: "offline" } },
-    icon: { state: "failed", value: { message: "offline" } },
+    title: { type: "failed", message: "offline" },
+    icon: { type: "failed", message: "offline" },
   };
   const source = `${SOURCE}
 :::callout{type="caution" label="caution"}

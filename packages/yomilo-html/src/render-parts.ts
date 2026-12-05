@@ -1,4 +1,10 @@
-import type { AttributeValue, RenderBlockNode, RenderDirective } from "@yomilo/core";
+import type {
+  AttributeValue,
+  CodeRole,
+  RenderCodeBlock,
+  RenderDirective,
+  RenderInlineNode,
+} from "@yomilo/core";
 import type { MediaDelivery } from "@yomilo/directives/media";
 import type { Element, ElementContent, Text } from "hast";
 
@@ -14,13 +20,8 @@ export type DirectiveHtml = (
 
 export type DirectiveHtmlRenderers = Readonly<Record<string, DirectiveHtml>>;
 
-type BlockValue<K extends Exclude<RenderBlockNode["kind"], "thematic-break">> = Extract<
-  RenderBlockNode,
-  { kind: K }
->["value"];
-type Inline = BlockValue<"paragraph">["content"][number];
-type Code = BlockValue<"code">;
-type CodeRole = NonNullable<Code["tokens"]>[number]["role"];
+type Inline = RenderInlineNode;
+type Code = RenderCodeBlock;
 
 export const element = (
   tagName: string,
@@ -31,13 +32,10 @@ export const text = (value: string): Text => ({ type: "text", value });
 
 export function mediaSource(delivery: MediaDelivery): string {
   const source =
-    delivery.kind === "embedded"
-      ? `data:${delivery.value.mediaType};base64,${delivery.value.bytes}`
-      : delivery.value.reference;
-  if (
-    !source ||
-    (delivery.kind === "embedded" && (!delivery.value.mediaType || !delivery.value.bytes))
-  ) {
+    delivery.type === "embedded"
+      ? `data:${delivery.mediaType};base64,${delivery.bytes}`
+      : delivery.reference;
+  if (!source || (delivery.type === "embedded" && (!delivery.mediaType || !delivery.bytes))) {
     throw new Error("Media delivery must contain a non-empty source");
   }
   return source;
@@ -45,7 +43,7 @@ export function mediaSource(delivery: MediaDelivery): string {
 
 export function inlineNodes(nodes: Inline[]): ElementContent[] {
   return nodes.flatMap((node): ElementContent[] => {
-    switch (node.kind) {
+    switch (node.type) {
       case "text":
         return node.value
           .split(/[ \t]*\n[ \t]*/)
@@ -55,9 +53,11 @@ export function inlineNodes(nodes: Inline[]): ElementContent[] {
         return [element("code", {}, [text(node.value)])];
       case "emphasis":
       case "strong":
-        return [element(node.kind === "emphasis" ? "em" : "strong", {}, inlineNodes(node.value))];
+        return [
+          element(node.type === "emphasis" ? "em" : "strong", {}, inlineNodes(node.children)),
+        ];
       case "link":
-        return [element("a", { href: node.value.href }, inlineNodes(node.value.content))];
+        return [element("a", { href: node.href }, inlineNodes(node.children))];
       default:
         return unreachable(node);
     }
@@ -150,19 +150,19 @@ function wrongKind(directive: RenderDirective, name: string, expected: string): 
 export function stringAttribute(directive: RenderDirective, name: string): string | null {
   const value = attribute(directive, name);
   if (value === undefined) return null;
-  return value.kind === "string" ? value.value : wrongKind(directive, name, "a string");
+  return typeof value === "string" ? value : wrongKind(directive, name, "a string");
 }
 
 export function booleanAttribute(directive: RenderDirective, name: string): boolean {
   const value = attribute(directive, name);
-  return value?.kind === "boolean" ? value.value : wrongKind(directive, name, "a boolean");
+  return typeof value === "boolean" ? value : wrongKind(directive, name, "a boolean");
 }
 
 export function ratioAttribute(directive: RenderDirective, name: string): string | null {
   const value = attribute(directive, name);
   if (value === undefined) return null;
-  return value.kind === "ratio"
-    ? `${value.value.width}/${value.value.height}`
+  return typeof value === "object"
+    ? `${value.width}/${value.height}`
     : wrongKind(directive, name, "a ratio");
 }
 

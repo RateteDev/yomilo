@@ -67,10 +67,8 @@ function unique(kind: string, names: readonly string[]): void {
 }
 
 function reject(source: string, segment: Segment, diagnostics: Diagnostic[]): Segment {
-  return {
-    ...segment,
-    content: { kind: "rejected", value: { source: spanText(source, segment.span), diagnostics } },
-  };
+  const { index, span } = segment;
+  return { type: "rejected", index, span, source: spanText(source, span), diagnostics };
 }
 
 export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
@@ -121,13 +119,12 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
       reports.set(segment.index, list);
     };
     for (const segment of segments) {
-      const content = segment.content;
-      if (content.kind === "rejected") {
-        problems.push(...content.value.diagnostics.map(fromDiagnostic));
+      if (segment.type === "rejected") {
+        problems.push(...segment.diagnostics.map(fromDiagnostic));
         continue;
       }
-      if (content.kind === "block" && content.value.kind === "directive") {
-        const directive = content.value.value;
+      if (segment.type === "block" && segment.node.type === "directive") {
+        const directive = segment.node;
         const plugin = directives.get(directive.name);
         if (plugin === undefined) {
           throw new Error(`Undeclared directive "${directive.name}" was parsed`);

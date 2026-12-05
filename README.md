@@ -84,7 +84,7 @@ const original = await Bun.file("article.md").text();
 const { source, segments, problems, fixes } = yomilo.check(original, { fix: "safe" });
 // 描画準備
 const ready = await yomilo.prepare(segments, {
-  image: (src) => ({ kind: "reference", value: { reference: src } }),
+  image: (src) => ({ type: "reference", reference: src }),
   highlight,
 });
 // 描画
@@ -101,7 +101,7 @@ if (problems.length > 0) console.error(formatProblems("article.md", problems));
 段落の中の改行は、そのまま改行として描きます。同じ行に描きたい文は1行で書き、段落は空行で分けます。
 `check`は`fix`を渡さなければ指摘だけを返し、`source`は渡した原稿のまま、`fixes`は空になります。
 `fix: "safe"`を渡すと、記法の少しの誤り（`* `の箇条書き、チルダのコードフェンス、ハードブレークなど）と、プラグインが直し方を添えた指摘を直してから判定します。`fix: "unsafe"`は、書いた情報を捨てるなど意味が変わりうる直し（コードグループの外のコードのメタ情報の削除など）も行います。
-`segments`と`problems`の位置は、同じ結果の`source`を指します。位置の`offset`と`column`はJavaScriptの文字列の添字と同じくUTF-16の単位で数えるため、`source.slice(span.start.offset, span.end.offset)`で範囲の原文が取れます。`fixes`には直したものが1件ずつ、直す前と後の文字列とともに入ります。直さなかった指摘のうち直せるものは、`problems`の`fix`に直し方が入ります。
+`segments`と`problems`の位置は、同じ結果の`source`を指します。セグメントは`type`で`frontmatter`・`block`・`rejected`に分かれ、`block`は見出しや段落などの要素を`node`に持ちます。位置の`offset`と`column`はJavaScriptの文字列の添字と同じくUTF-16の単位で数えるため、`source.slice(span.start.offset, span.end.offset)`で範囲の原文が取れます。`fixes`には直したものが1件ずつ、直す前と後の文字列とともに入ります。直さなかった指摘のうち直せるものは、`problems`の`fix`に直し方が入ります。
 1つのページに本文を複数並べるときは、`yomilo.check(source, { idPrefix: "p1-" })`のように本文ごとの接頭辞を渡すと、HTMLのidが重複しません。
 
 各パッケージはTypeScriptのソースで配るため、BunやバンドラーなどTypeScriptを扱える環境で使います。

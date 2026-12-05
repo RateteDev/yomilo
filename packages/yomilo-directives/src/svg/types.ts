@@ -11,5 +11,5 @@ export interface ValidatedSvg {
 }
 
 export type SvgCheck =
-  | { readonly kind: "valid"; readonly value: ValidatedSvg }
-  | { readonly kind: "invalid"; readonly value: SvgProblem[] };
+  | { readonly type: "valid"; readonly svg: ValidatedSvg }
+  | { readonly type: "invalid"; readonly problems: SvgProblem[] };

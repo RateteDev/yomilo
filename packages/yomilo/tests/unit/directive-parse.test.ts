@@ -5,9 +5,9 @@ import { block, complete, diagnosticsOf, empty, note, youtube } from "../utils/s
 function attributesOf(source: string) {
   const [first] = complete(source);
   const directive = block(first);
-  if (directive.kind !== "directive") throw new Error("Expected a directive");
+  if (directive.type !== "directive") throw new Error("Expected a directive");
   return Object.fromEntries(
-    directive.value.attributes.map((attribute) => [attribute.name, attribute.value]),
+    directive.attributes.map((attribute) => [attribute.name, attribute.value]),
   );
 }
 
@@ -25,24 +25,15 @@ test("attribute values may be quoted, unquoted, escaped and non-ASCII", () => {
   expect(
     attributesOf('::image{src="a%20b.png" alt=\'it\\\'s\' caption="say \\"hi\\" \\\\ 日本語😀"}\n'),
   ).toEqual({
-    src: { kind: "string", value: "a%20b.png" },
-    alt: { kind: "string", value: "it's" },
-    caption: { kind: "string", value: 'say "hi" \\ 日本語😀' },
-    zoom: { kind: "boolean", value: false },
+    src: "a%20b.png",
+    alt: "it's",
+    caption: 'say "hi" \\ 日本語😀',
+    zoom: false,
   });
-  expect(attributesOf("::image{src=a.png zoom}\n").zoom).toEqual({ kind: "boolean", value: true });
-  expect(attributesOf("::image{src=a.png zoom=true}\n").zoom).toEqual({
-    kind: "boolean",
-    value: true,
-  });
-  expect(attributesOf("::image{src=a.png zoom=false}\n").zoom).toEqual({
-    kind: "boolean",
-    value: false,
-  });
-  expect(attributesOf("::image{ src=a.png\t alt=x }\n").alt).toEqual({
-    kind: "string",
-    value: "x",
-  });
+  expect(attributesOf("::image{src=a.png zoom}\n").zoom).toEqual(true);
+  expect(attributesOf("::image{src=a.png zoom=true}\n").zoom).toEqual(true);
+  expect(attributesOf("::image{src=a.png zoom=false}\n").zoom).toEqual(false);
+  expect(attributesOf("::image{ src=a.png\t alt=x }\n").alt).toEqual("x");
 });
 
 test("malformed attribute blocks report where they went wrong", () => {
@@ -96,14 +87,14 @@ test("attribute values are checked against their declared type", () => {
 test("block directives keep their text verbatim and their blocks structured", () => {
   const [svg] = complete(":::svg{alt=x}\n\n\n<svg>\n  <g/>\n</svg>\n\n\n:::\n");
   const directive = block(svg);
-  if (directive.kind !== "directive") throw new Error("Expected a directive");
-  expect(directive.value.content).toMatchObject({ kind: "text", value: "<svg>\n  <g/>\n</svg>" });
+  if (directive.type !== "directive") throw new Error("Expected a directive");
+  expect(directive.content).toMatchObject({ type: "text", text: "<svg>\n  <g/>\n</svg>" });
   const [callout] = complete(":::callout\n- 項目\n\n本文\n:::\n");
   const blocks = block(callout);
-  if (blocks.kind !== "directive" || blocks.value.content.kind !== "blocks") {
+  if (blocks.type !== "directive" || blocks.content.type !== "markdown") {
     throw new Error("Expected block content");
   }
-  expect(blocks.value.content.value.map((item) => item.kind)).toEqual(["list", "paragraph"]);
+  expect(blocks.content.blocks.map((item) => item.type)).toEqual(["list", "paragraph"]);
   expect(diagnosticsOf(":::callout\n# heading\n:::\n").map((item) => item.message)).toEqual([
     "Headings inside directives are not supported",
   ]);
@@ -157,14 +148,14 @@ test("a declared directive is read with its attributes in declaration order", ()
   const syntax: Syntax = { directives: [youtube, note] };
   const segments = complete('::youtube{id="dQw4w9WgXcQ" title="Demo"}\n', syntax);
   const directive = block(segments[0]);
-  if (directive.kind !== "directive") throw new Error("Expected a directive");
-  expect(directive.value.name).toBe("youtube");
-  expect(directive.value.attributes.map((attribute) => [attribute.name, attribute.value])).toEqual([
-    ["id", { kind: "string", value: "dQw4w9WgXcQ" }],
-    ["title", { kind: "string", value: "Demo" }],
-    ["autoplay", { kind: "boolean", value: false }],
+  if (directive.type !== "directive") throw new Error("Expected a directive");
+  expect(directive.name).toBe("youtube");
+  expect(directive.attributes.map((attribute) => [attribute.name, attribute.value])).toEqual([
+    ["id", "dQw4w9WgXcQ"],
+    ["title", "Demo"],
+    ["autoplay", false],
   ]);
-  expect(directive.value.attributes[0]?.span).toEqual({
+  expect(directive.attributes[0]?.span).toEqual({
     start: { offset: 13, line: 1, column: 14 },
     end: { offset: 26, line: 1, column: 27 },
   });
@@ -201,14 +192,14 @@ test("directive placement, nesting and closing are validated", () => {
 test("ratios are reduced and bounded", () => {
   const ratio = (value: string) => {
     const segments = complete(`::image{src=a.png ratio=${value}}\n`);
-    if (segments[0]?.content.kind !== "block") return null;
+    if (segments[0]?.type !== "block") return null;
     const directive = block(segments[0]);
-    if (directive.kind !== "directive") return null;
-    return directive.value.attributes.find((attribute) => attribute.name === "ratio")?.value;
+    if (directive.type !== "directive") return null;
+    return directive.attributes.find((attribute) => attribute.name === "ratio")?.value;
   };
-  expect(ratio("16/9")).toEqual({ kind: "ratio", value: { width: 16, height: 9 } });
-  expect(ratio("1920/1080")).toEqual({ kind: "ratio", value: { width: 16, height: 9 } });
-  expect(ratio("4294967295/4294967295")).toEqual({ kind: "ratio", value: { width: 1, height: 1 } });
+  expect(ratio("16/9")).toEqual({ width: 16, height: 9 });
+  expect(ratio("1920/1080")).toEqual({ width: 16, height: 9 });
+  expect(ratio("4294967295/4294967295")).toEqual({ width: 1, height: 1 });
   for (const value of ["0/9", "1/0", "4294967296/1", "a/b", "/", "1/2/3", "16"]) {
     expect(ratio(value)).toBeNull();
   }

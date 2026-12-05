@@ -14,25 +14,31 @@ import { scan } from "./scan.ts";
 import { Source, type SourceSpan } from "./source.ts";
 import { idPrefixIsValid, type Syntax, validateSyntax } from "./syntax.ts";
 
-export interface RejectedSegment {
+interface Located {
+  index: number;
+  span: SourceSpan;
+}
+
+export interface FrontmatterSegment extends Located, Frontmatter {
+  type: "frontmatter";
+}
+
+export interface BlockSegment extends Located {
+  type: "block";
+  node: BlockNode;
+}
+
+export interface RejectedSegment extends Located {
+  type: "rejected";
   source: string;
   diagnostics: Diagnostic[];
 }
 
-export type SegmentContent =
-  | { kind: "frontmatter"; value: Frontmatter }
-  | { kind: "block"; value: BlockNode }
-  | { kind: "rejected"; value: RejectedSegment };
-
-export interface Segment {
-  index: number;
-  content: SegmentContent;
-  span: SourceSpan;
-}
+export type Segment = FrontmatterSegment | BlockSegment | RejectedSegment;
 
 const MAX_SOURCE_LENGTH = 8 * 1024 * 1024;
 
-type Content = { kind: "frontmatter"; value: Frontmatter } | { kind: "block"; value: BlockNode };
+type Content = { type: "frontmatter"; value: Frontmatter } | { type: "block"; node: BlockNode };
 
 interface Element {
   start: number;
@@ -43,11 +49,11 @@ interface Element {
 function single(parsed: ReturnType<typeof parse>, span: SourceSpan): Content | null {
   const blocks = parsed.blocks;
   if (parsed.frontmatter !== null && blocks.length === 0) {
-    return { kind: "frontmatter", value: parsed.frontmatter };
+    return { type: "frontmatter", value: parsed.frontmatter };
   }
   if (parsed.frontmatter === null && blocks.length === 0) return null;
   if (parsed.frontmatter === null && blocks.length === 1) {
-    return { kind: "block", value: blocks[0] as BlockNode };
+    return { type: "block", node: blocks[0] as BlockNode };
   }
   throw diagnosticError(
     diagnostic(
@@ -67,7 +73,7 @@ function elements(
 ): Element[] {
   const result: Element[] = [];
   for (const part of scan(text, start, syntax, diagnostics)) {
-    if (part.kind === "markdown") {
+    if (part.type === "markdown") {
       let parsedTree: ReturnType<typeof tree>;
       try {
         parsedTree = tree(text, part.start, part.end, part.start === 0);
@@ -101,7 +107,7 @@ function elements(
       if (part.directive !== null) {
         const raw = part.directive;
         const block = diagnostics.capture(() => structureDirective(text, raw, syntax, diagnostics));
-        if (block !== null && block.value !== null) content = { kind: "block", value: block.value };
+        if (block !== null && block.value !== null) content = { type: "block", node: block.value };
       }
       result.push({ start: part.start, end: part.end, content });
     }
@@ -162,37 +168,30 @@ export function segmentSource(source: string, syntax: Syntax, idPrefix: string):
   }
   return parts.map((element, index): Segment => {
     const found = grouped[index] as Diagnostic[];
-    let content: SegmentContent | null = null;
-    if (found.length === 0 && element.content !== null) {
-      if (element.content.kind === "frontmatter") {
-        content = { kind: "frontmatter", value: element.content.value };
-      } else {
-        try {
-          assignIds(text, element.content.value, ids, idPrefix);
-          content = { kind: "block", value: element.content.value };
-        } catch (error) {
-          if (!(error instanceof Failure)) throw error;
-          found.push(error.diagnostic);
-        }
+    const span = text.span(element.start, element.end);
+    const content = element.content;
+    if (found.length === 0 && content !== null) {
+      if (content.type === "frontmatter")
+        return { type: "frontmatter", index, span, ...content.value };
+      try {
+        assignIds(text, content.node, ids, idPrefix);
+        return { type: "block", index, span, node: content.node };
+      } catch (error) {
+        if (!(error instanceof Failure)) throw error;
+        found.push(error.diagnostic);
       }
     }
-    if (content === null && found.length === 0) {
+    if (found.length === 0) {
       found.push(
-        diagnostic(
-          "semantic",
-          "unsupported-node",
-          text.span(element.start, element.end),
-          "This element could not be structured",
-        ),
+        diagnostic("semantic", "unsupported-node", span, "This element could not be structured"),
       );
     }
     return {
+      type: "rejected",
       index,
-      content: content ?? {
-        kind: "rejected",
-        value: { source: source.slice(element.start, element.end), diagnostics: found },
-      },
-      span: text.span(element.start, element.end),
+      span,
+      source: source.slice(element.start, element.end),
+      diagnostics: found,
     };
   });
 }

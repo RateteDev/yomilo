@@ -1,3 +1,4 @@
+import type { FetchState } from "../fetch-state.ts";
 import {
   checkMediaDelivery,
   checkSafeReference,
@@ -7,9 +8,9 @@ import {
 } from "../media.ts";
 
 export type TweetDateTime =
-  | { readonly kind: "original"; readonly value: string }
-  | { readonly kind: "unix-seconds"; readonly value: number }
-  | { readonly kind: "unix-milliseconds"; readonly value: number };
+  | { readonly type: "original"; readonly value: string }
+  | { readonly type: "unix-seconds"; readonly value: number }
+  | { readonly type: "unix-milliseconds"; readonly value: number };
 
 export interface TweetAuthor {
   readonly name: string;
@@ -44,17 +45,10 @@ export interface TweetData {
   readonly media: TweetMedia[];
 }
 
-export type TweetUnavailableReason =
-  | { readonly kind: "missing" }
-  | { readonly kind: "failed"; readonly value: { readonly message: string } };
-
-export type TweetState =
-  | { readonly state: "available"; readonly value: TweetData }
-  | { readonly state: "unavailable"; readonly value: { readonly reason: TweetUnavailableReason } }
-  | { readonly state: "not-requested" };
+export type TweetState = FetchState<TweetData>;
 
 export function checkTweetState(state: TweetState): void {
-  if (state.state !== "available") return;
+  if (state.type !== "available") return;
   const tweet = state.value;
   checkSafeReference(tweet.author.profileHref, true);
   if (tweet.author.avatar !== null) checkMediaDelivery(tweet.author.avatar, "image");

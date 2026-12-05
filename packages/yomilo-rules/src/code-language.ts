@@ -8,21 +8,21 @@ import {
 
 function codeBlocks(blocks: readonly BlockNode[], found: CodeBlock[]): void {
   for (const block of blocks) {
-    switch (block.kind) {
+    switch (block.type) {
       case "code":
-        found.push(block.value);
+        found.push(block);
         break;
       case "list":
-        for (const item of block.value.items) codeBlocks(item.blocks, found);
+        for (const item of block.items) codeBlocks(item.blocks, found);
         break;
       case "quote":
-        codeBlocks(block.value.blocks, found);
+        codeBlocks(block.blocks, found);
         break;
       case "directive": {
-        const content = block.value.content;
-        if (content.kind === "blocks") codeBlocks(content.value, found);
-        if (content.kind === "code-entries")
-          found.push(...content.value.map((entry) => entry.code));
+        const content = block.content;
+        if (content.type === "markdown") codeBlocks(content.blocks, found);
+        if (content.type === "code-entries")
+          found.push(...content.entries.map((entry) => entry.code));
         break;
       }
       default:
@@ -35,9 +35,9 @@ export const codeLanguage = defineRule({
   name: "code-language",
   body: ({ source, segments }, report) => {
     for (const segment of segments) {
-      if (segment.content.kind !== "block") continue;
+      if (segment.type !== "block") continue;
       const found: CodeBlock[] = [];
-      codeBlocks([segment.content.value], found);
+      codeBlocks([segment.node], found);
       for (const code of found) {
         if (code.language !== null) continue;
         const fence = /^`+/.exec(spanText(source, code.span))?.[0];

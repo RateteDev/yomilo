@@ -11,9 +11,9 @@ test("paragraph soft breaks keep newlines in every line ending style", () => {
     const segments = complete(input);
     expect(segments).toHaveLength(1);
     const paragraph = block(segments[0]);
-    expect(paragraph.kind).toBe("paragraph");
-    if (paragraph.kind !== "paragraph") return;
-    expect(paragraph.value.content).toMatchObject([{ kind: "text", value: expected }]);
+    expect(paragraph.type).toBe("paragraph");
+    if (paragraph.type !== "paragraph") return;
+    expect(paragraph.content).toMatchObject([{ type: "text", value: expected }]);
   }
 });
 
@@ -23,8 +23,8 @@ test("soft breaks survive inline boundaries and link labels", () => {
   const segments = complete(input);
   expect(kinds(segments)).toEqual(["paragraph"]);
   const paragraph = block(segments[0]);
-  if (paragraph.kind !== "paragraph") return;
-  expect(paragraph.value.content.map((node) => node.kind)).toEqual([
+  if (paragraph.type !== "paragraph") return;
+  expect(paragraph.content.map((node) => node.type)).toEqual([
     "text",
     "strong",
     "text",
@@ -35,12 +35,12 @@ test("soft breaks survive inline boundaries and link labels", () => {
     "code",
     "text",
   ]);
-  expect(paragraph.value.content[7]).toEqual({ kind: "code", value: "code span" });
+  expect(paragraph.content[7]).toEqual({ type: "code", value: "code span" });
 });
 
 test("a rejected source reports every diagnostic", () => {
   const found = complete("#### 見出し\n\n![image](figure.png)\n").flatMap((segment) =>
-    segment.content.kind === "rejected" ? segment.content.value.diagnostics : [],
+    segment.type === "rejected" ? segment.diagnostics : [],
   );
   expect(found.map((item) => [item.message, item.span.start.offset])).toEqual([
     ["Only h1, h2, and h3 headings are supported", 0],
@@ -73,14 +73,12 @@ test("independent errors are collected in document order", () => {
 test("explicit links keep a URL as display text while bare URLs are rejected", () => {
   const label = complete("[https://astro.build/](https://astro.build/)\n");
   const paragraph = block(label[0]);
-  if (paragraph.kind !== "paragraph") throw new Error("Expected a paragraph");
-  expect(paragraph.value.content).toMatchObject([
+  if (paragraph.type !== "paragraph") throw new Error("Expected a paragraph");
+  expect(paragraph.content).toMatchObject([
     {
-      kind: "link",
-      value: {
-        content: [{ kind: "text", value: "https://astro.build/" }],
-        href: "https://astro.build/",
-      },
+      type: "link",
+      href: "https://astro.build/",
+      children: [{ type: "text", value: "https://astro.build/" }],
     },
   ]);
   for (const input of [
@@ -148,12 +146,12 @@ test("code fences must be closed and unadorned, and may omit the language", () =
 
 test("list item numbering, spread and nesting keep Markdown meaning", () => {
   const list = block(complete("- a\n\n- b\n")[0]);
-  if (list.kind !== "list") throw new Error("Expected a list");
-  expect(list.value.spread).toBe(true);
+  if (list.type !== "list") throw new Error("Expected a list");
+  expect(list.spread).toBe(true);
   const items = block(complete("- a\n  - b\n- c\n")[0]);
-  if (items.kind !== "list") throw new Error("Expected a list");
-  expect(items.value.spread).toBe(false);
-  expect(items.value.items).toHaveLength(2);
+  if (items.type !== "list") throw new Error("Expected a list");
+  expect(items.spread).toBe(false);
+  expect(items.items).toHaveLength(2);
 });
 
 test("a list followed by blank lines keeps the span Markdown assigns to it", () => {
@@ -183,6 +181,6 @@ test("a byte order mark at the start of a block is skipped", () => {
 
 test("NUL characters stay in the text", () => {
   const paragraph = block(complete("a\u0000b\n")[0]);
-  if (paragraph.kind !== "paragraph") throw new Error("Expected a paragraph");
-  expect(paragraph.value.content).toMatchObject([{ kind: "text", value: "a\u0000b" }]);
+  if (paragraph.type !== "paragraph") throw new Error("Expected a paragraph");
+  expect(paragraph.content).toMatchObject([{ type: "text", value: "a\u0000b" }]);
 });

@@ -1,4 +1,4 @@
-import { blockOf, defineRule } from "@yomilo/core";
+import { defineRule } from "@yomilo/core";
 import { SaxesParser } from "saxes";
 
 const COLOR_ATTRIBUTES = new Set([
@@ -39,9 +39,9 @@ export function fixedColors(svg: string): string[] {
 export const svgColors = defineRule({
   name: "svg-colors",
   segment: (segment, report) => {
-    const block = blockOf(segment);
-    if (block?.kind !== "directive" || block.value.name !== "svg") return;
-    if (block.value.content.kind !== "text") return;
-    for (const problem of fixedColors(block.value.content.value)) report(problem);
+    if (segment.type !== "block" || segment.node.type !== "directive") return;
+    const { name, content } = segment.node;
+    if (name !== "svg" || content.type !== "text") return;
+    for (const problem of fixedColors(content.text)) report(problem);
   },
 });

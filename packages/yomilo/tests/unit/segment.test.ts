@@ -6,12 +6,12 @@ test("a violation rejects only its own segment with its source and position", ()
   const source = "## 節\n\n前の段落。\n\nこれは**重要。**次の文。\n\n- 後の項目\n";
   const segments = complete(source);
   expect(kinds(segments)).toEqual(["heading", "paragraph", "rejected", "list"]);
-  const content = (segments[2] as Segment).content;
-  if (content.kind !== "rejected") throw new Error("Expected a rejected segment");
-  expect(content.value.source).toBe("これは**重要。**次の文。");
-  expect(content.value.diagnostics).toHaveLength(1);
-  expect(content.value.diagnostics[0]?.code).toBe("invalid-inline-syntax");
-  expect(content.value.diagnostics[0]?.span.start.line).toBe(5);
+  const content = segments[2] as Segment;
+  if (content.type !== "rejected") throw new Error("Expected a rejected segment");
+  expect(content.source).toBe("これは**重要。**次の文。");
+  expect(content.diagnostics).toHaveLength(1);
+  expect(content.diagnostics[0]?.code).toBe("invalid-inline-syntax");
+  expect(content.diagnostics[0]?.span.start.line).toBe(5);
 });
 
 test("spans use string offsets with line and UTF-16 columns", () => {
@@ -39,9 +39,10 @@ test("frontmatter is recognised only at the start of the document", () => {
   const later = complete("# 題\n\n---\ntitle: x\n---\n");
   expect(kinds(later)).toContain("rejected");
   const toml = complete("+++\ntitle = 'x'\n+++\n");
-  expect((toml[0] as Segment).content).toEqual({
-    kind: "frontmatter",
-    value: { format: "toml", value: "title = 'x'" },
+  expect(toml[0]).toMatchObject({
+    type: "frontmatter",
+    format: "toml",
+    value: "title = 'x'",
   });
 });
 
@@ -50,8 +51,8 @@ test("reference IDs follow the section hierarchy and the id prefix", () => {
     "# 題\n\n## 一\n\n### 一の一\n\n```text\nx\n```\n\n### 一の二\n\n## 二\n\n### 二の一\n\n| a |\n| - |\n";
   const ids = complete(source, standard, "doc_1-").map((item) => {
     const value = block(item);
-    if (value.kind === "heading") return value.value.id;
-    if (value.kind === "code" || value.kind === "table") return value.value.id;
+    if (value.type === "heading") return value.id;
+    if (value.type === "code" || value.type === "table") return value.id;
     return undefined;
   });
   expect(ids).toEqual([
@@ -69,7 +70,7 @@ test("reference IDs follow the section hierarchy and the id prefix", () => {
 test("a third level heading before any section takes a section number", () => {
   const ids = complete("### 孤立\n\n### 次\n").map((item) => {
     const value = block(item);
-    return value.kind === "heading" ? value.value.id : undefined;
+    return value.type === "heading" ? value.id : undefined;
   });
   expect(ids).toEqual(["section-01", "section-02"]);
 });
@@ -83,9 +84,9 @@ test("counts that overflow a reference ID reject the segment and keep counting",
       .every((kind) => kind === "heading"),
   ).toBe(true);
   const last = segments[99] as Segment;
-  expect(last.content.kind).toBe("rejected");
-  if (last.content.kind !== "rejected") return;
-  expect(last.content.value.diagnostics[0]).toMatchObject({
+  expect(last.type).toBe("rejected");
+  if (last.type !== "rejected") return;
+  expect(last.diagnostics[0]).toMatchObject({
     class: "semantic",
     code: "resource-limit",
     message: "section holds at most 99 entries. Split the document.",
@@ -95,9 +96,9 @@ test("counts that overflow a reference ID reject the segment and keep counting",
   );
   const blocks = complete(`${codes}\n`);
   const final = blocks[999] as Segment;
-  expect(final.content.kind).toBe("rejected");
-  if (final.content.kind === "rejected") {
-    expect(final.content.value.diagnostics[0]?.message).toBe(
+  expect(final.type).toBe("rejected");
+  if (final.type === "rejected") {
+    expect(final.diagnostics[0]?.message).toBe(
       "code-block holds at most 999 entries. Split the document.",
     );
   }
@@ -110,7 +111,7 @@ test("a directive named like a built-in counter keeps its own counter", () => {
   const segments = segment("::constructor{}\n\n::constructor{}\n", syntax, "");
   const ids = segments.map((item) => {
     const value = block(item);
-    return value.kind === "directive" ? value.value.id : undefined;
+    return value.type === "directive" ? value.id : undefined;
   });
   expect(ids).toEqual(["constructor-001", "constructor-002"]);
 });
@@ -127,9 +128,9 @@ test("nesting beyond the supported depth is rejected, not parsed", () => {
   const ok = complete(nested(30));
   expect(kinds(ok)).toEqual(["list"]);
   const deep = complete(nested(40));
-  expect(deep[0]?.content.kind).toBe("rejected");
-  if (deep[0]?.content.kind === "rejected") {
-    expect(deep[0].content.value.diagnostics[0]?.code).toBe("resource-limit");
+  expect(deep[0]?.type).toBe("rejected");
+  if (deep[0]?.type === "rejected") {
+    expect(deep[0].diagnostics[0]?.code).toBe("resource-limit");
   }
 });
 

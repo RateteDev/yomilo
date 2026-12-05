@@ -38,7 +38,7 @@ const yomilo = createYomilo({ directives: [youtube], rules: [singleTitle, single
 test("a failed directive check rejects the segment and points at the attribute", () => {
   const source = '# 回答\n\n::youtube{id="abc" title="設定"}\n';
   const result = yomilo.check(source);
-  expect(result.segments.map((segment) => segment.content.kind)).toEqual(["block", "rejected"]);
+  expect(result.segments.map((segment) => segment.type)).toEqual(["block", "rejected"]);
   expect(result.problems).toEqual([
     {
       plugin: "youtube",
@@ -53,11 +53,7 @@ test("a failed directive check rejects the segment and points at the attribute",
 
 test("a body rule rejects every title after the first", () => {
   const result = yomilo.check("# 回答\n\n本文\n\n# まとめ\n");
-  expect(result.segments.map((segment) => segment.content.kind)).toEqual([
-    "block",
-    "block",
-    "rejected",
-  ]);
+  expect(result.segments.map((segment) => segment.type)).toEqual(["block", "block", "rejected"]);
   expect(result.problems.map((problem) => [problem.plugin, problem.span?.start.line])).toEqual([
     ["single-title", 5],
   ]);
@@ -65,9 +61,9 @@ test("a body rule rejects every title after the first", () => {
 
 test("a lone surrogate in the source is read as a replacement character", () => {
   const [segment] = createYomilo({ directives: [], rules: [] }).check("a\ud800b\n").segments;
-  expect(segment?.content).toMatchObject({
-    kind: "block",
-    value: { kind: "paragraph", value: { content: [{ kind: "text", value: "a\ufffdb" }] } },
+  expect(segment).toMatchObject({
+    type: "block",
+    node: { type: "paragraph", content: [{ type: "text", value: "a\ufffdb" }] },
   });
 });
 
@@ -78,7 +74,7 @@ test("a list nested as deep as the check accepts is prepared", async () => {
   );
   const { segments } = yomilo.check(`${nested}\n`);
   const [prepared] = await yomilo.prepare(segments);
-  expect(prepared?.content.kind).toBe("block");
+  expect(prepared?.type).toBe("block");
 });
 
 test("fixes that overlap in one segment are all applied and each is listed", () => {
@@ -124,11 +120,8 @@ test("prepare highlights code blocks with the highlighter passed to prepare", as
   const [prepared] = await plain.prepare(segments, {
     highlight: () => [{ start: 0, end: 5, role: "keyword" }],
   });
-  expect(prepared?.content).toMatchObject({
-    kind: "block",
-    value: {
-      kind: "code",
-      value: { tokens: [{ start: 0, end: 5, role: "keyword" }] },
-    },
+  expect(prepared).toMatchObject({
+    type: "block",
+    node: { type: "code", tokens: [{ start: 0, end: 5, role: "keyword" }] },
   });
 });

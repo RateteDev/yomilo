@@ -288,25 +288,17 @@ function attributeValue(
   required: boolean,
   header: SourceSpan,
 ): AttributeValue | null {
-  if (kind === "boolean") return { kind: "boolean", value: booleanValue(attributes, name) };
+  if (kind === "boolean") return booleanValue(attributes, name);
   if (required && !attributes.has(name)) requiredValue(attributes, name, header);
   switch (kind) {
-    case "string": {
-      const value = stringValue(attributes, name);
-      return value === null ? null : { kind: "string", value };
-    }
-    case "ratio": {
-      const value = ratio(attributes, name, header);
-      return value === null ? null : { kind: "ratio", value };
-    }
-    case "reference": {
-      const value = optionalReference(attributes, name, header, false);
-      return value === null ? null : { kind: "string", value };
-    }
-    case "url": {
-      const value = optionalReference(attributes, name, header, true);
-      return value === null ? null : { kind: "string", value };
-    }
+    case "string":
+      return stringValue(attributes, name);
+    case "ratio":
+      return ratio(attributes, name, header);
+    case "reference":
+      return optionalReference(attributes, name, header, false);
+    case "url":
+      return optionalReference(attributes, name, header, true);
   }
 }
 
@@ -378,11 +370,11 @@ function content(
   const body = raw.body as { start: number; end: number };
   switch (declaration.content) {
     case "none":
-      return { kind: "none" };
+      return { type: "none" };
     case "markdown":
       return {
-        kind: "blocks",
-        value: parse(source, body.start, body.end, DIRECTIVE_CONTEXT, diagnostics).blocks,
+        type: "markdown",
+        blocks: parse(source, body.start, body.end, DIRECTIVE_CONTEXT, diagnostics).blocks,
       };
     case "text": {
       let start = body.start;
@@ -390,8 +382,8 @@ function content(
       while (start < end && "\r\n".includes(source.text.charAt(start))) start += 1;
       while (end > start && "\r\n".includes(source.text.charAt(end - 1))) end -= 1;
       return {
-        kind: "text",
-        value: normalizeLineEndings(source.text.slice(start, end)),
+        type: "text",
+        text: normalizeLineEndings(source.text.slice(start, end)),
         span: source.span(start, end),
       };
     }
@@ -413,7 +405,7 @@ function content(
         const entry = diagnostics.capture(() => groupEntry(source, node, mapper, labels));
         if (entry !== null) entries.push(entry.value);
       }
-      return { kind: "code-entries", value: entries };
+      return { type: "code-entries", entries };
     }
   }
 }
@@ -447,8 +439,11 @@ export function structureDirective(
   const parsedContent = diagnostics.capture(() => content(source, raw, declaration, diagnostics));
   if (parsedContent === null || !complete) return null;
   const block: BlockNode = {
-    kind: "directive",
-    value: { name: declaration.name, id: "", attributes: values, content: parsedContent.value },
+    type: "directive",
+    name: declaration.name,
+    id: "",
+    attributes: values,
+    content: parsedContent.value,
   };
   return source.locate(block, raw.span);
 }

@@ -2,7 +2,6 @@ import type { SourceSpan } from "./source.ts";
 
 export type ReferenceId = string;
 export type HeadingLevel = "h1" | "h2" | "h3";
-export type ListKind = "unordered" | "ordered";
 export type ColumnAlignment = "unspecified" | "left" | "center" | "right";
 export type FrontmatterFormat = "yaml" | "toml";
 
@@ -16,25 +15,22 @@ export interface Ratio {
   height: number;
 }
 
-export interface Link {
-  content: InlineNode[];
-  href: string;
-}
-
 export type InlineNode =
-  | { kind: "text"; value: string; span: SourceSpan }
-  | { kind: "emphasis"; value: InlineNode[] }
-  | { kind: "strong"; value: InlineNode[] }
-  | { kind: "code"; value: string }
-  | { kind: "link"; value: Link };
+  | { type: "text"; value: string; span: SourceSpan }
+  | { type: "emphasis"; children: InlineNode[] }
+  | { type: "strong"; children: InlineNode[] }
+  | { type: "code"; value: string }
+  | { type: "link"; href: string; children: InlineNode[] };
 
 export interface Heading {
+  type: "heading";
   level: HeadingLevel;
-  content: InlineNode[];
   id: ReferenceId | null;
+  content: InlineNode[];
 }
 
 export interface Paragraph {
+  type: "paragraph";
   content: InlineNode[];
 }
 
@@ -44,16 +40,19 @@ export interface ListItem {
 }
 
 export interface List {
-  kind: ListKind;
+  type: "list";
+  ordered: boolean;
   spread: boolean;
   items: ListItem[];
 }
 
 export interface Quote {
+  type: "quote";
   blocks: BlockNode[];
 }
 
 export interface CodeBlock {
+  type: "code";
   id: ReferenceId;
   language: string | null;
   value: string;
@@ -69,16 +68,18 @@ export interface TableRow {
 }
 
 export interface Table {
+  type: "table";
   id: ReferenceId;
   align: ColumnAlignment[];
   header: TableRow;
   rows: TableRow[];
 }
 
-export type AttributeValue =
-  | { kind: "string"; value: string }
-  | { kind: "boolean"; value: boolean }
-  | { kind: "ratio"; value: Ratio };
+export interface ThematicBreak {
+  type: "thematic-break";
+}
+
+export type AttributeValue = string | boolean | Ratio;
 
 export interface DirectiveAttribute {
   name: string;
@@ -92,12 +93,13 @@ export interface CodeEntry {
 }
 
 export type DirectiveContent =
-  | { kind: "none" }
-  | { kind: "blocks"; value: BlockNode[] }
-  | { kind: "text"; value: string; span: SourceSpan }
-  | { kind: "code-entries"; value: CodeEntry[] };
+  | { type: "none" }
+  | { type: "markdown"; blocks: BlockNode[] }
+  | { type: "text"; text: string; span: SourceSpan }
+  | { type: "code-entries"; entries: CodeEntry[] };
 
 export interface Directive {
+  type: "directive";
   name: string;
   id: ReferenceId;
   attributes: DirectiveAttribute[];
@@ -105,11 +107,11 @@ export interface Directive {
 }
 
 export type BlockNode =
-  | { kind: "heading"; value: Heading }
-  | { kind: "paragraph"; value: Paragraph }
-  | { kind: "list"; value: List }
-  | { kind: "quote"; value: Quote }
-  | { kind: "code"; value: CodeBlock }
-  | { kind: "table"; value: Table }
-  | { kind: "thematic-break" }
-  | { kind: "directive"; value: Directive };
+  | Heading
+  | Paragraph
+  | List
+  | Quote
+  | CodeBlock
+  | Table
+  | ThematicBreak
+  | Directive;

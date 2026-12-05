@@ -4,11 +4,8 @@ import { asciiLowercase, trim } from "./text.ts";
 export type MediaKind = "image" | "video";
 
 export type MediaDelivery =
-  | { readonly kind: "reference"; readonly value: { readonly reference: string } }
-  | {
-      readonly kind: "embedded";
-      readonly value: { readonly mediaType: string; readonly bytes: string };
-    };
+  | { readonly type: "reference"; readonly reference: string }
+  | { readonly type: "embedded"; readonly mediaType: string; readonly bytes: string };
 
 export interface FetchedMedia {
   readonly url: string;
@@ -62,11 +59,11 @@ export function checkSafeReference(value: string, absolute: boolean): void {
 }
 
 export function checkMediaDelivery(delivery: MediaDelivery, kind: MediaKind): void {
-  if (delivery.kind === "reference") {
-    checkSafeReference(delivery.value.reference, false);
+  if (delivery.type === "reference") {
+    checkSafeReference(delivery.reference, false);
     return;
   }
-  const mediaType = delivery.value.mediaType;
+  const mediaType = delivery.mediaType;
   const essence = trim(mediaType.split(";")[0] ?? "");
   const slash = essence.indexOf("/");
   if (slash === -1) throw new Error(`Invalid media type ${JSON.stringify(mediaType)}`);
@@ -79,7 +76,7 @@ export function checkMediaDelivery(delivery: MediaDelivery, kind: MediaKind): vo
   ) {
     throw new Error(`Expected an ${kind} MIME type, got ${JSON.stringify(mediaType)}`);
   }
-  if (!canonicalBase64(delivery.value.bytes)) {
+  if (!canonicalBase64(delivery.bytes)) {
     throw new Error("Embedded media bytes must be canonical base64");
   }
 }

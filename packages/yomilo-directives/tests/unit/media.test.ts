@@ -2,12 +2,13 @@ import { expect, test } from "bun:test";
 import { acceptMediaDelivery, type MediaDelivery, type MediaKind } from "../../src/media.ts";
 
 const reference = (value: string): MediaDelivery => ({
-  kind: "reference",
-  value: { reference: value },
+  type: "reference",
+  reference: value,
 });
 const embedded = (mediaType: string, bytes = "QUJD"): MediaDelivery => ({
-  kind: "embedded",
-  value: { mediaType, bytes },
+  type: "embedded",
+  mediaType,
+  bytes,
 });
 
 function rejection(value: MediaDelivery, kind: MediaKind = "image"): string {

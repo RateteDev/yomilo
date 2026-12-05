@@ -50,14 +50,14 @@ export async function fetchPage(url: string, options: FetchPageOptions): Promise
   try {
     data = await pageData(url, options);
   } catch (error) {
-    const failed = { state: "failed" as const, value: { message: String(error) } };
+    const failed = { type: "failed" as const, message: String(error) };
     return { title: failed, icon: failed };
   }
   return {
-    title: data.title === null ? { state: "missing" } : { state: "available", value: data.title },
+    title: data.title === null ? { type: "missing" } : { type: "available", value: data.title },
     icon:
       data.icon === null
-        ? { state: "missing" }
-        : { state: "available", value: options.deliver(data.icon) },
+        ? { type: "missing" }
+        : { type: "available", value: options.deliver(data.icon) },
   };
 }

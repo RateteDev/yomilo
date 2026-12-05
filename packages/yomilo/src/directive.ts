@@ -57,10 +57,10 @@ function contentFix(
     readonly unsafe?: boolean;
   },
 ): FixInput {
-  if (content.kind !== "text") {
+  if (content.type !== "text") {
     throw new Error(`The directive "${name}" fixed content that is not text`);
   }
-  const { value, span } = content;
+  const { text: value, span } = content;
   const unsafe = fix.unsafe ?? false;
   if (value.length !== span.end.offset - span.start.offset) {
     return { span, text: value.slice(0, fix.start) + fix.text + value.slice(fix.end), unsafe };
@@ -130,7 +130,7 @@ function values<A extends Record<string, AttributeDeclaration>>(
   attributes: readonly NamedValue[],
 ): AttributeValues<A> {
   const result: Record<string, string | boolean | Ratio> = {};
-  for (const attribute of attributes) result[attribute.name] = attribute.value.value;
+  for (const attribute of attributes) result[attribute.name] = attribute.value;
   return result as AttributeValues<A>;
 }
 

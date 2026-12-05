@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { interpretTweetResult } from "../../src/tweet-card/fetch.ts";
 import { checkTweetState, type TweetState } from "../../src/tweet-card/state.ts";
 
-const reference = (value: string) => ({ kind: "reference", value: { reference: value } });
+const reference = (value: string) => ({ type: "reference", reference: value });
 
 function data(over: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -14,14 +14,14 @@ function data(over: Record<string, unknown> = {}): Record<string, unknown> {
       avatar: null,
     },
     text: "取得したポスト",
-    createdAt: { kind: "original", value: "2026-10-12T15:04:05Z" },
+    createdAt: { type: "original", value: "2026-10-12T15:04:05Z" },
     counts: { replies: null, reposts: null, likes: 3, quotes: null, views: null, bookmarks: null },
     media: [],
     ...over,
   };
 }
 
-const available = (value: unknown) => ({ state: "available", value });
+const available = (value: unknown) => ({ type: "available", value });
 const photo = (over: Record<string, unknown> = {}) => ({
   kind: "image",
   delivery: reference("https://pbs.twimg.com/a.jpg"),
@@ -54,7 +54,7 @@ test("a profile href that is not absolute is rejected", () => {
 });
 
 test("an avatar of a video type is rejected", () => {
-  const avatar = { kind: "embedded", value: { mediaType: "video/mp4", bytes: "" } };
+  const avatar = { type: "embedded", mediaType: "video/mp4", bytes: "" };
   expect(
     rejection(
       available(
@@ -77,14 +77,14 @@ test("media whose height is zero is rejected", () => {
 });
 
 test("a video delivery is checked as a video", () => {
-  const delivery = { kind: "embedded", value: { mediaType: "image/png", bytes: "" } };
+  const delivery = { type: "embedded", mediaType: "image/png", bytes: "" };
   expect(rejection(available(data({ media: [photo({ kind: "video", delivery })] })))).toBe(
     'Expected an video MIME type, got "image/png"',
   );
 });
 
 test("a poster is checked as an image", () => {
-  const poster = { kind: "embedded", value: { mediaType: "video/mp4", bytes: "" } };
+  const poster = { type: "embedded", mediaType: "video/mp4", bytes: "" };
   expect(
     rejection(
       available(data({ media: [photo({ kind: "video", delivery: reference("v.mp4"), poster })] })),
@@ -115,17 +115,15 @@ const RESULT = `{
 
 function interpreted(json: string, id = "1") {
   const state = interpretTweetResult(id, json);
-  if (state.state !== "available")
+  if (state.type !== "available")
     throw new Error(`Expected an available tweet: ${JSON.stringify(state)}`);
   return state.value;
 }
 
 function failure(json: string): string {
   const state = interpretTweetResult("1", json);
-  if (state.state !== "unavailable" || state.value.reason.kind !== "failed") {
-    throw new Error(`Expected a failure: ${JSON.stringify(state)}`);
-  }
-  return state.value.reason.value.message;
+  if (state.type !== "failed") throw new Error(`Expected a failure: ${JSON.stringify(state)}`);
+  return state.message;
 }
 
 test("the id of the result wins over the requested id", () => {
@@ -153,7 +151,7 @@ test("the avatar is a reference to the profile image", () => {
 
 test("the created time keeps the original text", () => {
   expect(interpreted(RESULT).createdAt).toEqual({
-    kind: "original",
+    type: "original",
     value: "2006-03-21T20:50:14.000Z",
   });
 });
@@ -185,7 +183,7 @@ test("a photo without original_info has no dimensions", () => {
 });
 
 test("a read result passes the same check as any other tweet", () => {
-  expect(() => checkTweetState({ state: "available", value: interpreted(RESULT) })).not.toThrow();
+  expect(() => checkTweetState({ type: "available", value: interpreted(RESULT) })).not.toThrow();
 });
 
 test("an entity that is not a string leaves the text unchanged", () => {
@@ -208,23 +206,16 @@ test("only the first occurrence of a short link is replaced", () => {
 
 test("a tombstone is a missing tweet", () => {
   expect(interpretTweetResult("1", '{"__typename":"TweetTombstone","user":{}}')).toEqual({
-    state: "unavailable",
-    value: { reason: { kind: "missing" } },
+    type: "missing",
   });
 });
 
 test("a result without a user is a missing tweet", () => {
-  expect(interpretTweetResult("1", "{}")).toEqual({
-    state: "unavailable",
-    value: { reason: { kind: "missing" } },
-  });
+  expect(interpretTweetResult("1", "{}")).toEqual({ type: "missing" });
 });
 
 test("a result whose user is not an object is a missing tweet", () => {
-  expect(interpretTweetResult("1", '{"user":"x"}')).toEqual({
-    state: "unavailable",
-    value: { reason: { kind: "missing" } },
-  });
+  expect(interpretTweetResult("1", '{"user":"x"}')).toEqual({ type: "missing" });
 });
 
 test("a result without an author name fails", () => {

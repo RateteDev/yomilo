@@ -3,13 +3,13 @@ import { prepareSource, renderHtml, testInputs } from "../utils/prepare.js";
 
 test("rendering preserves media and alignment information without enforcing presentation", async () => {
   const inputs = testInputs();
-  inputs.images["photo.png"] = { kind: "reference", value: { reference: "photo.png" } };
-  inputs.videos["clip.mp4"] = { kind: "reference", value: { reference: "clip.mp4" } };
+  inputs.images["photo.png"] = { type: "reference", reference: "photo.png" };
+  inputs.videos["clip.mp4"] = { type: "reference", reference: "clip.mp4" };
   inputs.pages["https://example.com/"] = {
-    title: { state: "available", value: "Example" },
+    title: { type: "available", value: "Example" },
     icon: {
-      state: "available",
-      value: { kind: "reference", value: { reference: "favicon.png" } },
+      type: "available",
+      value: { type: "reference", reference: "favicon.png" },
     },
   };
   const source = `# Example

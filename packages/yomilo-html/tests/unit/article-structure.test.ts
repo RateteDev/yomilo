@@ -6,9 +6,9 @@ import { prepareSource, renderHtml, testInputs } from "../utils/prepare.js";
 async function render(source: string) {
   const inputs = testInputs();
   for (const name of ["a.png", "b.png"]) {
-    inputs.images[name] = { kind: "reference", value: { reference: name } };
+    inputs.images[name] = { type: "reference", reference: name };
   }
-  inputs.videos["a.mp4"] = { kind: "reference", value: { reference: "a.mp4" } };
+  inputs.videos["a.mp4"] = { type: "reference", reference: "a.mp4" };
   return renderHtml(await prepareSource(source, inputs));
 }
 

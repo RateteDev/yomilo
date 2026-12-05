@@ -14,8 +14,8 @@ export interface RawDirective {
 }
 
 type SourcePart =
-  | { kind: "markdown"; start: number; end: number }
-  | { kind: "directive"; start: number; end: number; directive: RawDirective | null };
+  | { type: "markdown"; start: number; end: number }
+  | { type: "directive"; start: number; end: number; directive: RawDirective | null };
 
 interface Fence {
   marker: string;
@@ -222,19 +222,15 @@ function blockEnd(
   return null;
 }
 
-type FrontmatterScan = { kind: "absent" } | { kind: "open" } | { kind: "closed"; close: number };
-
-export function scanFrontmatter(lines: readonly Line[]): FrontmatterScan {
+function frontmatterClose(lines: readonly Line[]): number | null {
   const first = lines[0];
-  if (first === undefined) return { kind: "absent" };
+  if (first === undefined) return null;
   const marker = trimEndOf(first.text, " \t");
-  if (marker !== "---" && marker !== "+++") return { kind: "absent" };
+  if (marker !== "---" && marker !== "+++") return null;
   for (let index = 1; index < lines.length; index += 1) {
-    if (trimEndOf((lines[index] as Line).text, " \t") === marker) {
-      return { kind: "closed", close: index };
-    }
+    if (trimEndOf((lines[index] as Line).text, " \t") === marker) return index;
   }
-  return { kind: "open" };
+  return null;
 }
 
 export function scan(
@@ -251,8 +247,8 @@ export function scan(
   if (index === -1) index = lines.length;
   let reportedBoundary: number | null = null;
   if (start === 0) {
-    const frontmatter = scanFrontmatter(lines);
-    if (frontmatter.kind === "closed") index = frontmatter.close + 1;
+    const close = frontmatterClose(lines);
+    if (close !== null) index = close + 1;
   }
   while (index < lines.length) {
     const line = lines[index] as Line;
@@ -262,7 +258,7 @@ export function scan(
     }
     if (line.text.startsWith("::")) {
       if (normalStart < line.start) {
-        parts.push({ kind: "markdown", start: normalStart, end: line.start });
+        parts.push({ type: "markdown", start: normalStart, end: line.start });
       }
       const previous = lines[index - 1];
       if (index > 0 && previous !== undefined && !blank(previous) && reportedBoundary !== index) {
@@ -297,7 +293,7 @@ export function scan(
             );
           }
           parts.push({
-            kind: "directive",
+            type: "directive",
             start: line.start,
             end: source.text.length,
             directive: null,
@@ -324,7 +320,7 @@ export function scan(
       }
       if (!valid) directive = null;
       parts.push({
-        kind: "directive",
+        type: "directive",
         start: line.start,
         end: closing.start + closing.text.length,
         directive,
@@ -350,7 +346,7 @@ export function scan(
     index += 1;
   }
   if (normalStart < source.text.length) {
-    parts.push({ kind: "markdown", start: normalStart, end: source.text.length });
+    parts.push({ type: "markdown", start: normalStart, end: source.text.length });
   }
   return parts;
 }

@@ -31,7 +31,7 @@ function token(id: string): string {
 }
 
 function unavailable(message: string): TweetState {
-  return { state: "unavailable", value: { reason: { kind: "failed", value: { message } } } };
+  return { type: "failed", message };
 }
 
 async function tweetResult(id: string, options: FetchCacheOptions): Promise<string | TweetState> {
@@ -47,7 +47,7 @@ async function tweetResult(id: string, options: FetchCacheOptions): Promise<stri
     headers: { "User-Agent": "bot" },
   });
   if (response.status === 404) {
-    return { state: "unavailable", value: { reason: { kind: "missing" } } };
+    return { type: "missing" };
   }
   if (!response.ok) return unavailable(`HTTP ${response.status}`);
   const text = await response.text();

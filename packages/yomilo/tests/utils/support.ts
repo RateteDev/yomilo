@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Diagnostic } from "../../src/diagnostic.ts";
 import type { BlockNode } from "../../src/nodes.ts";
-import { type Segment, type SegmentContent, segmentSource } from "../../src/segment.ts";
+import { type Segment, segmentSource } from "../../src/segment.ts";
 import type { Syntax } from "../../src/syntax.ts";
 
 export const standard: Syntax = {
@@ -88,17 +88,16 @@ export const note: Syntax["directives"][number] = {
 
 export function kinds(segments: readonly Segment[]): string[] {
   return segments.map((segment) => {
-    const content: SegmentContent = segment.content;
-    if (content.kind !== "block") return content.kind;
-    return content.value.kind === "directive" ? content.value.value.name : content.value.kind;
+    if (segment.type !== "block") return segment.type;
+    return segment.node.type === "directive" ? segment.node.name : segment.node.type;
   });
 }
 
 export function block(segment: Segment | undefined): BlockNode {
-  if (segment === undefined || segment.content.kind !== "block") {
-    throw new Error(`Expected a block segment, got ${JSON.stringify(segment?.content.kind)}`);
+  if (segment?.type !== "block") {
+    throw new Error(`Expected a block segment, got ${JSON.stringify(segment?.type)}`);
   }
-  return segment.content.value;
+  return segment.node;
 }
 
 export function complete(source: string, syntax: Syntax = standard, prefix = ""): Segment[] {
@@ -107,6 +106,6 @@ export function complete(source: string, syntax: Syntax = standard, prefix = "")
 
 export function diagnosticsOf(source: string, syntax: Syntax = standard): Diagnostic[] {
   return complete(source, syntax).flatMap((item) =>
-    item.content.kind === "rejected" ? item.content.value.diagnostics : [],
+    item.type === "rejected" ? item.diagnostics : [],
   );
 }

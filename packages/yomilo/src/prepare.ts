@@ -1,3 +1,4 @@
+import type { Diagnostic } from "./diagnostic.ts";
 import type { AnyDirectivePlugin } from "./directive.ts";
 import type {
   AttributeValue,
@@ -6,13 +7,13 @@ import type {
   CodeEntry,
   ColumnAlignment,
   Directive,
+  DirectiveContent,
   Frontmatter,
   InlineNode,
-  ListKind,
   ReferenceId,
   TableRow,
 } from "./nodes.ts";
-import type { RejectedSegment, Segment } from "./segment.ts";
+import type { Segment } from "./segment.ts";
 
 export type CodeRole =
   | "comment"
@@ -31,6 +32,7 @@ export interface CodeToken {
 }
 
 export interface RenderCodeBlock {
+  type: "code";
   id: ReferenceId;
   language: string | null;
   value: string;
@@ -44,19 +46,36 @@ export interface RenderCodeEntry {
 }
 
 export type RenderInlineNode =
-  | { kind: "text"; value: string }
-  | { kind: "emphasis"; value: RenderInlineNode[] }
-  | { kind: "strong"; value: RenderInlineNode[] }
-  | { kind: "code"; value: string }
-  | { kind: "link"; value: RenderLink };
+  | { type: "text"; value: string }
+  | { type: "emphasis"; children: RenderInlineNode[] }
+  | { type: "strong"; children: RenderInlineNode[] }
+  | { type: "code"; value: string }
+  | { type: "link"; href: string; children: RenderInlineNode[] };
 
-export interface RenderLink {
-  content: RenderInlineNode[];
-  href: string;
-}
+export type RenderHeading =
+  | { type: "heading"; level: "h1"; id: null; content: RenderInlineNode[] }
+  | { type: "heading"; level: "h2" | "h3"; id: ReferenceId; content: RenderInlineNode[] };
 
 export interface RenderParagraph {
+  type: "paragraph";
   content: RenderInlineNode[];
+}
+
+export interface RenderListItem {
+  spread: boolean;
+  blocks: RenderBlockNode[];
+}
+
+export interface RenderList {
+  type: "list";
+  ordered: boolean;
+  spread: boolean;
+  items: RenderListItem[];
+}
+
+export interface RenderQuote {
+  type: "quote";
+  blocks: RenderBlockNode[];
 }
 
 export interface RenderTableCell {
@@ -68,29 +87,15 @@ export interface RenderTableRow {
 }
 
 export interface RenderTable {
+  type: "table";
   id: ReferenceId;
   align: ColumnAlignment[];
   header: RenderTableRow;
   rows: RenderTableRow[];
 }
 
-export type RenderHeading =
-  | { level: "h1"; id: null; content: RenderInlineNode[] }
-  | { level: "h2" | "h3"; id: ReferenceId; content: RenderInlineNode[] };
-
-export interface RenderListItem {
-  spread: boolean;
-  blocks: RenderBlockNode[];
-}
-
-export interface RenderList {
-  kind: ListKind;
-  spread: boolean;
-  items: RenderListItem[];
-}
-
-export interface RenderQuote {
-  blocks: RenderBlockNode[];
+export interface RenderThematicBreak {
+  type: "thematic-break";
 }
 
 export interface RenderDirectiveAttribute {
@@ -99,12 +104,13 @@ export interface RenderDirectiveAttribute {
 }
 
 export type RenderDirectiveContent =
-  | { kind: "none" }
-  | { kind: "blocks"; value: RenderBlockNode[] }
-  | { kind: "text"; value: string }
-  | { kind: "code-entries"; value: RenderCodeEntry[] };
+  | { type: "none" }
+  | { type: "markdown"; blocks: RenderBlockNode[] }
+  | { type: "text"; text: string }
+  | { type: "code-entries"; entries: RenderCodeEntry[] };
 
 export interface RenderDirective {
+  type: "directive";
   name: string;
   id: ReferenceId;
   attributes: RenderDirectiveAttribute[];
@@ -113,147 +119,137 @@ export interface RenderDirective {
 }
 
 export type RenderBlockNode =
-  | { kind: "heading"; value: RenderHeading }
-  | { kind: "paragraph"; value: RenderParagraph }
-  | { kind: "list"; value: RenderList }
-  | { kind: "quote"; value: RenderQuote }
-  | { kind: "code"; value: RenderCodeBlock }
-  | { kind: "table"; value: RenderTable }
-  | { kind: "thematic-break" }
-  | { kind: "directive"; value: RenderDirective };
+  | RenderHeading
+  | RenderParagraph
+  | RenderList
+  | RenderQuote
+  | RenderCodeBlock
+  | RenderTable
+  | RenderThematicBreak
+  | RenderDirective;
 
-export type RenderSegmentContent =
-  | { kind: "frontmatter"; value: Frontmatter }
-  | { kind: "block"; value: RenderBlockNode }
-  | { kind: "rejected"; value: RejectedSegment };
+export type RenderSegment =
+  | ({ type: "frontmatter"; index: number } & Frontmatter)
+  | { type: "block"; index: number; node: RenderBlockNode }
+  | { type: "rejected"; index: number; source: string; diagnostics: Diagnostic[] };
 
-export interface RenderSegment {
-  index: number;
-  content: RenderSegmentContent;
+function inline(node: InlineNode): RenderInlineNode {
+  switch (node.type) {
+    case "text":
+    case "code":
+      return { type: node.type, value: node.value };
+    case "link":
+      return { type: "link", href: node.href, children: inlines(node.children) };
+    case "emphasis":
+    case "strong":
+      return { type: node.type, children: inlines(node.children) };
+  }
 }
 
 function inlines(nodes: readonly InlineNode[]): RenderInlineNode[] {
-  return nodes.map((node): RenderInlineNode => {
-    if (node.kind === "text") return { kind: "text", value: node.value };
-    if (node.kind === "code") return { kind: "code", value: node.value };
-    if (node.kind === "link") {
-      return {
-        kind: "link",
-        value: { content: inlines(node.value.content), href: node.value.href },
-      };
-    }
-    return { kind: node.kind, value: inlines(node.value) };
-  });
+  return nodes.map(inline);
 }
 
 function row(source: TableRow): RenderTableRow {
   return { cells: source.cells.map((cell) => ({ content: inlines(cell.content) })) };
 }
 
-function prepareCode(code: CodeBlock): RenderCodeBlock {
-  return { id: code.id, language: code.language, value: code.value, tokens: null };
+function renderCode(code: CodeBlock): RenderCodeBlock {
+  const { id, language, value } = code;
+  return { type: "code", id, language, value, tokens: null };
 }
 
 function blocks(source: readonly BlockNode[]): RenderBlockNode[] {
   return source.map(renderBlock);
 }
 
-function codeEntries(group: readonly CodeEntry[]): RenderCodeEntry[] {
-  return group.map((entry, index) => ({
+function codeEntries(entries: readonly CodeEntry[]): RenderCodeEntry[] {
+  return entries.map((entry, index) => ({
     index,
     label: entry.label,
-    code: prepareCode(entry.code),
+    code: renderCode(entry.code),
   }));
 }
 
-function renderDirective(directive: Directive): RenderDirective {
-  const content = directive.content;
-  let rendered: RenderDirectiveContent;
-  switch (content.kind) {
+function renderContent(content: DirectiveContent): RenderDirectiveContent {
+  switch (content.type) {
     case "none":
-      rendered = { kind: "none" };
-      break;
-    case "blocks":
-      rendered = { kind: "blocks", value: blocks(content.value) };
-      break;
+      return { type: "none" };
+    case "markdown":
+      return { type: "markdown", blocks: blocks(content.blocks) };
     case "text":
-      rendered = { kind: "text", value: content.value };
-      break;
+      return { type: "text", text: content.text };
     case "code-entries":
-      rendered = { kind: "code-entries", value: codeEntries(content.value) };
-      break;
+      return { type: "code-entries", entries: codeEntries(content.entries) };
   }
+}
+
+function renderDirective(directive: Directive): RenderDirective {
   return {
+    type: "directive",
     name: directive.name,
     id: directive.id,
-    attributes: directive.attributes.map((attribute) => ({
-      name: attribute.name,
-      value: structuredClone(attribute.value),
+    attributes: directive.attributes.map(({ name, value }) => ({
+      name,
+      value: structuredClone(value),
     })),
-    content: rendered,
+    content: renderContent(directive.content),
     data: null,
   };
 }
 
 function renderBlock(block: BlockNode): RenderBlockNode {
-  switch (block.kind) {
+  switch (block.type) {
     case "heading": {
-      const { level, id } = block.value;
-      const content = inlines(block.value.content);
-      if (level === "h1") return { kind: "heading", value: { level, id: null, content } };
+      const { level, id } = block;
+      const content = inlines(block.content);
+      if (level === "h1") return { type: "heading", level, id: null, content };
       if (id === null) throw new Error(`An ${level} heading must have an ID`);
-      return { kind: "heading", value: { level, id, content } };
+      return { type: "heading", level, id, content };
     }
     case "paragraph":
-      return { kind: "paragraph", value: { content: inlines(block.value.content) } };
+      return { type: "paragraph", content: inlines(block.content) };
     case "list":
       return {
-        kind: "list",
-        value: {
-          kind: block.value.kind,
-          spread: block.value.spread,
-          items: block.value.items.map((item) => ({
-            spread: item.spread,
-            blocks: blocks(item.blocks),
-          })),
-        },
+        type: "list",
+        ordered: block.ordered,
+        spread: block.spread,
+        items: block.items.map((item) => ({ spread: item.spread, blocks: blocks(item.blocks) })),
       };
     case "quote":
-      return { kind: "quote", value: { blocks: blocks(block.value.blocks) } };
+      return { type: "quote", blocks: blocks(block.blocks) };
     case "code":
-      return { kind: "code", value: prepareCode(block.value) };
+      return renderCode(block);
     case "table":
       return {
-        kind: "table",
-        value: {
-          id: block.value.id,
-          align: [...block.value.align],
-          header: row(block.value.header),
-          rows: block.value.rows.map(row),
-        },
+        type: "table",
+        id: block.id,
+        align: [...block.align],
+        header: row(block.header),
+        rows: block.rows.map(row),
       };
     case "thematic-break":
-      return { kind: "thematic-break" };
+      return { type: "thematic-break" };
     case "directive":
-      return { kind: "directive", value: renderDirective(block.value) };
+      return renderDirective(block);
   }
 }
 
 export function renderSegment(segment: Segment): RenderSegment {
-  const content = segment.content;
-  let rendered: RenderSegmentContent;
-  switch (content.kind) {
+  const { index } = segment;
+  switch (segment.type) {
     case "frontmatter":
-      rendered = { kind: "frontmatter", value: structuredClone(content.value) };
-      break;
+      return { type: "frontmatter", index, format: segment.format, value: segment.value };
     case "block":
-      rendered = { kind: "block", value: renderBlock(content.value) };
-      break;
+      return { type: "block", index, node: renderBlock(segment.node) };
     case "rejected":
-      rendered = { kind: "rejected", value: structuredClone(content.value) };
-      break;
+      return {
+        type: "rejected",
+        index,
+        source: segment.source,
+        diagnostics: structuredClone(segment.diagnostics),
+      };
   }
-  return { index: segment.index, content: rendered };
 }
 
 export type Highlight = (code: {
@@ -277,22 +273,22 @@ export function prepareSegments(
   };
   const visit = async (nodes: readonly RenderBlockNode[]): Promise<void> => {
     for (const node of nodes) {
-      if (node.kind === "code") {
-        highlight(node.value);
-      } else if (node.kind === "list") {
-        for (const item of node.value.items) await visit(item.blocks);
-      } else if (node.kind === "quote") {
-        await visit(node.value.blocks);
-      } else if (node.kind === "directive") {
-        const plugin = directives.get(node.value.name);
+      if (node.type === "code") {
+        highlight(node);
+      } else if (node.type === "list") {
+        for (const item of node.items) await visit(item.blocks);
+      } else if (node.type === "quote") {
+        await visit(node.blocks);
+      } else if (node.type === "directive") {
+        const plugin = directives.get(node.name);
         if (plugin === undefined) {
-          throw new Error(`Undeclared directive "${node.value.name}" was parsed`);
+          throw new Error(`Undeclared directive "${node.name}" was parsed`);
         }
-        node.value.data = await plugin.prepare(node.value, { host: options as never });
-        const content = node.value.content;
-        if (content.kind === "blocks") await visit(content.value);
-        if (content.kind === "code-entries") {
-          for (const entry of content.value) highlight(entry.code);
+        node.data = await plugin.prepare(node, { host: options as never });
+        const content = node.content;
+        if (content.type === "markdown") await visit(content.blocks);
+        if (content.type === "code-entries") {
+          for (const entry of content.entries) highlight(entry.code);
         }
       }
     }
@@ -300,7 +296,7 @@ export function prepareSegments(
   return Promise.all(
     segments.map(async (segment) => {
       const ready = renderSegment(segment);
-      if (ready.content.kind === "block") await visit([ready.content.value]);
+      if (ready.type === "block") await visit([ready.node]);
       return ready;
     }),
   );

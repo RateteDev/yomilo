@@ -39,10 +39,8 @@ export type {
   Heading,
   HeadingLevel,
   InlineNode,
-  Link,
   List,
   ListItem,
-  ListKind,
   Paragraph,
   Quote,
   Ratio,
@@ -50,6 +48,7 @@ export type {
   Table,
   TableCell,
   TableRow,
+  ThematicBreak,
 } from "./nodes.ts";
 export type {
   CodeRole,
@@ -64,27 +63,25 @@ export type {
   RenderDirectiveContent,
   RenderHeading,
   RenderInlineNode,
-  RenderLink,
   RenderList,
   RenderListItem,
   RenderParagraph,
   RenderQuote,
   RenderSegment,
-  RenderSegmentContent,
   RenderTable,
   RenderTableCell,
   RenderTableRow,
+  RenderThematicBreak,
 } from "./prepare.ts";
 export { checkReference } from "./reference.ts";
 export {
   type Body,
-  blockOf,
   defineRule,
   type FixInput,
   headingLevel,
   type RulePlugin,
 } from "./rule.ts";
-export type { RejectedSegment, Segment, SegmentContent } from "./segment.ts";
+export type { BlockSegment, FrontmatterSegment, RejectedSegment, Segment } from "./segment.ts";
 export { type SourcePoint, type SourceSpan, sourceSpan, spanText } from "./source.ts";
 export type {
   AttributeKind,

@@ -2,9 +2,9 @@ import type { Nodes, Root } from "mdast";
 import { gfmFromMarkdown } from "mdast-util-gfm";
 
 type Container =
-  | { kind: "quote" }
-  | { kind: "item"; column: number; lineStart: number; contentStart: number }
-  | { kind: "footnote" };
+  | { type: "quote" }
+  | { type: "item"; column: number; lineStart: number; contentStart: number }
+  | { type: "footnote" };
 
 interface Chain {
   container: Container;
@@ -66,7 +66,7 @@ function consume(text: string, lineStart: number, chain: Chain | null): Consumed
   let straddle = false;
   for (const container of containers(chain)) {
     straddle = false;
-    if (container.kind === "quote") {
+    if (container.type === "quote") {
       let spaces = 0;
       while (spaces < 3 && text.charCodeAt(position) === 32) {
         position += 1;
@@ -81,13 +81,13 @@ function consume(text: string, lineStart: number, chain: Chain | null): Consumed
         position += 1;
         column += 1;
       } else if (next === 9) straddle = true;
-    } else if (container.kind === "item" && container.lineStart === lineStart) {
+    } else if (container.type === "item" && container.lineStart === lineStart) {
       if (container.contentStart > position) {
         column = container.column;
         position = container.contentStart;
       }
     } else {
-      const target = container.kind === "item" ? container.column : column + 4;
+      const target = container.type === "item" ? container.column : column + 4;
       while (column < target) {
         const code = text.charCodeAt(position);
         if (code === 32) {
@@ -112,7 +112,7 @@ function consume(text: string, lineStart: number, chain: Chain | null): Consumed
 function quoteDepth(chain: Chain | null): number {
   let depth = 0;
   for (let link = chain; link !== null; link = link.parent) {
-    if (link.container.kind === "quote") depth += 1;
+    if (link.container.type === "quote") depth += 1;
   }
   return depth;
 }
@@ -291,7 +291,7 @@ export function adjustPositions(text: string, root: Root, extendContainers: bool
         const contentStart = contentStartOf(text, node, position.start.offset);
         next = {
           container: {
-            kind: "item",
+            type: "item",
             column: columnOf(text, lineStart, contentStart),
             lineStart,
             contentStart,
@@ -299,9 +299,9 @@ export function adjustPositions(text: string, root: Root, extendContainers: bool
           parent: chain,
         };
       } else if (node.type === "blockquote") {
-        next = { container: { kind: "quote" }, parent: chain };
+        next = { container: { type: "quote" }, parent: chain };
       } else if (node.type === "footnoteDefinition") {
-        next = { container: { kind: "footnote" }, parent: chain };
+        next = { container: { type: "footnote" }, parent: chain };
       }
       if (
         extendContainers &&

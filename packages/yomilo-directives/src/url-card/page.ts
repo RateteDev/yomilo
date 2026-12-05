@@ -1,10 +1,5 @@
+import type { FetchState } from "../fetch-state.ts";
 import { checkMediaDelivery, type MediaDelivery } from "../media.ts";
-
-export type FetchState<T> =
-  | { readonly state: "available"; readonly value: T }
-  | { readonly state: "missing" }
-  | { readonly state: "failed"; readonly value: { readonly message: string } }
-  | { readonly state: "not-requested" };
 
 export interface PageFetch {
   readonly title: FetchState<string>;
@@ -12,5 +7,5 @@ export interface PageFetch {
 }
 
 export function checkPageFetch(fetch: PageFetch): void {
-  if (fetch.icon.state === "available") checkMediaDelivery(fetch.icon.value, "image");
+  if (fetch.icon.type === "available") checkMediaDelivery(fetch.icon.value, "image");
 }

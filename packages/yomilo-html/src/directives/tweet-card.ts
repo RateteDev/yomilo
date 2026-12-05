@@ -23,9 +23,9 @@ function count(value: number): string {
 }
 
 function postedAt(value: TweetData["createdAt"], format: Intl.DateTimeFormat): Element {
-  const date = new Date(value.kind === "unix-seconds" ? value.value * 1000 : value.value);
+  const date = new Date(value.type === "unix-seconds" ? value.value * 1000 : value.value);
   if (Number.isNaN(date.getTime())) {
-    if (value.kind === "original") {
+    if (value.type === "original") {
       return element("span", { className: ["tweet-card__date"] }, [text(value.value)]);
     }
     throw new Error("Invalid tweet timestamp");
@@ -124,7 +124,7 @@ export function tweetCardHtml(options: TweetCardHtmlOptions): DirectiveHtml {
     const href = stringAttribute(directive, "href");
     if (href === null) throw new Error(`Directive ${directive.id} has no href`);
     const state = dataOf<TweetState>(directive);
-    if (state.state === "available") return [tweetCard(href, state.value, format)];
+    if (state.type === "available") return [tweetCard(href, state.value, format)];
     const card = buildUrlCard(href, { title: null, favicon: null });
     card.properties.dataIconState = "missing";
     return [card];

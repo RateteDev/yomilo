@@ -241,8 +241,8 @@ function pushInline(nodes: InlineNode[], node: InlineNode): void {
   const previous = nodes[nodes.length - 1];
   if (previous !== undefined) {
     if (
-      previous.kind === "text" &&
-      node.kind === "text" &&
+      previous.type === "text" &&
+      node.type === "text" &&
       previous.span.end.offset === node.span.start.offset
     ) {
       previous.value += node.value;
@@ -250,10 +250,10 @@ function pushInline(nodes: InlineNode[], node: InlineNode): void {
       return;
     }
     if (
-      (previous.kind === "emphasis" && node.kind === "emphasis") ||
-      (previous.kind === "strong" && node.kind === "strong")
+      (previous.type === "emphasis" && node.type === "emphasis") ||
+      (previous.type === "strong" && node.type === "strong")
     ) {
-      for (const child of node.value) pushInline(previous.value, child);
+      for (const child of node.children) pushInline(previous.children, child);
       return;
     }
   }
@@ -355,14 +355,11 @@ class Mapper {
         const count = countLeading(raw, "#");
         if (count !== node.depth) throw unsupported(span, "Setext headings are not supported");
         const content = this.inlines(node.children, context, diagnostics);
-        value = { kind: "heading", value: { level, content, id: null } };
+        value = { type: "heading", level, id: null, content };
         break;
       }
       case "paragraph":
-        value = {
-          kind: "paragraph",
-          value: { content: this.inlines(node.children, context, diagnostics) },
-        };
+        value = { type: "paragraph", content: this.inlines(node.children, context, diagnostics) };
         break;
       case "list": {
         const items: ListItem[] = [];
@@ -373,23 +370,21 @@ class Mapper {
           if (parsed !== null) items.push(parsed.value);
         });
         value = {
-          kind: "list",
-          value: {
-            kind: node.ordered === true ? "ordered" : "unordered",
-            spread: node.spread === true,
-            items,
-          },
+          type: "list",
+          ordered: node.ordered === true,
+          spread: node.spread === true,
+          items,
         };
         break;
       }
       case "blockquote":
         value = {
-          kind: "quote",
-          value: { blocks: this.blocks(node.children, { ...context, quote: true }, diagnostics) },
+          type: "quote",
+          blocks: this.blocks(node.children, { ...context, quote: true }, diagnostics),
         };
         break;
       case "code":
-        value = { kind: "code", value: this.code(node, false, context.containerIndent) };
+        value = this.code(node, false, context.containerIndent);
         break;
       case "table": {
         if (node.children.length === 0) throw unsupported(span, "A table requires a header row");
@@ -411,13 +406,13 @@ class Mapper {
         const align = (node.align ?? []).map(
           (alignment): ColumnAlignment => ALIGNMENTS[alignment ?? ""] ?? "unspecified",
         );
-        value = { kind: "table", value: { id: "", align, header, rows } };
+        value = { type: "table", id: "", align, header, rows };
         break;
       }
       case "thematicBreak":
         if (trim(this.raw(node)) !== "---")
           throw unsupported(span, "Thematic breaks must use '---'");
-        value = { kind: "thematic-break" };
+        value = { type: "thematic-break" };
         break;
       case "footnoteDefinition":
         throw unsupported(span, "Footnotes are not supported");
@@ -585,7 +580,7 @@ class Mapper {
         ),
       );
     }
-    return { id: "", language, value: normalizeLineEndings(node.value), span };
+    return { type: "code", id: "", language, value: normalizeLineEndings(node.value), span };
   }
 
   private inlines(
@@ -614,18 +609,18 @@ class Mapper {
     switch (node.type) {
       case "text":
         textSyntax(this.source, from, to, context.insideLink, diagnostics);
-        return { kind: "text", value: normalizeLineEndings(node.value), span };
+        return { type: "text", value: normalizeLineEndings(node.value), span };
       case "emphasis":
         if (!raw.startsWith("*")) throw unsupported(span, "Underscore emphasis is not supported");
-        return { kind: "emphasis", value: this.inlines(node.children, context, diagnostics) };
+        return { type: "emphasis", children: this.inlines(node.children, context, diagnostics) };
       case "strong":
         if (!raw.startsWith("**")) throw unsupported(span, "Underscore emphasis is not supported");
-        return { kind: "strong", value: this.inlines(node.children, context, diagnostics) };
+        return { type: "strong", children: this.inlines(node.children, context, diagnostics) };
       case "inlineCode":
         if (countLeading(raw, "`") !== 1) {
           throw unsupported(span, "Inline code must use a single backtick delimiter");
         }
-        return { kind: "code", value: normalizeLineEndings(node.value).replace(/\n/g, " ") };
+        return { type: "code", value: normalizeLineEndings(node.value).replace(/\n/g, " ") };
       case "link": {
         if (!raw.startsWith("[")) {
           throw unsupported(span, "Bare URLs and autolinks are not supported");
@@ -634,9 +629,9 @@ class Mapper {
           throw unsupported(span, "Link titles are not supported");
         }
         const problem = checkReferenceValue(node.url, span, true, false);
-        const content = this.inlines(node.children, { ...context, insideLink: true }, diagnostics);
+        const children = this.inlines(node.children, { ...context, insideLink: true }, diagnostics);
         if (problem !== null) throw new Failure(problem);
-        return { kind: "link", value: { content, href: node.url } };
+        return { type: "link", href: node.url, children };
       }
       case "break":
         throw new Failure(

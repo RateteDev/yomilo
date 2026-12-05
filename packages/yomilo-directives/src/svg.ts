@@ -5,8 +5,8 @@ import { presentationProblems } from "./svg/presentation.ts";
 export type { SvgCheck, SvgProblem, ValidatedSvg } from "./svg/index.ts";
 
 function text(content: DirectiveContent | RenderDirectiveContent): string {
-  if (content.kind !== "text") throw new Error("The svg directive holds text content");
-  return content.value;
+  if (content.type !== "text") throw new Error("The svg directive holds text content");
+  return content.text;
 }
 
 export const svg = defineDirective({
@@ -20,8 +20,8 @@ export const svg = defineDirective({
   check: ({ content }, report) => {
     const body = text(content);
     const result = checkSvg(body);
-    if (result.kind === "invalid") {
-      for (const problem of result.value) {
+    if (result.type === "invalid") {
+      for (const problem of result.problems) {
         report(null, `SVG ${problem.line}:${problem.column}: ${problem.message}`);
       }
     }
@@ -31,8 +31,8 @@ export const svg = defineDirective({
   },
   prepare: ({ id, content }): ValidatedSvg => {
     const result = checkSvg(text(content));
-    if (result.kind === "invalid")
+    if (result.type === "invalid")
       throw new Error(`Directive ${id} holds SVG that was not checked`);
-    return namespaceSvg(result.value, `yomilo-${id}`);
+    return namespaceSvg(result.svg, `yomilo-${id}`);
   },
 });

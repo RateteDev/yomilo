@@ -366,10 +366,10 @@ export function checkSvg(input: string): SvgCheck {
   const problems = new Problems();
   try {
     const svg = validate(input, problems);
-    if (svg !== null) return { kind: "valid", value: svg };
+    if (svg !== null) return { type: "valid", svg };
   } catch (error) {
     if (!(error instanceof Rejection)) throw error;
     problems.push(error.problem);
   }
-  return { kind: "invalid", value: problems.located(input) };
+  return { type: "invalid", problems: problems.located(input) };
 }

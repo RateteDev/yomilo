@@ -17,7 +17,7 @@ test("a missing final line break is added", () => {
 
 test("blank lines are reported with their position without rejecting a block", () => {
   const result = yomilo.check("# 題\n\n\n本文\n");
-  expect(result.segments.map((segment) => segment.content.kind)).toEqual(["block", "block"]);
+  expect(result.segments.map((segment) => segment.type)).toEqual(["block", "block"]);
   expect(result.problems.map((problem) => [problem.plugin, problem.span?.start.line])).toEqual([
     ["blank-lines", 1],
   ]);
