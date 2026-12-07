@@ -1,133 +1,134 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" role="img" aria-labelledby="t d">
-  <title id="t">Yomilo の仕組み</title>
-  <desc id="d">原稿 (Markdown) を @yomilo/core の check で検証・自動修正し、prepare で外部データ（highlight・media・cards）を解決し、@yomilo/html の createHtmlRenderer / toHtml で HTML に変換する流れ。規約外や未対応の要素は rejected として隔離され、出力の HTML には @yomilo/theme を適用できる。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 280" width="880" height="280" role="img" aria-labelledby="t d">
+  <title id="t">Yomilo</title>
+  <desc id="d">Markdown document checked by @yomilo/core (check isolates invalid lines into rejected and fix loops back; prepare resolves highlight and media) and rendered by @yomilo/html (toHtml with theme) into a styled HTML article.</desc>
   <defs>
-    <marker id="arr-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+    <marker id="arr-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M1.5 1.5 L8.5 5 L1.5 8.5 Z" fill="#8b949e"/>
     </marker>
-    <marker id="arr-core" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+    <marker id="arr-core" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M1.5 1.5 L8.5 5 L1.5 8.5 Z" fill="#58a6ff"/>
     </marker>
-    <marker id="arr-warn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+    <marker id="arr-warn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M1.5 1.5 L8.5 5 L1.5 8.5 Z" fill="#d29922"/>
     </marker>
   </defs>
-  <rect width="960" height="420" fill="#0d1117"/>
+  <rect width="880" height="280" fill="#0d1117"/>
 
-  <rect x="200" y="64" width="370" height="186" rx="16" fill="#0d2238" fill-opacity="0.6" stroke="#58a6ff" stroke-width="1.5" stroke-dasharray="6 4"/>
-  <rect x="213" y="74" width="106" height="22" rx="11" fill="#1f6feb"/>
-  <text x="266" y="89" text-anchor="middle" font-size="11" font-weight="700" fill="#f0f6fc" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">@yomilo/core</text>
-  <text x="330" y="89" font-size="11" font-weight="600" fill="#58a6ff" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">createYomilo</text>
+  <rect x="176" y="42" width="328" height="160" rx="14" fill="#0d2238" fill-opacity="0.6" stroke="#58a6ff" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="188" y="51" width="96" height="20" rx="10" fill="#1f6feb"/>
+  <text x="236" y="65" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f0f6fc" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">@yomilo/core</text>
 
-  <rect x="580" y="64" width="180" height="186" rx="16" fill="#0d2620" fill-opacity="0.6" stroke="#2da47c" stroke-width="1.5" stroke-dasharray="6 4"/>
-  <rect x="593" y="74" width="106" height="22" rx="11" fill="#238664"/>
-  <text x="646" y="89" text-anchor="middle" font-size="11" font-weight="700" fill="#f0f6fc" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">@yomilo/html</text>
+  <rect x="524" y="42" width="164" height="160" rx="14" fill="#0d2620" fill-opacity="0.6" stroke="#2da47c" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="536" y="51" width="96" height="20" rx="10" fill="#238664"/>
+  <text x="584" y="65" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f0f6fc" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">@yomilo/html</text>
 
-  <rect x="23" y="106" width="154" height="132" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
-  <g transform="translate(86 118) scale(1.1667)" fill="none" stroke="#9198a1" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M14 3v4a1 1 0 0 0 1 1h4"/>
-    <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/>
-    <path d="M9 13h6"/>
-    <path d="M9 17h6"/>
+  <path d="M26 60 H134 L150 76 V192 A10 10 0 0 1 140 202 H26 A10 10 0 0 1 16 192 V70 A10 10 0 0 1 26 60 Z" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <path d="M134 60 V72 A4 4 0 0 0 138 76 H150" fill="none" stroke="#30363d" stroke-width="1.5"/>
+  <text x="30" y="88" font-size="11" font-weight="800" fill="#9198a1" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">#</text>
+  <rect x="42" y="80" width="60" height="7" rx="3.5" fill="#f0f6fc"/>
+  <rect x="30" y="96" width="98" height="5" rx="2.5" fill="#9198a1" fill-opacity="0.6"/>
+  <rect x="30" y="106" width="76" height="5" rx="2.5" fill="#9198a1" fill-opacity="0.6"/>
+  <rect x="30" y="119" width="104" height="19" rx="4" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
+  <rect x="37" y="126" width="44" height="4.5" rx="2" fill="#30363d"/>
+  <rect x="85" y="126" width="24" height="4.5" rx="2" fill="#30363d"/>
+  <rect x="30" y="146" width="104" height="14" rx="4" fill="#2b2108" stroke="#d29922" stroke-width="1"/>
+  <path d="M36 153 Q40 149 44 153 T52 153 T60 153 T68 153 T76 153 T84 153 T92 153 T100 153 T108 153 T116 153 T124 153" fill="none" stroke="#e3b341" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="35" y1="153" x2="127" y2="153" stroke="#d29922" stroke-width="1.1"/>
+  <text x="83" y="187" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f0f6fc" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">Markdown</text>
+
+  <rect x="190" y="82" width="136" height="106" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <g transform="translate(244 96) scale(1.1667)" fill="none" stroke="#58a6ff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06"/>
+    <path d="M15 19l2 2l4 -4"/>
   </g>
-  <text x="100" y="168" text-anchor="middle" font-size="14" font-weight="700" fill="#f0f6fc" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Noto Sans CJK JP','Noto Sans JP',sans-serif">原稿</text>
-  <rect x="50" y="179" width="100" height="22" rx="6" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
-  <text x="100" y="194" text-anchor="middle" font-size="11" font-weight="600" fill="#9198a1" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">Markdown</text>
-  <text x="100" y="222" text-anchor="middle" font-size="10.5" fill="#9198a1" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Noto Sans CJK JP','Noto Sans JP',sans-serif">厳格記法・独自記法</text>
+  <rect x="218" y="144" width="80" height="24" rx="6" fill="#0d1117" stroke="#58a6ff" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="258" y="160" text-anchor="middle" font-size="11.5" font-weight="700" fill="#58a6ff" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">check</text>
 
-  <rect x="213" y="106" width="154" height="132" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
-  <g transform="translate(276 118) scale(1.1667)" fill="none" stroke="#58a6ff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="12" cy="12" r="9"/>
-    <path d="M9 12l2 2l4 -4"/>
-  </g>
-  <text x="290" y="168" text-anchor="middle" font-size="14" font-weight="700" fill="#f0f6fc" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Noto Sans CJK JP','Noto Sans JP',sans-serif">検証・自動修正</text>
-  <rect x="248" y="179" width="84" height="22" rx="6" fill="#0d1117" stroke="#58a6ff" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="290" y="194" text-anchor="middle" font-size="11" font-weight="700" fill="#58a6ff" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">check</text>
-  <text x="290" y="222" text-anchor="middle" font-size="10.5" fill="#9198a1" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Noto Sans CJK JP','Noto Sans JP',sans-serif">検証・ルール・修正</text>
-
-  <rect x="403" y="106" width="154" height="132" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
-  <g transform="translate(466 118) scale(1.1667)" fill="none" stroke="#58a6ff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="354" y="82" width="136" height="106" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <g transform="translate(408 96) scale(1.1667)" fill="none" stroke="#58a6ff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
     <path d="M12 4l-8 4l8 4l8 -4l-8 -4"/>
     <path d="M4 12l8 4l8 -4"/>
     <path d="M4 16l8 4l8 -4"/>
   </g>
-  <text x="480" y="168" text-anchor="middle" font-size="14" font-weight="700" fill="#f0f6fc" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Noto Sans CJK JP','Noto Sans JP',sans-serif">外部データ解決</text>
-  <rect x="438" y="179" width="84" height="22" rx="6" fill="#0d1117" stroke="#58a6ff" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="480" y="194" text-anchor="middle" font-size="11" font-weight="700" fill="#58a6ff" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">prepare</text>
-  <text x="480" y="222" text-anchor="middle" font-size="10.5" fill="#9198a1" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Noto Sans CJK JP','Noto Sans JP',sans-serif">非同期解決・型保証</text>
+  <rect x="378" y="144" width="88" height="24" rx="6" fill="#0d1117" stroke="#58a6ff" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="422" y="160" text-anchor="middle" font-size="11.5" font-weight="700" fill="#58a6ff" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">prepare</text>
 
-  <rect x="593" y="106" width="154" height="132" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
-  <g transform="translate(656 118) scale(1.1667)" fill="none" stroke="#4fd1a5" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="538" y="82" width="136" height="106" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <g transform="translate(592 96) scale(1.1667)" fill="none" stroke="#4fd1a5" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
     <path d="M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10z"/>
     <path d="M7 20h10"/>
     <path d="M9 16v4"/>
     <path d="M15 16v4"/>
   </g>
-  <text x="670" y="168" text-anchor="middle" font-size="14" font-weight="700" fill="#f0f6fc" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Noto Sans CJK JP','Noto Sans JP',sans-serif">HTML 変換</text>
-  <rect x="628" y="179" width="84" height="22" rx="6" fill="#0d1117" stroke="#2da47c" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="670" y="194" text-anchor="middle" font-size="11" font-weight="700" fill="#4fd1a5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">toHtml</text>
-  <text x="670" y="222" text-anchor="middle" font-size="10" fill="#9198a1" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">createHtmlRenderer</text>
+  <rect x="564" y="144" width="84" height="24" rx="6" fill="#0d1117" stroke="#2da47c" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="606" y="160" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4fd1a5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">toHtml</text>
 
-  <rect x="783" y="106" width="154" height="132" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
-  <g transform="translate(846 118) scale(1.1667)" fill="none" stroke="#9198a1" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M7 8l-4 4l4 4"/>
-    <path d="M17 8l4 4l-4 4"/>
-    <path d="M14 4l-4 16"/>
-  </g>
-  <text x="860" y="168" text-anchor="middle" font-size="14" font-weight="700" fill="#f0f6fc" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">HTML</text>
-  <rect x="802" y="179" width="116" height="22" rx="6" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
-  <text x="860" y="194" text-anchor="middle" font-size="10.5" font-weight="600" fill="#9198a1" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">html / title</text>
-  <text x="860" y="222" text-anchor="middle" font-size="9.5" fill="#9198a1" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">headings / frontmatter</text>
+  <rect x="716" y="60" width="148" height="142" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <circle cx="728" cy="71" r="2.2" fill="#30363d"/>
+  <circle cx="736" cy="71" r="2.2" fill="#30363d"/>
+  <circle cx="744" cy="71" r="2.2" fill="#30363d"/>
+  <line x1="716" y1="80" x2="864" y2="80" stroke="#30363d" stroke-width="1"/>
+  <rect x="728" y="89" width="76" height="8" rx="3" fill="#f0f6fc"/>
+  <rect x="728" y="103" width="124" height="26" rx="4" fill="#0d2238" stroke="#58a6ff" stroke-opacity="0.35" stroke-width="1"/>
+  <rect x="728" y="103" width="4" height="26" rx="1.5" fill="#58a6ff"/>
+  <rect x="738" y="109" width="32" height="4.5" rx="2" fill="#58a6ff"/>
+  <rect x="738" y="118" width="88" height="4.5" rx="2" fill="#9198a1" fill-opacity="0.65"/>
+  <rect x="728" y="135" width="124" height="34" rx="5" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
+  <rect x="736" y="143" width="22" height="5" rx="2" fill="#d2a8ff"/>
+  <rect x="762" y="143" width="34" height="5" rx="2" fill="#79c0ff"/>
+  <rect x="800" y="143" width="26" height="5" rx="2" fill="#7ee787"/>
+  <rect x="736" y="154" width="30" height="5" rx="2" fill="#79c0ff"/>
+  <rect x="770" y="154" width="40" height="5" rx="2" fill="#ffa657"/>
+  <rect x="814" y="154" width="22" height="5" rx="2" fill="#30363d"/>
+  <text x="790" y="189" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f0f6fc" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">HTML</text>
 
-  <path d="M179 172 L209 172" fill="none" stroke="#8b949e" stroke-width="1.8" marker-end="url(#arr-muted)"/>
-  <path d="M369 172 L399 172" fill="none" stroke="#8b949e" stroke-width="1.8" marker-end="url(#arr-muted)"/>
-  <path d="M559 172 L589 172" fill="none" stroke="#8b949e" stroke-width="1.8" marker-end="url(#arr-muted)"/>
-  <path d="M749 172 L779 172" fill="none" stroke="#8b949e" stroke-width="1.8" marker-end="url(#arr-muted)"/>
+  <path d="M152 135 H186" fill="none" stroke="#8b949e" stroke-width="1.8" marker-end="url(#arr-muted)"/>
+  <path d="M328 135 H350" fill="none" stroke="#8b949e" stroke-width="1.8" marker-end="url(#arr-muted)"/>
+  <path d="M492 135 H534" fill="none" stroke="#8b949e" stroke-width="1.8" marker-end="url(#arr-muted)"/>
+  <path d="M676 135 H712" fill="none" stroke="#8b949e" stroke-width="1.8" marker-end="url(#arr-muted)"/>
 
-  <path d="M290 64 C290 28 100 28 100 101" fill="none" stroke="#58a6ff" stroke-width="1.8" marker-end="url(#arr-core)"/>
-  <rect x="122" y="20" width="146" height="24" rx="12" fill="#0d1117" stroke="#58a6ff" stroke-width="1.25"/>
-  <g transform="translate(132 24) scale(0.6667)" fill="none" stroke="#58a6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M258 42 C258 14 83 14 83 56" fill="none" stroke="#58a6ff" stroke-width="1.8" marker-end="url(#arr-core)"/>
+  <rect x="139" y="11" width="62" height="22" rx="11" fill="#0d1117" stroke="#58a6ff" stroke-width="1.25"/>
+  <g transform="translate(147 15) scale(0.5833)" fill="none" stroke="#58a6ff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
     <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/>
     <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>
   </g>
-  <text x="204" y="36" text-anchor="middle" font-size="10.5" font-weight="600" fill="#58a6ff" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">fix: safe/unsafe</text>
+  <text x="180" y="25.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#58a6ff" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">fix</text>
 
-  <rect x="213" y="288" width="154" height="114" rx="12" fill="#2b2108" stroke="#d29922" stroke-width="1.5"/>
-  <g transform="translate(278 298) scale(1)" fill="none" stroke="#e3b341" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 9v4"/>
-    <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"/>
-    <path d="M12 16h.01"/>
-  </g>
-  <text x="290" y="340" text-anchor="middle" font-size="13.5" font-weight="700" fill="#f0f6fc" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Noto Sans CJK JP','Noto Sans JP',sans-serif">非対応を隔離</text>
-  <rect x="248" y="350" width="84" height="22" rx="6" fill="#161b22" stroke="#d29922" stroke-opacity="0.55" stroke-width="1"/>
-  <text x="290" y="365" text-anchor="middle" font-size="11" font-weight="700" fill="#e3b341" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">rejected</text>
-  <text x="290" y="390" text-anchor="middle" font-size="10.5" fill="#9198a1" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Noto Sans CJK JP','Noto Sans JP',sans-serif">問題行のみ原文で保持</text>
-  <path d="M290 240 L290 284" fill="none" stroke="#d29922" stroke-width="1.8" marker-end="url(#arr-warn)"/>
+  <rect x="186" y="218" width="144" height="44" rx="10" fill="#2b2108" stroke="#d29922" stroke-width="1.5"/>
+  <path d="M197 240 Q201 236 205 240 T213 240 T221 240 T229 240 T237 240 T245 240" fill="none" stroke="#e3b341" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="196" y1="240" x2="247" y2="240" stroke="#d29922" stroke-width="1.1"/>
+  <rect x="255" y="229" width="64" height="22" rx="6" fill="#161b22" stroke="#d29922" stroke-opacity="0.55" stroke-width="1"/>
+  <text x="287" y="243.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e3b341" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">rejected</text>
+  <path d="M258 190 V214" fill="none" stroke="#d29922" stroke-width="1.8" marker-end="url(#arr-warn)"/>
 
-  <rect x="403" y="288" width="154" height="114" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
-  <g transform="translate(468 298) scale(1)" fill="none" stroke="#9198a1" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M9.785 6l8.215 8.215l-2.054 2.054a5.81 5.81 0 1 1 -8.215 -8.215l2.054 -2.054z"/>
-    <path d="M4 20l3.5 -3.5"/>
-    <path d="M15 4l-3.5 3.5"/>
-    <path d="M20 9l-3.5 3.5"/>
-  </g>
-  <text x="480" y="340" text-anchor="middle" font-size="13.5" font-weight="700" fill="#f0f6fc" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Noto Sans CJK JP','Noto Sans JP',sans-serif">外部リゾルバ</text>
-  <rect x="421" y="349" width="118" height="21" rx="6" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
-  <text x="480" y="363" text-anchor="middle" font-size="10.5" font-weight="600" fill="#9198a1" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">highlight</text>
-  <rect x="421" y="374" width="118" height="21" rx="6" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
-  <text x="480" y="388" text-anchor="middle" font-size="10.5" font-weight="600" fill="#9198a1" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">media / cards</text>
-  <path d="M480 286 L480 242" fill="none" stroke="#8b949e" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arr-muted)"/>
+  <rect x="344" y="218" width="74" height="44" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <rect x="361" y="226" width="14" height="4" rx="2" fill="#d2a8ff"/>
+  <rect x="378" y="226" width="22" height="4" rx="2" fill="#79c0ff"/>
+  <rect x="361" y="233" width="20" height="4" rx="2" fill="#7ee787"/>
+  <rect x="384" y="233" width="16" height="4" rx="2" fill="#ffa657"/>
+  <text x="381" y="254" text-anchor="middle" font-size="9.5" font-weight="600" fill="#9198a1" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">highlight</text>
 
-  <rect x="783" y="288" width="154" height="114" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
-  <g transform="translate(848 298) scale(1)" fill="none" stroke="#9198a1" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 21a9 9 0 0 1 0 -18c4.97 0 9 3.582 9 8c0 1.06 -.474 2.078 -1.318 2.828c-.844 .75 -1.989 1.172 -3.182 1.172h-2.5a2 2 0 0 0 -1 3.75a1.3 1.3 0 0 1 -1 2.25"/>
-    <circle cx="8.5" cy="10.5" r=".75" fill="#9198a1"/>
-    <circle cx="12.5" cy="7.5" r=".75" fill="#9198a1"/>
-    <circle cx="16.5" cy="10.5" r=".75" fill="#9198a1"/>
+  <rect x="426" y="218" width="74" height="44" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <g transform="translate(441 224) scale(0.75)" fill="none" stroke="#9198a1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4" width="18" height="16" rx="3"/>
+    <circle cx="9" cy="10" r="1.5"/>
+    <path d="M4 17l5 -5l4 4l3 -3l4 4"/>
   </g>
-  <text x="860" y="340" text-anchor="middle" font-size="13.5" font-weight="700" fill="#f0f6fc" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Noto Sans CJK JP','Noto Sans JP',sans-serif">テーマ CSS</text>
-  <rect x="802" y="350" width="116" height="22" rx="6" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
-  <text x="860" y="365" text-anchor="middle" font-size="10.5" font-weight="600" fill="#9198a1" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">@yomilo/theme</text>
-  <text x="860" y="390" text-anchor="middle" font-size="10" fill="#9198a1" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">minimal.css</text>
-  <path d="M860 286 L860 242" fill="none" stroke="#8b949e" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arr-muted)"/>
+  <g transform="translate(466 224) scale(0.75)" fill="none" stroke="#9198a1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 15l6 -6"/>
+    <path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/>
+    <path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/>
+  </g>
+  <text x="463" y="254" text-anchor="middle" font-size="9.5" font-weight="600" fill="#9198a1" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">media</text>
+
+  <path d="M381 217 V207 H463 V217" fill="none" stroke="#8b949e" stroke-width="1.6" stroke-dasharray="4 3"/>
+  <path d="M422 207 V192" fill="none" stroke="#8b949e" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arr-muted)"/>
+
+  <rect x="548" y="218" width="116" height="44" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <rect x="562" y="235" width="10" height="10" rx="3" fill="#f0f6fc"/>
+  <rect x="575" y="235" width="10" height="10" rx="3" fill="#58a6ff"/>
+  <rect x="588" y="235" width="10" height="10" rx="3" fill="#4fd1a5"/>
+  <text x="630" y="244" text-anchor="middle" font-size="11" font-weight="700" fill="#9198a1" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">theme</text>
+  <path d="M606 216 V192" fill="none" stroke="#8b949e" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arr-muted)"/>
 </svg>
