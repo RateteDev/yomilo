@@ -19,6 +19,7 @@ export type CodeRole =
   | "comment"
   | "keyword"
   | "string"
+  | "constant"
   | "function"
   | "type"
   | "property"

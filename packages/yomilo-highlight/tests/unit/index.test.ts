@@ -7,6 +7,7 @@ const ROLES = [
   "comment",
   "keyword",
   "string",
+  "constant",
   "function",
   "type",
   "property",
@@ -111,4 +112,23 @@ test("token offsets are string indices", () => {
 
 test("a line too long to highlight leaves the code plain", () => {
   expect(highlight({ language: "javascript", value: `x\n${"a".repeat(4001)}\n` })).toBeNull();
+});
+
+test("constants, python function calls and html tags receive roles", () => {
+  const py = slices(
+    "python",
+    "class Child(Base):\n    x = helper(max_length=200, required=False)\n",
+  );
+  expect(py).toContainEqual(["type", "Base"]);
+  expect(py).toContainEqual(["function", "helper"]);
+  expect(py).toContainEqual(["constant", "200"]);
+  expect(py).toContainEqual(["constant", "False"]);
+
+  const json = slices("json", '{"port": 8787, "ok": true, "none": null}\n');
+  expect(json).toContainEqual(["constant", "8787"]);
+  expect(json).toContainEqual(["constant", "true"]);
+  expect(json).toContainEqual(["constant", "null"]);
+
+  const html = slices("html", '<div class="a">hi</div>\n');
+  expect(html).toContainEqual(["type", "div"]);
 });

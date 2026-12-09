@@ -42,7 +42,12 @@ function scopeRole(scope: string): CodeRole | null {
   ) {
     return "string";
   }
-  if (starts("entity.name.function") || starts("support.function") || starts("variable.function")) {
+  if (
+    starts("entity.name.function") ||
+    starts("support.function") ||
+    starts("variable.function") ||
+    starts("meta.function-call.generic")
+  ) {
     return "function";
   }
   if (
@@ -59,10 +64,20 @@ function scopeRole(scope: string): CodeRole | null {
     starts("entity.name.enum") ||
     starts("entity.name.trait") ||
     starts("entity.name.union") ||
+    starts("entity.other.inherited-class") ||
+    starts("entity.name.tag") ||
     starts("support.type") ||
     starts("support.class")
   ) {
     return "type";
+  }
+  if (
+    starts("constant.numeric") ||
+    starts("constant.language") ||
+    starts("constant.other") ||
+    starts("variable.other.constant")
+  ) {
+    return "constant";
   }
   if (
     starts("variable.other.property") ||
