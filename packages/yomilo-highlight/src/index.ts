@@ -34,11 +34,21 @@ function startsWithScope(scope: string, prefix: string): boolean {
 
 function scopeRole(scope: string): CodeRole | null {
   const starts = (prefix: string) => startsWithScope(scope, prefix);
-  if (starts("comment") || starts("punctuation.definition.comment")) return "comment";
+  if (
+    starts("comment") ||
+    starts("punctuation.definition.comment") ||
+    starts("markup.quote") ||
+    starts("punctuation.definition.quote")
+  ) {
+    return "comment";
+  }
   if (
     starts("string") ||
     starts("punctuation.definition.string") ||
-    starts("constant.character.escape")
+    starts("constant.character.escape") ||
+    starts("markup.inline.raw") ||
+    starts("markup.raw") ||
+    starts("punctuation.definition.raw")
   ) {
     return "string";
   }
@@ -67,7 +77,8 @@ function scopeRole(scope: string): CodeRole | null {
     starts("entity.other.inherited-class") ||
     starts("entity.name.tag") ||
     starts("support.type") ||
-    starts("support.class")
+    starts("support.class") ||
+    starts("fenced_code.block.language")
   ) {
     return "type";
   }
@@ -75,7 +86,9 @@ function scopeRole(scope: string): CodeRole | null {
     starts("constant.numeric") ||
     starts("constant.language") ||
     starts("constant.other") ||
-    starts("variable.other.constant")
+    starts("variable.other.constant") ||
+    starts("markup.bold") ||
+    starts("markup.italic")
   ) {
     return "constant";
   }
@@ -83,12 +96,22 @@ function scopeRole(scope: string): CodeRole | null {
     starts("variable.other.property") ||
     starts("variable.other.member") ||
     starts("support.variable.property") ||
-    starts("entity.other.attribute-name")
+    starts("entity.other.attribute-name") ||
+    starts("markup.underline.link")
   ) {
     return "property";
   }
   if (starts("keyword.operator")) return "punctuation";
-  if (starts("keyword") || starts("storage")) return "keyword";
+  if (
+    starts("keyword") ||
+    starts("storage") ||
+    starts("markup.heading") ||
+    starts("entity.name.section") ||
+    starts("punctuation.definition.heading") ||
+    starts("punctuation.definition.list")
+  ) {
+    return "keyword";
+  }
   if (starts("variable")) return "variable";
   if (starts("punctuation")) return "punctuation";
   return null;

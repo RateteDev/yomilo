@@ -132,3 +132,17 @@ test("constants, python function calls and html tags receive roles", () => {
   const html = slices("html", '<div class="a">hi</div>\n');
   expect(html).toContainEqual(["type", "div"]);
 });
+
+test("markdown headings, inline code, links, lists and quotes receive roles", () => {
+  const md = slices(
+    "markdown",
+    "## Writing style\nUse `code`, **bold**, [docs](https://example.com)\n- item\n> quote\n",
+  );
+  expect(md).toContainEqual(["keyword", "## Writing style"]);
+  expect(md).toContainEqual(["string", "`code`"]);
+  expect(md).toContainEqual(["constant", "bold"]);
+  expect(md).toContainEqual(["string", "docs"]);
+  expect(md).toContainEqual(["property", "https://example.com"]);
+  expect(md).toContainEqual(["keyword", "-"]);
+  expect(md).toContainEqual(["comment", "> quote"]);
+});
