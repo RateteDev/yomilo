@@ -25,6 +25,7 @@ Ordinary Markdown is accepted by default, and each project adds rules only for t
 - 🧱 Isolates invalid lines as `rejected` segments while keeping surrounding blocks rendered
 - 🩹 Fixes mechanical syntax mistakes safely through `check` options
 - 🧩 Picks and extends custom directives and rules with end-to-end type checking
+- 🇯🇵 Reads emphasis next to Japanese punctuation, such as `**重要。**続き`, which standard Markdown leaves as literal `**`
 - 🎨 Separates body HTML rendering from `@yomilo/theme` CSS styling
 - 🔷 Written purely in TypeScript with zero native binary dependencies
 

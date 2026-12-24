@@ -9,7 +9,8 @@ declare module "micromark-util-types" {
 }
 
 const HOST = /^(?:https?:\/\/|www\.)[a-z0-9](?:[a-z0-9._%@:+-]*[a-z0-9])?/i;
-const PATH_END = /[、。，．「」『』（）【】〈〉《》［］｛｝！？：；…`]|\*\*|~~|\](?=[([]|$)/;
+const PATH_END =
+  /[、。，．「」『』（）【】〈〉《》［］｛｝！？：；…`]|\*\*|~~|\*(?=[^\x21-\x7e])|\](?=[([]|$)/;
 const TRAILING = /[!"'*,.:;?_~]$/;
 
 function urlLength(text: string): number {

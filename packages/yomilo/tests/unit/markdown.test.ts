@@ -107,6 +107,7 @@ test("markup around a bare URL still works", () => {
   for (const [source, types] of [
     ["（https://example.com/a）。~~古い~~", ["text", "link", "text", "strikethrough"]],
     ["**https://example.com/a**です", ["strong", "text"]],
+    ["*https://example.com/a*です", ["emphasis", "text"]],
     ["[表示 https://example.com/a](https://example.com/b)", ["link"]],
     ["https://example.com/A_(B)_c, x", ["link", "text"]],
   ] as const) {
