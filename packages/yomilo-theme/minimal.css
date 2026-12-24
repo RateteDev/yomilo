@@ -250,6 +250,11 @@
     margin-bottom: 0.75rem;
   }
 
+  p img {
+    max-width: 100%;
+    height: auto;
+  }
+
   .media :is(img, video, svg) {
     display: block;
     max-width: 100%;

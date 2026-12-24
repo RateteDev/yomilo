@@ -8,6 +8,7 @@ import {
   sourceSpan,
   spanText,
 } from "@yomilo/core";
+import { fenceIsClosed } from "./code-fence.ts";
 import { blocksWithin, inlinesWithin } from "./walk.ts";
 
 const HARD_BREAK = /\\[!-/:-@[-`{-~]|( {2,}|\\)(?=\r\n|\r|\n)/g;
@@ -27,7 +28,7 @@ function codeFinding(source: string, code: CodeBlock, labelled: boolean): Findin
   const [first = ""] = raw.split(/\r\n|\r|\n/, 1);
   if (raw.startsWith("~~~")) {
     const message = "Write a code fence with backticks";
-    if (first.includes("`")) return { message, span };
+    if (first.includes("`") || !fenceIsClosed(source, code)) return { message, span };
     const runs = raw.match(/`+/g) ?? [];
     const fence = "`".repeat(Math.max(3, ...runs.map((run) => run.length + 1)));
     const text = raw.replace(/^~+/, fence).replace(/~+(?=[ \t]*$)/, fence);

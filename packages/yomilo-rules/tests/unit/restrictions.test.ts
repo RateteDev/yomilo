@@ -4,9 +4,12 @@ import { callout } from "@yomilo/directives/callout";
 import { flatContainers } from "@yomilo/rules/flat-containers";
 import { maxHeadingLevel } from "@yomilo/rules/max-heading-level";
 import { noBareUrl } from "@yomilo/rules/no-bare-url";
+import { noBrokenLink } from "@yomilo/rules/no-broken-link";
 import { noHtml } from "@yomilo/rules/no-html";
+import { noMarkdownImage } from "@yomilo/rules/no-markdown-image";
 import { noStrikethrough } from "@yomilo/rules/no-strikethrough";
 import { noTaskList } from "@yomilo/rules/no-task-list";
+import { noUnclosedFence } from "@yomilo/rules/no-unclosed-fence";
 import { noUnevenTable } from "@yomilo/rules/no-uneven-table";
 import { noUnpairedMarks } from "@yomilo/rules/no-unpaired-marks";
 
@@ -14,6 +17,9 @@ const cases: [RulePlugin, string, string][] = [
   [maxHeadingLevel(3), "### 三\n", "- 項目\n- #### 四\n"],
   [noBareUrl, "[x](https://example.com)\n", "前\nhttps://example.com\n"],
   [noHtml, "a < b `<br>` \\<br>\n", "前\na<br>b\n"],
+  [noBrokenLink, "[x](./a.md) 配列[0][1]\n", "前\n[x](./a b.md)\n"],
+  [noUnclosedFence, "> ```ts\n> x\n> ```\n", "- a\n- ```\n  x\n"],
+  [noMarkdownImage, "[x](a.png)\n", "前\n![x](a.png)\n"],
   [noStrikethrough, "~\n", "前\n**~~a~~**\n"],
   [noTaskList, "- a\n", "- a\n- [ ] b\n"],
   [noUnpairedMarks, "**a** \\*\\* `**`\n", "前\n**重要な次\n"],
@@ -30,3 +36,13 @@ for (const [rule, allowed, refused] of cases) {
     expect(yomilo.check(refused).segments[0]?.type).toBe("rejected");
   });
 }
+
+test("a code fence counts as closed only by its own closing line", () => {
+  const yomilo = createYomilo({ directives: [], rules: [noUnclosedFence] });
+  for (const source of ["~~~\n```\n", "````\nx\n```\n", "```\n    ```\n", "```\n"]) {
+    expect(yomilo.check(source).problems).toHaveLength(1);
+  }
+  for (const source of ["```\n```\n", "```\n\n```\n", "    code\n", "- ~~~\n  x\n  ~~~~\n"]) {
+    expect(yomilo.check(source).problems).toEqual([]);
+  }
+});

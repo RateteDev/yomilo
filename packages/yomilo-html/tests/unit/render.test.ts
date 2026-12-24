@@ -79,10 +79,10 @@ ${"line\n".repeat(20)}\`\`\`
 });
 
 test("a rejected segment is shown as its raw source while the surrounding segments still render", async () => {
-  const source = "## 節\n\nこれは![図](a.png)の<b>文</b>。\n\n- 後の項目\n";
+  const source = "## 節\n\nこれは[x](ftp://a)の<b>文</b>。\n\n- 後の項目\n";
   const html = renderHtml(await prepareSource(source, testInputs())).html;
   expect(html).toContain("<h2>節</h2>");
-  expect(html).toContain('<p data-rejected="">これは![図](a.png)の&#x3C;b>文&#x3C;/b>。</p>');
+  expect(html).toContain('<p data-rejected="">これは[x](ftp://a)の&#x3C;b>文&#x3C;/b>。</p>');
   expect(html).toContain("<li>後の項目</li>");
 });
 
@@ -187,6 +187,7 @@ test("loosely written Markdown is drawn without losing content or emitting raw H
     "3. 三\n4. 四",
     "| a | b |\n|---|---|\n| 1 |\n| 1 | 2 | 余り |",
     "#### 深い見出し",
+    "![図](a.png)",
     "> # 引用の題",
   ].join("\n\n");
   const { html, title } = renderHtml(await prepareSource(source, testInputs()));
@@ -201,6 +202,7 @@ test("loosely written Markdown is drawn without losing content or emitting raw H
     "<tr><td>1</td><td></td></tr>",
     "<td>余り</td>",
     "<h4>深い見出し</h4>",
+    '<img src="a.png" alt="図">',
     "<blockquote><h1>引用の題</h1></blockquote>",
   ]) {
     expect(html).toContain(part);

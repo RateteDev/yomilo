@@ -9,21 +9,15 @@ import { bareUrl } from "./bare-url.ts";
 import { type DiagnosticBag, diagnostic, Failure } from "./diagnostic.ts";
 import { misplacedDirectives } from "./markdown-inline.ts";
 import { adjustPositions, gfmExtensions } from "./markdown-positions.ts";
-import type { BlockNode, CodeBlock, Frontmatter, InlineNode, TableRow } from "./nodes.ts";
+import type { BlockNode, CodeBlock, InlineNode, TableRow } from "./nodes.ts";
 import { checkReferenceValue } from "./reference.ts";
-import type { Line, Source, SourceSpan } from "./source.ts";
+import type { Source, SourceSpan } from "./source.ts";
 import type { Syntax } from "./syntax.ts";
 import { normalizeLineEndings, trimEndOf } from "./text.ts";
 
 interface Context {
-  directive: boolean;
   insideLink: boolean;
   syntax: Syntax;
-}
-
-interface Parsed {
-  frontmatter: Frontmatter | null;
-  blocks: BlockNode[];
 }
 
 const MAX_NESTING = 64;
@@ -137,43 +131,6 @@ export function tree(
   return { nodes: root.children, mapper: new Mapper(source, start, end) };
 }
 
-export function parse(
-  source: Source,
-  start: number,
-  end: number,
-  context: Context,
-  diagnostics: DiagnosticBag,
-): Parsed {
-  const frontmatterEnabled = start === 0 && !context.directive;
-  const { nodes, mapper } = tree(source, start, end, frontmatterEnabled);
-  const parsed: Parsed = { frontmatter: null, blocks: [] };
-  nodes.forEach((node, index) => {
-    const span = mapper.span(node);
-    const matter = node as { type: string; value: string };
-    if (matter.type === "yaml" || matter.type === "toml") {
-      if (index !== 0 || !frontmatterEnabled) {
-        diagnostics.push(
-          diagnostic(
-            "unsupported",
-            "unsupported-syntax",
-            span,
-            "Frontmatter is allowed only at the start of a document",
-          ),
-        );
-        return;
-      }
-      parsed.frontmatter = {
-        format: matter.type,
-        value: normalizeLineEndings(matter.value),
-      };
-      return;
-    }
-    const block = diagnostics.capture(() => mapper.block(node, context, diagnostics));
-    if (block !== null) parsed.blocks.push(block.value);
-  });
-  return parsed;
-}
-
 function pushInline(nodes: InlineNode[], node: InlineNode): void {
   const previous = nodes[nodes.length - 1];
   if (previous !== undefined) {
@@ -250,11 +207,7 @@ class Mapper {
     return this.source.span(from, to);
   }
 
-  private blocks(
-    nodes: readonly Nodes[],
-    context: Context,
-    diagnostics: DiagnosticBag,
-  ): BlockNode[] {
+  blocks(nodes: readonly Nodes[], context: Context, diagnostics: DiagnosticBag): BlockNode[] {
     const result: BlockNode[] = [];
     for (const node of nodes) {
       const block = diagnostics.capture(() => this.block(node, context, diagnostics));
@@ -311,7 +264,7 @@ class Mapper {
       case "html":
         return {
           type: "paragraph",
-          children: [{ type: "text", value: normalizeLineEndings(node.value), span }],
+          children: [{ type: "text", value: normalizeLineEndings(node.value).trimEnd(), span }],
           span,
         };
       case "footnoteDefinition":
@@ -338,31 +291,13 @@ class Mapper {
   }
 
   code(node: Code): CodeBlock {
-    const [from, to] = this.range(node);
-    const span = this.source.span(from, to);
-    const value = normalizeLineEndings(node.value);
-    const fence = /^(?:`{3,}|~{3,})/.exec(this.source.text.slice(from, to))?.[0];
-    if (fence !== undefined) {
-      const lines = this.source.lines(from, to);
-      const [first, last] = [lines[0] as Line, lines[lines.length - 1] as Line];
-      const closing = /(`{3,}|~{3,})[ \t]*$/.exec(last.text)?.[1];
-      if (
-        lines.length < 2 ||
-        closing === undefined ||
-        !closing.startsWith(fence) ||
-        (value !== "" && value.split("\n").length !== lines.length - 2)
-      ) {
-        throw new Failure(
-          diagnostic(
-            "invalid-syntax",
-            "unclosed-code-fence",
-            this.source.span(first.start, first.start + first.text.length),
-            "Code fence requires an explicit closing fence",
-          ),
-        );
-      }
-    }
-    return { type: "code", id: "", language: node.lang || null, value, span };
+    return {
+      type: "code",
+      id: "",
+      language: node.lang || null,
+      value: normalizeLineEndings(node.value),
+      span: this.span(node),
+    };
   }
 
   private inlines(
@@ -428,10 +363,19 @@ class Mapper {
       case "footnoteReference":
         throw unsupported(span, "Footnotes are not supported");
       case "linkReference":
-        throw unsupported(span, "Reference links are not supported");
-      case "image":
       case "imageReference":
-        throw unsupported(span, "Markdown images are not supported");
+        throw unsupported(span, "Reference links are not supported");
+      case "image": {
+        const problem = checkReferenceValue(node.url, span, context.syntax.linkSchemes, false);
+        if (problem !== null) throw new Failure(problem);
+        return {
+          type: "image",
+          src: node.url,
+          alt: node.alt ?? "",
+          title: node.title ?? null,
+          span,
+        };
+      }
       default:
         throw new Failure(
           diagnostic(

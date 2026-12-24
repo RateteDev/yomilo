@@ -108,7 +108,7 @@ See the [Detailed Guide](../guide.md) (Japanese) for auto-fix modes (`fix`), UTF
 
 ## Caveats
 
-- Footnotes, reference link definitions, Markdown images, unclosed code fences, undeclared directives, and unsafe links become `rejected` segments with diagnostics.
+- Footnotes, reference links, undeclared directives, and unsafe links become `rejected` segments with diagnostics.
 - Raw HTML is never emitted as HTML; it is shown as the characters that were written.
 - Soft line breaks inside paragraphs are preserved as `<br>` elements.
 - Packages are shipped as raw TypeScript source and require Bun or a TypeScript-capable bundler.

@@ -108,7 +108,7 @@ if (problems.length > 0) console.error(formatProblems("article.md", problems));
 
 ## 注意点
 
-- 脚注・参照リンクの定義・Markdown記法の画像・閉じていないコードフェンス・登録していないディレクティブ・安全でないリンクは、`rejected` セグメントとして原文と診断を返します。
+- 脚注・参照リンク・登録していないディレクティブ・安全でないリンクは、`rejected` セグメントとして原文と診断を返します。
 - 生HTMLはHTMLとして出力せず、書かれた文字のまま表示します。
 - 段落内の改行はそのまま `<br>` として出力します。
 - パッケージはTypeScriptソースのまま配布しているため、BunやTypeScript対応バンドラーが必要です。

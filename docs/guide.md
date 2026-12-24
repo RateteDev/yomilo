@@ -24,19 +24,21 @@
 - 裸のURLはリンクになり、直後の日本語の句読点や括弧は含みません。
 - `**重要。**続き` のように、日本語の句読点や括弧の直後で閉じる強調も読み取ります。CommonMarkにはない拡張なので、GitHubなどでは `**` が文字のまま表示されます。
 - 対にならない `**` と `` ` `` は、文字のまま表示します。
+- 閉じていないコードフェンスは、末尾までをコードとして読み取ります。
 - 生HTMLはHTMLとして出力せず、文字のまま表示します。
 - 見出しIDと目次は、本文直下のh2とh3だけに付きます。
 
 次の書き方は常に `rejected` になります。
 
-- 脚注・参照リンクの定義・Markdown記法の画像
-- 閉じていないコードフェンス
+- 脚注・参照リンク
 - 登録していない、または閉じていないディレクティブ
 - 安全でないリンク
 
 リンクで使えるスキームは `http`・`https`・`mailto` と相対参照です。
 ほかのスキームは `createYomilo({ directives, rules, linkSchemes: ["tel", "vscode"] })` のように足します。
-`javascript`・`data`・`vbscript`・`blob`・`file` は指定できません。
+`linkSchemes` は `![説明](URL)` の画像にも使います。
+`javascript` は、原稿のどのリンクからでもページの権限でコードが動くため指定できません。
+ブックマークレットの配布などで必要なときは、独自のディレクティブとして描きます。
 
 ## セグメントと UTF-16 オフセット
 
@@ -83,7 +85,7 @@ createYomilo({ directives: [], rules: strict });
 createYomilo({ directives: [], rules: [...strict, maxHeadingLevel(3)] });
 ```
 
-`strict` は `blankLines`・`codeLanguage`・`markdownStyle`・`noBareUrl`・`noHtml`・`noUnevenTable`・`noUnpairedMarks` の配列です。
+`strict` は `blankLines`・`codeLanguage`・`markdownStyle`・`noBareUrl`・`noBrokenLink`・`noHtml`・`noUnclosedFence`・`noUnevenTable`・`noUnpairedMarks` の配列です。
 見出しの深さや和欧スペースなど、文書ごとの好みで決めるルールは含みません。
 
 | サブパス | エクスポート | 検査内容 |
@@ -95,6 +97,9 @@ createYomilo({ directives: [], rules: [...strict, maxHeadingLevel(3)] });
 | `@yomilo/rules/no-bare-url` | `noBareUrl` | 裸のURLと `<URL>` を禁止する |
 | `@yomilo/rules/no-strikethrough` | `noStrikethrough` | 取り消し線を禁止する |
 | `@yomilo/rules/no-task-list` | `noTaskList` | タスクリストを禁止する |
+| `@yomilo/rules/no-broken-link` | `noBrokenLink` | リンクにならず文字のまま表示される `[文字](URL)` を検出する |
+| `@yomilo/rules/no-unclosed-fence` | `noUnclosedFence` | 閉じていないコードフェンスを検出する |
+| `@yomilo/rules/no-markdown-image` | `noMarkdownImage` | `![説明](URL)` を禁止し、`image` ディレクティブなどへ揃える |
 | `@yomilo/rules/no-html` | `noHtml` | 文字のまま表示される生HTMLを検出する |
 | `@yomilo/rules/no-unpaired-marks` | `noUnpairedMarks` | 対にならない `**` と `` ` `` を検出する |
 | `@yomilo/rules/no-uneven-table` | `noUnevenTable` | 見出し行と列数の違う行を検出する |

@@ -53,6 +53,7 @@ export type RenderInlineNode =
   | { type: "strong"; children: RenderInlineNode[] }
   | { type: "strikethrough"; children: RenderInlineNode[] }
   | { type: "code"; value: string }
+  | { type: "image"; src: string; alt: string; title: string | null }
   | { type: "link"; href: string; title: string | null; children: RenderInlineNode[] };
 
 export interface RenderHeading {
@@ -161,6 +162,8 @@ function inline(node: InlineNode): RenderInlineNode {
     case "text":
     case "code":
       return { type: node.type, value: node.value };
+    case "image":
+      return { type: "image", src: node.src, alt: node.alt, title: node.title };
     case "link":
       return {
         type: "link",

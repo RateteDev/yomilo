@@ -21,6 +21,7 @@ export type InlineNode =
   | { type: "strong"; children: InlineNode[]; span: SourceSpan }
   | { type: "strikethrough"; children: InlineNode[]; span: SourceSpan }
   | { type: "code"; value: string; span: SourceSpan }
+  | { type: "image"; src: string; alt: string; title: string | null; span: SourceSpan }
   | {
       type: "link";
       href: string;

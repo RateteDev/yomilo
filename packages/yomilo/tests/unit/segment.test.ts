@@ -3,14 +3,14 @@ import type { Segment } from "../../src/segment.ts";
 import { block, complete, empty, kinds, standard } from "../utils/support.ts";
 
 test("a violation rejects only its own segment with its source and position", () => {
-  const source = "## 節\n\n前の段落。\n\nこれは![図](a.png)の文。\n\n- 後の項目\n";
+  const source = "## 節\n\n前の段落。\n\nこれは[x](ftp://a)の文。\n\n- 後の項目\n";
   const segments = complete(source);
   expect(kinds(segments)).toEqual(["heading", "paragraph", "rejected", "list"]);
   const content = segments[2] as Segment;
   if (content.type !== "rejected") throw new Error("Expected a rejected segment");
-  expect(content.source).toBe("これは![図](a.png)の文。");
+  expect(content.source).toBe("これは[x](ftp://a)の文。");
   expect(content.diagnostics).toHaveLength(1);
-  expect(content.diagnostics[0]?.code).toBe("unsupported-syntax");
+  expect(content.diagnostics[0]?.code).toBe("unsafe-reference");
   expect(content.diagnostics[0]?.span.start.line).toBe(5);
 });
 
@@ -61,22 +61,9 @@ test("reference IDs follow the section hierarchy and the id prefix", () => {
   ]);
 });
 
-test("counts that overflow a reference ID reject the segment and keep counting", () => {
+test("reference IDs keep counting past their padded width", () => {
   const sections = Array.from({ length: 100 }, (_, index) => `## 節${index}`).join("\n\n");
-  const segments = complete(`${sections}\n`);
-  expect(
-    kinds(segments)
-      .slice(0, 99)
-      .every((kind) => kind === "heading"),
-  ).toBe(true);
-  const last = segments[99] as Segment;
-  expect(last.type).toBe("rejected");
-  if (last.type !== "rejected") return;
-  expect(last.diagnostics[0]).toMatchObject({
-    class: "semantic",
-    code: "resource-limit",
-    message: "section holds at most 99 entries. Split the document.",
-  });
+  expect(block(complete(`${sections}\n`)[99])).toMatchObject({ id: "section-100" });
 });
 
 test("the source must stay within the supported size", () => {

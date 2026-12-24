@@ -18,7 +18,6 @@ export type DiagnosticCode =
   | "invalid-attribute-value"
   | "unsupported-node"
   | "unsupported-syntax"
-  | "unclosed-code-fence"
   | "invalid-code-entries"
   | "missing-code-entry-label"
   | "duplicate-code-entry-label"

@@ -8,11 +8,12 @@ import {
 } from "./diagnostic.ts";
 import { structureDirective } from "./directive-parse.ts";
 import { assignIds, emptyCounters } from "./ids.ts";
-import { parse, tree } from "./markdown.ts";
+import { tree } from "./markdown.ts";
 import type { BlockNode, Frontmatter } from "./nodes.ts";
 import { scan } from "./scan.ts";
 import { Source, type SourceSpan } from "./source.ts";
 import { idPrefixIsValid, type Syntax } from "./syntax.ts";
+import { normalizeLineEndings } from "./text.ts";
 
 interface Located {
   index: number;
@@ -46,23 +47,13 @@ interface Element {
   content: Content | null;
 }
 
-function single(parsed: ReturnType<typeof parse>, span: SourceSpan): Content | null {
-  const blocks = parsed.blocks;
-  if (parsed.frontmatter !== null && blocks.length === 0) {
-    return { type: "frontmatter", value: parsed.frontmatter };
-  }
-  if (parsed.frontmatter === null && blocks.length === 0) return null;
-  if (parsed.frontmatter === null && blocks.length === 1) {
-    return { type: "block", node: blocks[0] as BlockNode };
-  }
-  throw diagnosticError(
-    diagnostic(
-      "semantic",
-      "parser-failure",
-      span,
-      "A top-level element did not reparse as a single segment",
-    ),
-  );
+interface FrontmatterNode {
+  type: Frontmatter["format"];
+  value: string;
+}
+
+function frontmatter(node: FrontmatterNode): Frontmatter {
+  return { format: node.type, value: normalizeLineEndings(node.value) };
 }
 
 function elements(
@@ -95,12 +86,16 @@ function elements(
         }
         const start = text.lineStart(range[0]);
         const end = range[1];
-        let content: Content | null = null;
-        const parsed = diagnostics.capture(() =>
-          parse(text, start, end, { directive: false, insideLink: false, syntax }, diagnostics),
+        const content = diagnostics.capture(
+          (): Content =>
+            node.type === "yaml" || (node.type as string) === "toml"
+              ? { type: "frontmatter", value: frontmatter(node as FrontmatterNode) }
+              : {
+                  type: "block",
+                  node: mapper.block(node, { insideLink: false, syntax }, diagnostics),
+                },
         );
-        if (parsed !== null) content = single(parsed.value, text.span(start, end));
-        result.push({ start, end, content });
+        result.push({ start, end, content: content?.value ?? null });
       }
     } else {
       let content: Content | null = null;
@@ -171,13 +166,8 @@ export function segmentSource(source: string, syntax: Syntax, idPrefix: string):
     if (found.length === 0 && content !== null) {
       if (content.type === "frontmatter")
         return { type: "frontmatter", index, span, ...content.value };
-      try {
-        assignIds(content.node, ids, idPrefix);
-        return { type: "block", index, span, node: content.node };
-      } catch (error) {
-        if (!(error instanceof Failure)) throw error;
-        found.push(error.diagnostic);
-      }
+      assignIds(content.node, ids, idPrefix);
+      return { type: "block", index, span, node: content.node };
     }
     if (found.length === 0) {
       found.push(

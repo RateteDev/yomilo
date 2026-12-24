@@ -37,6 +37,7 @@ function characters(source: string, nodes: readonly InlineNode[], result: Charac
         break;
       }
       case "code":
+      case "image":
         result.push({ value: "a", start: null, end: null });
         break;
       case "emphasis":

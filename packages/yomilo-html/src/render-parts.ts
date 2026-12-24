@@ -56,6 +56,14 @@ export function inlineNodes(nodes: Inline[]): ElementContent[] {
         return [
           element(node.type === "emphasis" ? "em" : "strong", {}, inlineNodes(node.children)),
         ];
+      case "image":
+        return [
+          element("img", {
+            src: node.src,
+            alt: node.alt,
+            ...(node.title === null ? {} : { title: node.title }),
+          }),
+        ];
       case "strikethrough":
         return [element("del", {}, inlineNodes(node.children))];
       case "link":

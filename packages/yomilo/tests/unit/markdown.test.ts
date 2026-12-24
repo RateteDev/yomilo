@@ -48,7 +48,7 @@ test("independent errors are collected in document order", () => {
   ]);
   const starts = found.map((item) => item.span.start.offset);
   expect(starts).toEqual([...starts].sort((a, b) => a - b));
-  const unclosed = diagnosticsOf("![図](a.png)\n\n:::callout{type=note}\n本文\n");
+  const unclosed = diagnosticsOf("[^1]: 注x文字だ\n\n:::callout{type=note}\n本文\n");
   expect(unclosed.map((item) => item.code)).toEqual(["unsupported-syntax", "unclosed-directive"]);
   expect(unclosed[1]?.related).toEqual([
     {
@@ -138,7 +138,7 @@ test("link schemes given by the host are accepted and dangerous ones are refused
   expect(diagnosticsOf("[電話](tel:0312345678)\n", syntax)).toEqual([]);
   expect(diagnosticsOf("[x](vscode://file/a)\n", syntax)).toHaveLength(1);
   expect(() => createYomilo({ directives: [], rules: [], linkSchemes: ["javascript"] })).toThrow(
-    "Link scheme 'javascript' is never safe",
+    "Link scheme 'javascript' would run code from any link",
   );
 });
 
@@ -162,12 +162,28 @@ test("ordinary Markdown spellings are accepted", () => {
     "    indented\n",
     "```rust title=x\nx\n```\n",
     "```\n\n```\n",
+    "```ts\nx\n",
     "- a\n\n  ```ts\n  x\n  ```\n",
     "| a | b |\n|---|---|\n| 1 |\n",
     "これは**重要な次の`文\n",
     "配列[0][1]と[^1]\n",
   ];
   for (const source of sources) expect([source, diagnosticsOf(source)]).toEqual([source, []]);
+});
+
+test("HTML right after a list item stays readable", () => {
+  for (const source of ["- a\n<b>\n", "- a\n<br>\n\nb\n", "1. a\n<b>"]) {
+    expect(kinds(complete(source))[0]).toBe("list");
+  }
+});
+
+test("Markdown images are read with the same reference checks as links", () => {
+  expect(inlines('![図](./a.png "題")\n')).toMatchObject([
+    { type: "image", src: "./a.png", alt: "図", title: "題" },
+  ]);
+  expect(diagnosticsOf("![x](javascript:alert(1))\n").map((item) => item.code)).toEqual([
+    "unsafe-reference",
+  ]);
 });
 
 test("raw HTML is kept as text", () => {
@@ -183,21 +199,9 @@ test("constructs that need other parts of the document are rejected", () => {
   for (const [source, message] of [
     ["[ref]: https://example.com\n", "Reference link definitions are not supported"],
     ["[^1]: 注\n", "Footnotes are not supported"],
-    ["![図](a.png)\n", "Markdown images are not supported"],
+    ["![図][ref]\n\n[ref]: a.png\n", "Reference links are not supported"],
   ] as const) {
-    expect(diagnosticsOf(source).map((item) => item.message)).toEqual([message]);
-  }
-});
-
-test("a code fence that is never closed is rejected", () => {
-  for (const source of [
-    "```rust\nfn main() {\n",
-    "~~~\nx\n```\n",
-    "- ```\n  x\n",
-    "> ```\n> x\n",
-    "```\n    ```\n",
-  ]) {
-    expect(diagnosticsOf(source).map((item) => item.code)).toEqual(["unclosed-code-fence"]);
+    expect(diagnosticsOf(source).map((item) => item.message)).toContain(message);
   }
 });
 

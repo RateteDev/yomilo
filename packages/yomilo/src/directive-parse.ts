@@ -1,5 +1,5 @@
 import { type Diagnostic, type DiagnosticBag, diagnostic, Failure, related } from "./diagnostic.ts";
-import { parse, tree } from "./markdown.ts";
+import { tree } from "./markdown.ts";
 import type {
   AttributeValue,
   BlockNode,
@@ -370,17 +370,13 @@ function content(
   switch (declaration.content) {
     case "none":
       return { type: "none" };
-    case "markdown":
+    case "markdown": {
+      const { nodes, mapper } = tree(source, body.start, body.end, false);
       return {
         type: "markdown",
-        blocks: parse(
-          source,
-          body.start,
-          body.end,
-          { directive: true, insideLink: false, syntax },
-          diagnostics,
-        ).blocks,
+        blocks: mapper.blocks(nodes, { insideLink: false, syntax }, diagnostics),
       };
+    }
     case "text": {
       let start = body.start;
       let end = body.end;
