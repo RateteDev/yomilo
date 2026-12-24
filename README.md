@@ -22,8 +22,8 @@
 Markdownを検証して構造化し、安全なHTMLへ変換するTypeScriptライブラリです。
 標準では普通のMarkdownを広く受け入れ、禁止したい書き方だけを利用側がルールとして足します。
 
-- 🧱 問題のある行だけを `rejected` として隔離し、残りの要素はそのまま出力する
-- 🩹 自動修正できる記法ミスは `check` のオプションで安全に直せる
+- 🩹 自動修正できる記法ミスは `check` で安全に直し、残った指摘は `problems` で書き直しを促せる
+- 🧱 指摘が残ったまま出力したい場合も、問題のある要素だけを `rejected` として隔離し残りの要素はそのまま描画できる
 - 🧩 独自記法や検証ルールをプラグインとして選び、型安全に拡張できる
 - 🇯🇵 `**重要。**続き` のように、標準のMarkdownでは太字にならない日本語の強調も正しく読み取る
 - 🎨 本文HTMLの生成と `@yomilo/theme` のCSSを分けて利用できる
@@ -84,13 +84,16 @@ const toHtml = createHtmlRenderer(yomilo, { callout: calloutHtml, image: imageHt
 
 const original = await Bun.file("article.md").text();
 const { source, segments, problems, fixes } = yomilo.check(original, { fix: "safe" });
+if (problems.length > 0) {
+  console.error(formatProblems("article.md", problems));
+  process.exit(1);
+}
+
 const ready = await yomilo.prepare(segments, {
   image: (src) => ({ type: "reference", reference: src }),
   highlight,
 });
 const { html, title, headings, frontmatter } = toHtml(ready);
-
-if (problems.length > 0) console.error(formatProblems("article.md", problems));
 ```
 
 `yomilo.prepare` と `createHtmlRenderer` は選択したディレクティブに応じて必要なリゾルバとHTMLレンダラーを型レベルで要求します。

@@ -22,8 +22,8 @@
 Validate and structure Markdown into safe HTML with TypeScript.
 Ordinary Markdown is accepted by default, and each project adds rules only for the spellings it wants to refuse.
 
-- 🧱 Isolates invalid lines as `rejected` segments while keeping surrounding blocks rendered
-- 🩹 Fixes mechanical syntax mistakes safely through `check` options
+- 🩹 Fixes mechanical syntax mistakes safely through `check` and reports remaining `problems` so writers can revise them
+- 🧱 When rendering with unresolved issues, isolates only the invalid blocks as `rejected` segments while keeping surrounding blocks rendered
 - 🧩 Picks and extends custom directives and rules with end-to-end type checking
 - 🇯🇵 Reads emphasis next to Japanese punctuation, such as `**重要。**続き`, which standard Markdown leaves as literal `**`
 - 🎨 Separates body HTML rendering from `@yomilo/theme` CSS styling
@@ -84,13 +84,16 @@ const toHtml = createHtmlRenderer(yomilo, { callout: calloutHtml, image: imageHt
 
 const original = await Bun.file("article.md").text();
 const { source, segments, problems, fixes } = yomilo.check(original, { fix: "safe" });
+if (problems.length > 0) {
+  console.error(formatProblems("article.md", problems));
+  process.exit(1);
+}
+
 const ready = await yomilo.prepare(segments, {
   image: (src) => ({ type: "reference", reference: src }),
   highlight,
 });
 const { html, title, headings, frontmatter } = toHtml(ready);
-
-if (problems.length > 0) console.error(formatProblems("article.md", problems));
 ```
 
 Both `yomilo.prepare` and `createHtmlRenderer` statically require resolvers and HTML renderers matching the directives passed to `createYomilo`.
