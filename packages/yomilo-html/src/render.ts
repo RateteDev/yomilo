@@ -2,9 +2,9 @@
 import type { Frontmatter, RenderBlockNode, RenderSegment } from "@yomilo/core";
 import type { Element, ElementContent, Root } from "hast";
 import { toHtml } from "hast-util-to-html";
-import { rehypeArticleStructure } from "./article-structure.js";
-import { extractHeadingText } from "./heading-slug.js";
-import { phraseWrap } from "./phrase-wrap.js";
+import { rehypeArticleStructure } from "./article-structure.ts";
+import { extractHeadingText } from "./heading-slug.ts";
+import { phraseWrap } from "./phrase-wrap.ts";
 import {
   codeBlock,
   type DirectiveHtml,
@@ -13,8 +13,8 @@ import {
   inlineNodes,
   text,
   unreachable,
-} from "./render-parts.js";
-import type { Heading } from "./types.js";
+} from "./render-parts.ts";
+import type { Heading } from "./types.ts";
 
 export interface RenderedArticle {
   readonly html: string;
@@ -55,7 +55,7 @@ function buildArticleTree(
   let seenTitle = false;
   const sequences = new Map<string, number>();
 
-  const blocks = (nodes: RenderBlockNode[], tight = false): ElementContent[] =>
+  const blocks = (nodes: RenderBlockNode[], tightItem = false): ElementContent[] =>
     nodes.flatMap((node) => {
       switch (node.type) {
         case "heading": {
@@ -70,22 +70,24 @@ function buildArticleTree(
           return [heading];
         }
         case "paragraph":
-          return tight
+          return tightItem
             ? inlineNodes(node.children)
             : [element("p", {}, inlineNodes(node.children))];
-        case "list":
+        case "list": {
+          const tight = !node.spread && node.items.every((item) => !item.spread);
           return [
             element(
               node.ordered ? "ol" : "ul",
               node.ordered && node.start !== 1 ? { start: node.start } : {},
               node.items.map((item) => {
-                const children = blocks(item.blocks, !node.spread);
+                const children = blocks(item.blocks, tight);
                 return item.checked === null
                   ? element("li", {}, children)
                   : taskItem(item.checked, children);
               }),
             ),
           ];
+        }
         case "quote":
           return [element("blockquote", {}, blocks(node.blocks))];
         case "thematic-break":

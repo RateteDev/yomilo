@@ -4,7 +4,7 @@ import {
   element,
   stringAttribute,
   text,
-} from "../render-parts.js";
+} from "../render-parts.ts";
 
 export const foldHtml: DirectiveHtml = (directive, context) => {
   const title = stringAttribute(directive, "title");

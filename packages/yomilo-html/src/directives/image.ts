@@ -1,5 +1,5 @@
 import type { ImageData } from "@yomilo/directives/image";
-import { buildImage, EAGER_IMAGE_COUNT } from "../media.js";
+import { buildImage, EAGER_IMAGE_COUNT } from "../media.ts";
 import {
   booleanAttribute,
   type DirectiveHtml,
@@ -7,7 +7,7 @@ import {
   mediaSource,
   ratioAttribute,
   stringAttribute,
-} from "../render-parts.js";
+} from "../render-parts.ts";
 
 export const imageHtml: DirectiveHtml = (directive, context) => {
   const caption = stringAttribute(directive, "caption");

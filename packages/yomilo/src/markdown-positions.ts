@@ -159,16 +159,6 @@ function blankRun(text: string, from: number, depth: number): number | null {
   return end;
 }
 
-function countLineEndings(text: string, from: number, to: number): number {
-  let count = 0;
-  for (let index = from; index < to; index += 1) {
-    const code = text.charCodeAt(index);
-    if (code === 13 && text.charCodeAt(index + 1) === 10) index += 1;
-    if (code === 10 || code === 13) count += 1;
-  }
-  return count;
-}
-
 function shiftPositions(root: Root, shift: number): void {
   if (shift === 0) return;
   const pending: Nodes[] = [...root.children];
@@ -311,9 +301,6 @@ export function adjustPositions(text: string, root: Root, extendContainers: bool
         const run = blankRun(text, original, quoteDepth(chain));
         if (run !== null) {
           position.end.offset = run;
-          if (node.type === "listItem" && countLineEndings(text, original, run) >= 2) {
-            node.spread = true;
-          }
         }
       }
     }

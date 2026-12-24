@@ -74,6 +74,7 @@
       "devDependencies": {
         "@yomilo/core": "workspace:*",
         "@yomilo/directives": "workspace:*",
+        "@yomilo/html": "workspace:*",
       },
       "peerDependencies": {
         "@yomilo/core": "workspace:*",

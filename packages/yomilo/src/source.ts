@@ -100,8 +100,11 @@ export function spanText(source: string, span: SourceSpan): string {
   return source.slice(span.start.offset, span.end.offset);
 }
 
+let latest = new Source("");
+
 export function sourceSpan(source: string, start: number, end: number): SourceSpan {
-  const text = new Source(source);
+  if (latest.text !== source) latest = new Source(source);
+  const text = latest;
   if (
     !Number.isInteger(start) ||
     !Number.isInteger(end) ||

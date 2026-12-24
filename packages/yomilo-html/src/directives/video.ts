@@ -1,5 +1,5 @@
 import type { VideoData } from "@yomilo/directives/video";
-import { buildVideo } from "../media.js";
+import { buildVideo } from "../media.ts";
 import {
   booleanAttribute,
   type DirectiveHtml,
@@ -7,7 +7,7 @@ import {
   mediaSource,
   ratioAttribute,
   stringAttribute,
-} from "../render-parts.js";
+} from "../render-parts.ts";
 
 export const videoHtml: DirectiveHtml = (directive) => {
   const caption = stringAttribute(directive, "caption");

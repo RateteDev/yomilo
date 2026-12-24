@@ -1,13 +1,14 @@
 import { expect, test } from "bun:test";
 import { createYomilo } from "@yomilo/core";
 import { codeGroup } from "@yomilo/directives/code-group";
+import { createHtmlRenderer } from "@yomilo/html";
 import { unifyMarkdownStyle } from "@yomilo/rules/unify-markdown-style";
 
 const yomilo = createYomilo({ directives: [codeGroup], rules: [unifyMarkdownStyle] });
 
 test("safe spellings are fixed to one form", () => {
   const source =
-    "# 題 #\n\n* 項目\n+   項目\n\n***\n\n前  \n中\\\n後\n\n~~~ts\nconst a = ```;\n~~~\n\n> - 引用\n> * 引用\n";
+    "# 題 #\n\n*   項目\n* 項目\n\n***\n\n前  \n中\\\n後\n\n~~~ts\nconst a = ```;\n~~~\n\n> + 引用\n> + 引用\n";
   expect(yomilo.check(source, { fix: "safe" }).source).toBe(
     "# 題\n\n- 項目\n- 項目\n\n---\n\n前\n中\n後\n\n````ts\nconst a = ```;\n````\n\n> - 引用\n> - 引用\n",
   );
@@ -36,4 +37,26 @@ test("spellings without a fix are reported where they are", () => {
 test("spellings that carry meaning are left alone", () => {
   const source = '# C#\n\n``a`b`` [x](https://example.com "t")\n\n1. a\n2. b\n';
   expect(yomilo.check(source).problems).toEqual([]);
+});
+
+test("safe fixes never change what is drawn", async () => {
+  const plain = createYomilo({ directives: [], rules: [] });
+  const toHtml = createHtmlRenderer(plain, {});
+  const draw = async (source: string) =>
+    toHtml(await plain.prepare(plain.check(source).segments)).html;
+  for (const source of [
+    "* 買う物\n\n- 別の一覧\n",
+    "> * 一\n>\n> + 二\n",
+    "# 題 #\n\n+   一\n+   二\n",
+    "前  \n中\\\n後\n",
+    "- a\n\\\n  b\n",
+    "~~~ts\nx ``` y\n~~~\n",
+    "段落\n***\n",
+    "***\n\n本文\n\n---\n",
+    "* ---\n",
+    "- ***\n",
+  ]) {
+    const fixed = yomilo.check(source, { fix: "safe" }).source;
+    expect([source, await draw(fixed)]).toEqual([source, await draw(source)]);
+  }
 });

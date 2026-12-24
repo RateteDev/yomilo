@@ -1,6 +1,6 @@
 import type { PageFetch } from "@yomilo/directives/url-card";
-import { type DirectiveHtml, dataOf, mediaSource, stringAttribute } from "../render-parts.js";
-import { buildUrlCard } from "../url-card.js";
+import { type DirectiveHtml, dataOf, mediaSource, stringAttribute } from "../render-parts.ts";
+import { buildUrlCard } from "../url-card.ts";
 
 export const urlCardHtml: DirectiveHtml = (directive) => {
   const href = stringAttribute(directive, "href");

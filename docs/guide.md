@@ -31,12 +31,15 @@
 次の書き方は常に `rejected` になります。
 
 - 脚注・参照リンク
-- 登録していない、または閉じていないディレクティブ
+- 登録していない・閉じていない・入れ子や字下げのある・前後に空行のないディレクティブ
+- 属性やコードブロックの組が宣言と合わないディレクティブ
+- 空白の直後に `::` と英字が続く文（`CSSの ::before` など。バッククォートで囲めば書けます）
+- 64段を超える入れ子を含む要素
 - 安全でないリンク
 
 リンクで使えるスキームは `http`・`https`・`mailto` と相対参照です。
 ほかのスキームは `createYomilo({ directives, rules, linkSchemes: ["tel", "vscode"] })` のように足します。
-`linkSchemes` は `![説明](URL)` の画像にも使います。
+`linkSchemes` は `![説明](URL)` の画像と共通です。画像のために `data` を足すと、リンクでも使えるようになります。
 `javascript` は、原稿のどのリンクからでもページの権限でコードが動くため指定できません。
 ブックマークレットの配布などで必要なときは、独自のディレクティブとして描きます。
 
@@ -84,6 +87,9 @@ import { strict } from "@yomilo/rules/strict";
 createYomilo({ directives: [], rules: strict });
 createYomilo({ directives: [], rules: [...strict, maxHeadingLevel(3)] });
 ```
+
+指摘のあった要素は `rejected` になり、原文のまま表示されます。
+`strict` は保存や公開の前に `check(source, { fix: "safe" })` と合わせて使い、残った `problems` を直す用途に向きます。
 
 ルールは働きごとに3つに分かれ、`strict` は「表記揺れの抑制」と「書き間違いの検出」のすべてを並べた配列です。
 名前の先頭は、`no` が禁止、`require` が必須、`unify` が統一、`max` が上限を表します。

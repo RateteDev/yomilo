@@ -17,7 +17,7 @@ import { noUnpairedMarks } from "@yomilo/rules/no-unpaired-marks";
 const cases: [RulePlugin, string, string][] = [
   [maxHeadingLevel(3), "### 三\n", "- 項目\n- #### 四\n"],
   [noBareUrl, "[x](https://example.com)\n", "前\nhttps://example.com\n"],
-  [noHtml, "a < b `<br>` \\<br>\n", "前\na<br>b\n"],
+  [noHtml, "a < b a<b `<br>` \\<br>\n", "前\na<br>b\n"],
   [noBrokenLink, "[x](./a.md) 配列[0][1]\n", "前\n[x](./a b.md)\n"],
   [noUnclosedFence, "> ```ts\n> x\n> ```\n", "- a\n- ```\n  x\n"],
   [noMarkdownImage, "[x](a.png)\n", "前\n![x](a.png)\n"],

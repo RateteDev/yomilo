@@ -1,5 +1,16 @@
 import type { BlockNode, InlineNode } from "@yomilo/core";
 
+export function* siblingGroups(blocks: readonly BlockNode[]): Generator<readonly BlockNode[]> {
+  yield blocks;
+  for (const block of blocks) {
+    if (block.type === "quote") yield* siblingGroups(block.blocks);
+    if (block.type === "list") for (const item of block.items) yield* siblingGroups(item.blocks);
+    if (block.type === "directive" && block.content.type === "markdown") {
+      yield* siblingGroups(block.content.blocks);
+    }
+  }
+}
+
 export function* blocksWithin(blocks: readonly BlockNode[]): Generator<BlockNode> {
   for (const block of blocks) {
     yield block;

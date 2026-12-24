@@ -1,5 +1,5 @@
-import { buildCallout } from "../article-blocks.js";
-import { type DirectiveHtml, stringAttribute } from "../render-parts.js";
+import { buildCallout } from "../article-blocks.ts";
+import { type DirectiveHtml, stringAttribute } from "../render-parts.ts";
 
 const TYPES = new Set(["note", "warning", "caution"]);
 

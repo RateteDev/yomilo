@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { prepareSource, renderHtml, testInputs } from "../utils/prepare.js";
+import { prepareSource, renderHtml, testInputs } from "../utils/prepare.ts";
 
 test("a line break inside a paragraph is drawn as a line break whatever the script", async () => {
   const document = await prepareSource(

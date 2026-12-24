@@ -1,7 +1,7 @@
 export type { Frontmatter, RenderSegment } from "@yomilo/core";
 export type { MediaDelivery } from "@yomilo/directives/media";
-export { phraseWrap } from "./phrase-wrap.js";
-export { createHtmlRenderer, type RenderedArticle } from "./render.js";
+export { phraseWrap } from "./phrase-wrap.ts";
+export { createHtmlRenderer, type RenderedArticle } from "./render.ts";
 export {
   booleanAttribute,
   type DirectiveHtml,
@@ -12,5 +12,5 @@ export {
   mediaSource,
   ratioAttribute,
   stringAttribute,
-} from "./render-parts.js";
-export type { Heading } from "./types.js";
+} from "./render-parts.ts";
+export type { Heading } from "./types.ts";

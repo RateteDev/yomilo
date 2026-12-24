@@ -87,22 +87,17 @@ export function tree(
   const search = parsed.charCodeAt(0) === 0xfeff ? parsed.slice(1) : parsed;
   try {
     root = fromMarkdown(parsed, {
-      extensions: matter
-        ? [
-            gfm({ singleTilde: false }),
-            cjkFriendlyExtension(),
-            bareUrl,
-            frontmatter([...FRONTMATTER_FORMATS]),
-          ]
-        : [
-            gfm({ singleTilde: false }),
-            cjkFriendlyExtension(),
-            gfmStrikethroughCjkFriendly({ singleTilde: false }),
-            bareUrl,
-          ],
-      mdastExtensions: matter
-        ? [...gfmExtensions(search), frontmatterFromMarkdown([...FRONTMATTER_FORMATS])]
-        : gfmExtensions(search),
+      extensions: [
+        gfm({ singleTilde: false }),
+        cjkFriendlyExtension(),
+        gfmStrikethroughCjkFriendly({ singleTilde: false }),
+        bareUrl,
+        ...(matter ? [frontmatter([...FRONTMATTER_FORMATS])] : []),
+      ],
+      mdastExtensions: [
+        ...gfmExtensions(search),
+        ...(matter ? [frontmatterFromMarkdown([...FRONTMATTER_FORMATS])] : []),
+      ],
     });
   } catch (error) {
     throw new Failure(

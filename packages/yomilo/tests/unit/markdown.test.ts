@@ -125,6 +125,17 @@ test("emphasis closes after Japanese punctuation even when a letter follows", ()
   }
 });
 
+test("Japanese strikethrough is read in a document with frontmatter", () => {
+  const paragraph = block(complete("---\na: 1\n---\n\n~~古い。~~続き\n")[1]);
+  expect(paragraph).toMatchObject({ children: [{ type: "strikethrough" }, { type: "text" }] });
+});
+
+test("many bare URLs without spaces are read in linear time", () => {
+  const started = performance.now();
+  expect(inlines("、https://e.com/a".repeat(4000))).toHaveLength(8000);
+  expect(performance.now() - started).toBeLessThan(3000);
+});
+
 test("strikethrough closes after Japanese punctuation even when a letter follows", () => {
   expect(inlines("前~~古い。~~次").map((node) => node.type)).toEqual([
     "text",

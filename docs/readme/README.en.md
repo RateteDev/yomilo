@@ -97,7 +97,7 @@ Both `yomilo.prepare` and `createHtmlRenderer` statically require resolvers and 
 
 | Package | Role |
 |---|---|
-| `@yomilo/core` | Strict Markdown parser, validator, auto-fixer, `prepare`, and plugin APIs |
+| `@yomilo/core` | Markdown parser, validator, auto-fixer, `prepare`, and plugin APIs |
 | `@yomilo/directives` | Built-in directives (`callout`, `code-group`, `fold`, `svg`, media, cards) |
 | `@yomilo/html` | Pure HTML renderer for prepared segments (browser-compatible) |
 | `@yomilo/highlight` | Syntax highlighting resolver `highlight` for `prepare` |

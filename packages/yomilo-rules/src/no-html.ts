@@ -1,7 +1,7 @@
 import { defineRule, sourceSpan, spanText } from "@yomilo/core";
 import { inlinesWithin } from "./walk.ts";
 
-const TAG = /\\[!-/:-@[-`{-~]|(<)(?=[A-Za-z/!?])/g;
+const TAG = /\\[!-/:-@[-`{-~]|(<)(?=\/?[A-Za-z][^<>]*>|[!?])/g;
 
 export const noHtml = defineRule({
   name: "no-html",

@@ -5,7 +5,7 @@ import { createHtmlRenderer } from "@yomilo/html";
 import { imageHtml } from "@yomilo/html/directives/image";
 import { fromHtmlIsomorphic } from "hast-util-from-html-isomorphic";
 import { elements, textOf } from "../utils/html.ts";
-import { prepareSource, renderHtml, testInputs } from "../utils/prepare.js";
+import { prepareSource, renderHtml, testInputs } from "../utils/prepare.ts";
 
 const SOURCE = `---
 description: 要約
@@ -178,6 +178,11 @@ test("an id prefix given to the check reaches every id in the HTML", async () =>
   ).html;
   expect(html).toContain('id="p1-section-01"');
   expect(html).toContain('id="p1-youtube-001"');
+});
+
+test("paragraphs of one list item stay apart", async () => {
+  const { html } = renderHtml(await prepareSource("- a\n\n  b\n", testInputs()));
+  expect(html).toContain("<li><p>a</p><p>b</p></li>");
 });
 
 test("loosely written Markdown is drawn without losing content or emitting raw HTML", async () => {

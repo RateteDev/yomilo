@@ -1,6 +1,6 @@
 import type { ValidatedSvg } from "@yomilo/directives/svg";
 import type { Element } from "hast";
-import { escapeHtml } from "../html-escape.js";
+import { escapeHtml } from "../html-escape.ts";
 import {
   booleanAttribute,
   type DirectiveHtml,
@@ -8,7 +8,7 @@ import {
   element,
   stringAttribute,
   text,
-} from "../render-parts.js";
+} from "../render-parts.ts";
 
 const MOTION_ELEMENTS = new Set(["animate", "animateMotion", "animateTransform", "set"]);
 

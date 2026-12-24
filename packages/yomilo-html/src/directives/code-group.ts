@@ -1,4 +1,4 @@
-import { codeBlock, type DirectiveHtml, element } from "../render-parts.js";
+import { codeBlock, type DirectiveHtml, element } from "../render-parts.ts";
 
 export const codeGroupHtml: DirectiveHtml = (directive) => {
   const content = directive.content;

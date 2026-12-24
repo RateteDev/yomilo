@@ -8,23 +8,30 @@ declare module "micromark-util-types" {
   }
 }
 
+const PREFIX = /^(?:https?:\/\/|www\.)/i;
+const LONGEST_PREFIX = 8;
 const HOST = /^(?:https?:\/\/|www\.)[a-z0-9](?:[a-z0-9._%@:+-]*[a-z0-9])?/i;
+const HOST_CHARACTER = /[a-z0-9._%@:+-]/i;
 const PATH_END =
-  /[、。，．「」『』（）【】〈〉《》［］｛｝！？：；…`]|\*\*|~~|\*(?=[^\x21-\x7e])|\](?=[([]|$)/;
-const TRAILING = /[!"'*,.:;?_~]$/;
+  /(?:[、。，．「」『』（）【】〈〉《》［］｛｝！？：；…`]|\*\*|~~|\*[^\x21-\x7e]|\][([])$/;
+const TRAILING = /[!"'*,.:;?_~]/;
 
-function urlLength(text: string): number {
+function count(text: string, character: string): number {
+  return text.split(character).length - 1;
+}
+
+function urlLength(text: string, pathStart: number | null): number {
   const host = HOST.exec(text)?.[0].length ?? 0;
-  if (host === 0 || !/[/?#]/.test(text.charAt(host))) return host;
-  const end = text.slice(host).search(PATH_END);
-  let url = end === -1 ? text : text.slice(0, host + end);
-  while (
-    TRAILING.test(url) ||
-    (url.endsWith(")") && url.split(")").length > url.split("(").length)
-  ) {
-    url = url.slice(0, -1);
+  if (host === 0 || pathStart !== host) return host;
+  const url = text.replace(PATH_END, "");
+  let end = url.length;
+  let extra = count(url, ")") - count(url, "(");
+  for (; end > host; end -= 1) {
+    const last = url.charAt(end - 1);
+    if (last === ")" && extra > 0) extra -= 1;
+    else if (!TRAILING.test(last) && !(last === "]" && end === text.length)) break;
   }
-  return url.length;
+  return end;
 }
 
 function mayStartUrl(text: string): boolean {
@@ -41,15 +48,25 @@ const tokenize: Tokenizer = (effects, ok, nok) => {
   const peek: Construct = {
     partial: true,
     tokenize: (ahead, found, missing) => {
+      let pathStart: number | null = null;
+      const finish: State = (code) => {
+        remaining = urlLength(text, pathStart);
+        return remaining === 0 ? missing(code) : found(code);
+      };
+      const ends = (character: string): boolean => {
+        if (pathStart !== null) return PATH_END.test(text.slice(-2));
+        const prefix = PREFIX.exec(text.slice(0, LONGEST_PREFIX))?.[0].length;
+        if (prefix === undefined || text.length === prefix) return false;
+        if (/[a-z0-9][/?#]$/i.test(text.slice(-2))) pathStart = text.length - 1;
+        return pathStart === null && !HOST_CHARACTER.test(character);
+      };
       const read: State = (code) => {
-        if (code === null || code <= 32 || code === 60) {
-          remaining = urlLength(text);
-          return remaining === 0 ? missing(code) : found(code);
-        }
-        text += String.fromCharCode(code);
-        if (!mayStartUrl(text)) return missing(code);
+        if (code === null || code <= 32 || code === 60) return finish(code);
+        const character = String.fromCharCode(code);
+        text += character;
+        if (text.length <= LONGEST_PREFIX && !mayStartUrl(text)) return missing(code);
         ahead.consume(code);
-        return read;
+        return ends(character) ? finish : read;
       };
       return read;
     },

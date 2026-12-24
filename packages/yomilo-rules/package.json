@@ -34,6 +34,7 @@
   },
   "devDependencies": {
     "@yomilo/core": "workspace:*",
-    "@yomilo/directives": "workspace:*"
+    "@yomilo/directives": "workspace:*",
+    "@yomilo/html": "workspace:*"
   }
 }

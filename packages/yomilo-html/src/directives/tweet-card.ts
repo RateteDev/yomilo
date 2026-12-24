@@ -7,8 +7,8 @@ import {
   mediaSource,
   stringAttribute,
   text,
-} from "../render-parts.js";
-import { buildUrlCard } from "../url-card.js";
+} from "../render-parts.ts";
+import { buildUrlCard } from "../url-card.ts";
 
 export interface TweetCardHtmlOptions {
   readonly timeZone: string;

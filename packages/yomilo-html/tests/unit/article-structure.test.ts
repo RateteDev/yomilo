@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { Element, Root } from "hast";
 import { fromHtmlIsomorphic } from "hast-util-from-html-isomorphic";
 import { elements, textOf } from "../utils/html.ts";
-import { prepareSource, renderHtml, testInputs } from "../utils/prepare.js";
+import { prepareSource, renderHtml, testInputs } from "../utils/prepare.ts";
 
 async function render(source: string) {
   const inputs = testInputs();
