@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { createYomilo } from "@yomilo/core";
 import { codeGroup } from "@yomilo/directives/code-group";
-import { markdownStyle } from "@yomilo/rules/markdown-style";
+import { unifyMarkdownStyle } from "@yomilo/rules/unify-markdown-style";
 
-const yomilo = createYomilo({ directives: [codeGroup], rules: [markdownStyle] });
+const yomilo = createYomilo({ directives: [codeGroup], rules: [unifyMarkdownStyle] });
 
 test("safe spellings are fixed to one form", () => {
   const source =

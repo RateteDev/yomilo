@@ -36,8 +36,8 @@ export function fixedColors(svg: string): string[] {
   return problems;
 }
 
-export const svgColors = defineRule({
-  name: "svg-colors",
+export const noFixedSvgColors = defineRule({
+  name: "no-fixed-svg-colors",
   segment: (segment, report) => {
     if (segment.type !== "block" || segment.node.type !== "directive") return;
     const { name, content } = segment.node;

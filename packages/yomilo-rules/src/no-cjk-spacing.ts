@@ -87,8 +87,8 @@ function removableSpaces(source: string, nodes: readonly InlineNode[]): SourceSp
   return spans;
 }
 
-export const cjkSpacing = defineRule({
-  name: "cjk-spacing",
+export const noCjkSpacing = defineRule({
+  name: "no-cjk-spacing",
   body: ({ source, segments }, report) => {
     for (const segment of segments) {
       if (segment.type !== "block") continue;

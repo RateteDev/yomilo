@@ -85,27 +85,41 @@ createYomilo({ directives: [], rules: strict });
 createYomilo({ directives: [], rules: [...strict, maxHeadingLevel(3)] });
 ```
 
-`strict` は `blankLines`・`codeLanguage`・`markdownStyle`・`noBareUrl`・`noBrokenLink`・`noHtml`・`noUnclosedFence`・`noUnevenTable`・`noUnpairedMarks` の配列です。
-見出しの深さや和欧スペースなど、文書ごとの好みで決めるルールは含みません。
+ルールは働きごとに3つに分かれ、`strict` は「表記揺れの抑制」と「書き間違いの検出」のすべてを並べた配列です。
+名前の先頭は、`no` が禁止、`require` が必須、`unify` が統一、`max` が上限を表します。
+それぞれ `@yomilo/rules/no-bare-url` のように、名前をケバブケースにしたサブパスから読み込みます。
 
-| サブパス | エクスポート | 検査内容 |
-|---|---|---|
-| `@yomilo/rules/blank-lines` | `blankLines` | 先頭空行の除去・ブロック間空行の正規化・末尾改行の統一 |
-| `@yomilo/rules/cjk-spacing` | `cjkSpacing` | 日本語文字と半角英数字の間の不要な空白を検出して除去 |
-| `@yomilo/rules/code-language` | `codeLanguage` | 言語名のないコードブロックを検出し `text` の補完案を提示 |
-| `@yomilo/rules/max-heading-level` | `maxHeadingLevel(n)` | hnより深い見出しを禁止する |
-| `@yomilo/rules/no-bare-url` | `noBareUrl` | 裸のURLと `<URL>` を禁止する |
-| `@yomilo/rules/no-strikethrough` | `noStrikethrough` | 取り消し線を禁止する |
-| `@yomilo/rules/no-task-list` | `noTaskList` | タスクリストを禁止する |
-| `@yomilo/rules/no-broken-link` | `noBrokenLink` | リンクにならず文字のまま表示される `[文字](URL)` を検出する |
-| `@yomilo/rules/no-unclosed-fence` | `noUnclosedFence` | 閉じていないコードフェンスを検出する |
-| `@yomilo/rules/no-markdown-image` | `noMarkdownImage` | `![説明](URL)` を禁止し、`image` ディレクティブなどへ揃える |
-| `@yomilo/rules/no-html` | `noHtml` | 文字のまま表示される生HTMLを検出する |
-| `@yomilo/rules/no-unpaired-marks` | `noUnpairedMarks` | 対にならない `**` と `` ` `` を検出する |
-| `@yomilo/rules/no-uneven-table` | `noUnevenTable` | 見出し行と列数の違う行を検出する |
-| `@yomilo/rules/flat-containers` | `flatContainers` | 引用内を段落とリストに限り、ディレクティブ内の見出しを禁止する |
-| `@yomilo/rules/markdown-style` | `markdownStyle` | 見出し・強調・リスト・区切り線・コード・改行の書き方を1つに揃える |
-| `@yomilo/rules/svg-colors` | `svgColors` | `svg` ディレクティブ内の固定色指定を禁止しテーマ変数利用を促す |
+#### 表記揺れの抑制（`strict` に含む）
+
+| エクスポート | 検査内容 |
+|---|---|
+| `unifyMarkdownStyle` | 見出し・強調・リスト・区切り線・コード・改行の書き方を1つに揃える |
+| `unifyBlankLines` | 先頭と要素の間の余分な空行をなくし、末尾の改行を揃える |
+| `noBareUrl` | 裸のURLと `<URL>` を禁止し、`[文字](URL)` に揃える |
+
+#### 書き間違いの検出（`strict` に含む）
+
+| エクスポート | 検査内容 |
+|---|---|
+| `noUnpairedMarks` | 対にならない `**` と `` ` `` を検出する |
+| `noBrokenLink` | リンクにならず文字のまま表示される `[文字](URL)` を検出する |
+| `noUnclosedFence` | 閉じていないコードフェンスを検出する |
+| `noUnevenTable` | 見出し行と列数の違う行を検出する |
+| `noHtml` | 文字のまま表示される生HTMLを検出する |
+| `requireCodeLanguage` | 言語名のないコードブロックを検出し、`text` を補う |
+
+#### 好みによる制限（`strict` に含まない）
+
+| エクスポート | 検査内容 |
+|---|---|
+| `maxHeadingLevel(n)` | hnより深い見出しを禁止する |
+| `noStrikethrough` | 取り消し線を禁止する |
+| `noTaskList` | タスクリストを禁止する |
+| `noMarkdownImage` | `![説明](URL)` を禁止し、`image` ディレクティブなどへ揃える |
+| `noComplexQuote` | 引用の中身を段落とリストに限る |
+| `noDirectiveHeading` | ディレクティブの中の見出しを禁止する |
+| `noCjkSpacing` | 日本語と半角英数字の間の空白を禁止する |
+| `noFixedSvgColors` | `svg` ディレクティブの固定色を禁止し、テーマ変数へ揃える |
 
 ## 独自のディレクティブとルールを定義する
 

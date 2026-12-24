@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { createYomilo } from "@yomilo/core";
-import { codeLanguage } from "@yomilo/rules/code-language";
+import { requireCodeLanguage } from "@yomilo/rules/require-code-language";
 
-const yomilo = createYomilo({ directives: [], rules: [codeLanguage] });
+const yomilo = createYomilo({ directives: [], rules: [requireCodeLanguage] });
 
 test("a code block without a language rejects its block and is fixed to the text language", () => {
   const source = "# 題\n\n- 項目\n\n  ```\n  x\n  ```\n";

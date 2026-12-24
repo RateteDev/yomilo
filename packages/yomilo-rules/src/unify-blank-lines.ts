@@ -1,7 +1,7 @@
 import { defineRule, sourceSpan } from "@yomilo/core";
 
-export const blankLines = defineRule({
-  name: "blank-lines",
+export const unifyBlankLines = defineRule({
+  name: "unify-blank-lines",
   body: ({ source, segments }, report) => {
     const text = (start: number, end: number): string => source.slice(start, end);
     const blank = (start: number, end: number): boolean => /^\s*$/.test(text(start, end));

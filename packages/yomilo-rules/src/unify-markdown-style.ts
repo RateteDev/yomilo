@@ -112,8 +112,8 @@ function* inlineFindings(source: string, node: InlineNode): Generator<Finding> {
   }
 }
 
-export const markdownStyle = defineRule({
-  name: "markdown-style",
+export const unifyMarkdownStyle = defineRule({
+  name: "unify-markdown-style",
   body: ({ source, segments }, report) => {
     for (const segment of segments) {
       if (segment.type !== "block") continue;

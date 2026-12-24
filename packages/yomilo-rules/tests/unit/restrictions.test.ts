@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
 import { createYomilo, type RulePlugin } from "@yomilo/core";
 import { callout } from "@yomilo/directives/callout";
-import { flatContainers } from "@yomilo/rules/flat-containers";
 import { maxHeadingLevel } from "@yomilo/rules/max-heading-level";
 import { noBareUrl } from "@yomilo/rules/no-bare-url";
 import { noBrokenLink } from "@yomilo/rules/no-broken-link";
+import { noComplexQuote } from "@yomilo/rules/no-complex-quote";
+import { noDirectiveHeading } from "@yomilo/rules/no-directive-heading";
 import { noHtml } from "@yomilo/rules/no-html";
 import { noMarkdownImage } from "@yomilo/rules/no-markdown-image";
 import { noStrikethrough } from "@yomilo/rules/no-strikethrough";
@@ -24,7 +25,8 @@ const cases: [RulePlugin, string, string][] = [
   [noTaskList, "- a\n", "- a\n- [ ] b\n"],
   [noUnpairedMarks, "**a** \\*\\* `**`\n", "前\n**重要な次\n"],
   [noUnevenTable, "| a |\n|---|\n| 1 |\n", "| a | b |\n|---|---|\n| 1 |\n"],
-  [flatContainers, "> a\n>\n> - b\n", ':::callout{type="note" label="L"}\n## 題\n:::\n'],
+  [noComplexQuote, "> a\n>\n> - b\n", "> a\n> # b\n"],
+  [noDirectiveHeading, "> # a\n", ':::callout{type="note" label="L"}\n## 題\n:::\n'],
 ];
 
 for (const [rule, allowed, refused] of cases) {

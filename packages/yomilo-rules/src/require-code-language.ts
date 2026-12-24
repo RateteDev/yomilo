@@ -1,8 +1,8 @@
 import { defineRule, sourceSpan, spanText } from "@yomilo/core";
 import { blocksWithin } from "./walk.ts";
 
-export const codeLanguage = defineRule({
-  name: "code-language",
+export const requireCodeLanguage = defineRule({
+  name: "require-code-language",
   body: ({ source, segments }, report) => {
     for (const segment of segments) {
       if (segment.type !== "block") continue;

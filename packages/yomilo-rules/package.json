@@ -4,14 +4,13 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./blank-lines": "./src/blank-lines.ts",
-    "./cjk-spacing": "./src/cjk-spacing.ts",
-    "./code-language": "./src/code-language.ts",
-    "./flat-containers": "./src/flat-containers.ts",
-    "./markdown-style": "./src/markdown-style.ts",
     "./max-heading-level": "./src/max-heading-level.ts",
     "./no-bare-url": "./src/no-bare-url.ts",
     "./no-broken-link": "./src/no-broken-link.ts",
+    "./no-cjk-spacing": "./src/no-cjk-spacing.ts",
+    "./no-complex-quote": "./src/no-complex-quote.ts",
+    "./no-directive-heading": "./src/no-directive-heading.ts",
+    "./no-fixed-svg-colors": "./src/no-fixed-svg-colors.ts",
     "./no-html": "./src/no-html.ts",
     "./no-markdown-image": "./src/no-markdown-image.ts",
     "./no-strikethrough": "./src/no-strikethrough.ts",
@@ -19,8 +18,10 @@
     "./no-unclosed-fence": "./src/no-unclosed-fence.ts",
     "./no-uneven-table": "./src/no-uneven-table.ts",
     "./no-unpaired-marks": "./src/no-unpaired-marks.ts",
+    "./require-code-language": "./src/require-code-language.ts",
     "./strict": "./src/strict.ts",
-    "./svg-colors": "./src/svg-colors.ts"
+    "./unify-blank-lines": "./src/unify-blank-lines.ts",
+    "./unify-markdown-style": "./src/unify-markdown-style.ts"
   },
   "files": [
     "src"

@@ -1,16 +1,16 @@
 import { expect, test } from "bun:test";
 import { createYomilo } from "@yomilo/core";
 import { svg } from "@yomilo/directives/svg";
-import { svgColors } from "@yomilo/rules/svg-colors";
+import { noFixedSvgColors } from "@yomilo/rules/no-fixed-svg-colors";
 
-const yomilo = createYomilo({ directives: [svg], rules: [svgColors] });
+const yomilo = createYomilo({ directives: [svg], rules: [noFixedSvgColors] });
 
 test("a fixed paint colour in an SVG is reported at the SVG", () => {
   const result = yomilo.check(
     ':::svg{alt="図"}\n<svg viewBox="0 0 10 10"><rect fill="#112233" /></svg>\n:::\n',
   );
   expect(result.problems.map((problem) => [problem.plugin, problem.span?.start.line])).toEqual([
-    ["svg-colors", 1],
+    ["no-fixed-svg-colors", 1],
   ]);
 });
 
