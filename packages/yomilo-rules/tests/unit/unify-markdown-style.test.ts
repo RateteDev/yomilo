@@ -35,7 +35,7 @@ test("spellings without a fix are reported where they are", () => {
 });
 
 test("spellings that carry meaning are left alone", () => {
-  const source = '# C#\n\n``a`b`` [x](https://example.com "t")\n\n1. a\n2. b\n';
+  const source = '# C#\n\n``a`b`` [x](https://example.com "t")\n\n1. a\n2. b\n    ※ 補足\n3. c\n';
   expect(yomilo.check(source).problems).toEqual([]);
 });
 

@@ -98,7 +98,7 @@ createYomilo({ directives: [], rules: [...strict, maxHeadingLevel(3)] });
 
 | エクスポート | 検査内容 |
 |---|---|
-| `unifyMarkdownStyle` | 見出し・強調・リスト・区切り線・コード・改行の書き方を1つに揃える |
+| `unifyMarkdownStyle` | 見出し・強調・リスト・区切り線・コード・改行の書き方を1つに揃える。番号付きリストは1から始まる連番とし、項目の補足は字下げして項目の中に書く |
 | `unifyBlankLines` | 先頭と要素の間の余分な空行をなくし、末尾の改行を揃える |
 | `noBareUrl` | 裸のURLと `<URL>` を禁止し、`[文字](URL)` に揃える |
 

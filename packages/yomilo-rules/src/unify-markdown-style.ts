@@ -117,7 +117,10 @@ function* blockFindings(
     const markerEnd = spaceEnd - space.length;
     const at = sourceSpan(source, markerEnd - found.length, markerEnd);
     if (block.ordered && found !== `${index + 1}.`) {
-      yield { message: "Number list items 1. 2. 3. in order", span: at };
+      yield {
+        message: "Number list items 1. 2. 3. in order, and indent text that belongs to an item",
+        span: at,
+      };
     }
     if (!block.ordered && found !== "-") {
       const message = "Write a bullet as -";
