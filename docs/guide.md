@@ -22,6 +22,7 @@
 標準では、h1からh6までの見出し・裸のURL・取り消し線・タスクリスト・各種の箇条書きや番号・引用内の見出しや表・列数の揃わない表を受け入れます。
 
 - 裸のURLはリンクになり、直後の日本語の句読点や括弧は含みません。
+- `**重要。**続き` のように、日本語の句読点や括弧の直後で閉じる強調も読み取ります。CommonMarkにはない拡張なので、GitHubなどでは `**` が文字のまま表示されます。
 - 対にならない `**` と `` ` `` は、文字のまま表示します。
 - 生HTMLはHTMLとして出力せず、文字のまま表示します。
 - 見出しIDと目次は、本文直下のh2とh3だけに付きます。
@@ -72,18 +73,31 @@
 
 ### ルール (`@yomilo/rules`)
 
+書き方の揺れと書き間違いをまとめて防ぐには、`strict` を渡します。
+
+```ts
+import { maxHeadingLevel } from "@yomilo/rules/max-heading-level";
+import { strict } from "@yomilo/rules/strict";
+
+createYomilo({ directives: [], rules: strict });
+createYomilo({ directives: [], rules: [...strict, maxHeadingLevel(3)] });
+```
+
+`strict` は `blankLines`・`codeLanguage`・`markdownStyle`・`noBareUrl`・`noHtml`・`noUnevenTable`・`noUnpairedMarks` の配列です。
+見出しの深さや和欧スペースなど、文書ごとの好みで決めるルールは含みません。
+
 | サブパス | エクスポート | 検査内容 |
 |---|---|---|
 | `@yomilo/rules/blank-lines` | `blankLines` | 先頭空行の除去・ブロック間空行の正規化・末尾改行の統一 |
 | `@yomilo/rules/cjk-spacing` | `cjkSpacing` | 日本語文字と半角英数字の間の不要な空白を検出して除去 |
 | `@yomilo/rules/code-language` | `codeLanguage` | 言語名のないコードブロックを検出し `text` の補完案を提示 |
-| `@yomilo/rules/heading-depth` | `headingDepth(n)` | hnより深い見出しを禁止する |
+| `@yomilo/rules/max-heading-level` | `maxHeadingLevel(n)` | hnより深い見出しを禁止する |
 | `@yomilo/rules/no-bare-url` | `noBareUrl` | 裸のURLと `<URL>` を禁止する |
 | `@yomilo/rules/no-strikethrough` | `noStrikethrough` | 取り消し線を禁止する |
 | `@yomilo/rules/no-task-list` | `noTaskList` | タスクリストを禁止する |
 | `@yomilo/rules/no-html` | `noHtml` | 文字のまま表示される生HTMLを検出する |
-| `@yomilo/rules/closed-inline` | `closedInline` | 対にならない `**` と `` ` `` を検出する |
-| `@yomilo/rules/even-table` | `evenTable` | 見出し行と列数の違う行を検出する |
+| `@yomilo/rules/no-unpaired-marks` | `noUnpairedMarks` | 対にならない `**` と `` ` `` を検出する |
+| `@yomilo/rules/no-uneven-table` | `noUnevenTable` | 見出し行と列数の違う行を検出する |
 | `@yomilo/rules/flat-containers` | `flatContainers` | 引用内を段落とリストに限り、ディレクティブ内の見出しを禁止する |
 | `@yomilo/rules/markdown-style` | `markdownStyle` | 見出し・強調・リスト・区切り線・コード・改行の書き方を1つに揃える |
 | `@yomilo/rules/svg-colors` | `svgColors` | `svg` ディレクティブ内の固定色指定を禁止しテーマ変数利用を促す |

@@ -114,6 +114,24 @@ test("markup around a bare URL still works", () => {
   }
 });
 
+test("emphasis closes after Japanese punctuation even when a letter follows", () => {
+  for (const source of ["これは**重要。**続き", "これは**「注意」**です", "前*（補足）*後"]) {
+    expect(inlines(source).map((node) => node.type)).toEqual([
+      "text",
+      source.includes("**") ? "strong" : "emphasis",
+      "text",
+    ]);
+  }
+});
+
+test("strikethrough closes after Japanese punctuation even when a letter follows", () => {
+  expect(inlines("前~~古い。~~次").map((node) => node.type)).toEqual([
+    "text",
+    "strikethrough",
+    "text",
+  ]);
+});
+
 test("link schemes given by the host are accepted and dangerous ones are refused", () => {
   const syntax = { ...standard, linkSchemes: ["tel"] };
   expect(diagnosticsOf("[電話](tel:0312345678)\n", syntax)).toEqual([]);
@@ -145,7 +163,7 @@ test("ordinary Markdown spellings are accepted", () => {
     "```\n\n```\n",
     "- a\n\n  ```ts\n  x\n  ```\n",
     "| a | b |\n|---|---|\n| 1 |\n",
-    "これは**重要。**次の`文\n",
+    "これは**重要な次の`文\n",
     "配列[0][1]と[^1]\n",
   ];
   for (const source of sources) expect([source, diagnosticsOf(source)]).toEqual([source, []]);

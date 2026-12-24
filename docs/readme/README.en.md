@@ -100,7 +100,7 @@ Both `yomilo.prepare` and `createHtmlRenderer` statically require resolvers and 
 | `@yomilo/directives` | Built-in directives (`callout`, `code-group`, `fold`, `svg`, media, cards) |
 | `@yomilo/html` | Pure HTML renderer for prepared segments (browser-compatible) |
 | `@yomilo/highlight` | Syntax highlighting resolver `highlight` for `prepare` |
-| `@yomilo/rules` | Built-in rules for blank lines, CJK spacing, code language, and SVG colors |
+| `@yomilo/rules` | Built-in rules for heading levels, bare URLs, spelling, blank lines and more, plus the `strict` set that keeps one spelling |
 | `@yomilo/theme` | Minimal light/dark CSS stylesheet (`minimal.css`) |
 
 See the [Detailed Guide](../guide.md) (Japanese) for auto-fix modes (`fix`), UTF-16 `offset` spans, `defineDirective`, `defineRule`, and `prepare`.

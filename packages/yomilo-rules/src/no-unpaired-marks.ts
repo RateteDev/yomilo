@@ -3,8 +3,8 @@ import { inlinesWithin } from "./walk.ts";
 
 const DELIMITER = /\\[!-/:-@[-`{-~]|(\*\*|`)/g;
 
-export const closedInline = defineRule({
-  name: "closed-inline",
+export const noUnpairedMarks = defineRule({
+  name: "no-unpaired-marks",
   body: ({ source, segments }, report) => {
     for (const segment of segments) {
       if (segment.type !== "block") continue;

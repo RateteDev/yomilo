@@ -1,8 +1,8 @@
 import { defineRule } from "@yomilo/core";
 import { blocksWithin } from "./walk.ts";
 
-export const evenTable = defineRule({
-  name: "even-table",
+export const noUnevenTable = defineRule({
+  name: "no-uneven-table",
   body: ({ segments }, report) => {
     for (const segment of segments) {
       if (segment.type !== "block") continue;

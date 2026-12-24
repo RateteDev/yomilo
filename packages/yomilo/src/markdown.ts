@@ -1,6 +1,8 @@
 import type { Code, TableRow as MdastTableRow, Nodes, Root, RootContent } from "mdast";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { frontmatterFromMarkdown } from "mdast-util-frontmatter";
+import { cjkFriendlyExtension } from "micromark-extension-cjk-friendly";
+import { gfmStrikethroughCjkFriendly } from "micromark-extension-cjk-friendly-gfm-strikethrough";
 import { frontmatter } from "micromark-extension-frontmatter";
 import { gfm } from "micromark-extension-gfm";
 import { bareUrl } from "./bare-url.ts";
@@ -92,8 +94,18 @@ export function tree(
   try {
     root = fromMarkdown(parsed, {
       extensions: matter
-        ? [gfm({ singleTilde: false }), bareUrl, frontmatter([...FRONTMATTER_FORMATS])]
-        : [gfm({ singleTilde: false }), bareUrl],
+        ? [
+            gfm({ singleTilde: false }),
+            cjkFriendlyExtension(),
+            bareUrl,
+            frontmatter([...FRONTMATTER_FORMATS]),
+          ]
+        : [
+            gfm({ singleTilde: false }),
+            cjkFriendlyExtension(),
+            gfmStrikethroughCjkFriendly({ singleTilde: false }),
+            bareUrl,
+          ],
       mdastExtensions: matter
         ? [...gfmExtensions(search), frontmatterFromMarkdown([...FRONTMATTER_FORMATS])]
         : gfmExtensions(search),

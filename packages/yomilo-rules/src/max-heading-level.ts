@@ -1,9 +1,9 @@
 import { defineRule, type RulePlugin } from "@yomilo/core";
 import { blocksWithin } from "./walk.ts";
 
-export function headingDepth(deepest: 1 | 2 | 3 | 4 | 5): RulePlugin {
+export function maxHeadingLevel(deepest: 1 | 2 | 3 | 4 | 5): RulePlugin {
   return defineRule({
-    name: "heading-depth",
+    name: "max-heading-level",
     body: ({ segments }, report) => {
       for (const segment of segments) {
         if (segment.type !== "block") continue;

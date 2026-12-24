@@ -100,7 +100,7 @@ if (problems.length > 0) console.error(formatProblems("article.md", problems));
 | `@yomilo/directives` | `callout` や `code-group` やカード類などの組み込みディレクティブ |
 | `@yomilo/html` | 検証済みセグメントからの本文HTML生成（ブラウザでも利用可能） |
 | `@yomilo/highlight` | `prepare` へ渡すシンタックスハイライト関数 `highlight` |
-| `@yomilo/rules` | 見出しの深さ・裸のURL・表記・空行・和欧スペースなどを検査する、1つずつ選べるルール |
+| `@yomilo/rules` | 見出しの深さ・裸のURL・表記・空行・和欧スペースなどを検査するルールと、書き方の揺れを防ぐセット `strict` |
 | `@yomilo/theme` | ライトとダークに対応した本文用CSS（`minimal.css`） |
 
 自動修正のモード（`fix`）・UTF-16文字添字の `offset`・`defineDirective`・`defineRule`・`prepare` の詳細は[詳細ガイド](docs/guide.md)にまとめています。

@@ -12,6 +12,8 @@ import { blocksWithin, inlinesWithin } from "./walk.ts";
 
 const HARD_BREAK = /\\[!-/:-@[-`{-~]|( {2,}|\\)(?=\r\n|\r|\n)/g;
 
+const EMPTY_LINE = /^[\s>]*(?:(?:[-*+]|\d+[.)])\s+)*$/;
+
 interface Finding {
   readonly message: string;
   readonly span: SourceSpan;
@@ -52,22 +54,36 @@ function* blockFindings(source: string, block: BlockNode): Generator<Finding> {
   if (block.type === "heading" && !raw.startsWith("#")) {
     yield { message: "Write a heading with #", span };
   }
+  const closing = block.type === "heading" ? /^#.*?([ \t]+#+)[ \t]*$/.exec(raw)?.[1] : undefined;
+  if (closing !== undefined) {
+    const end = span.start.offset + spanText(source, span).trimEnd().length;
+    const at = sourceSpan(source, end - closing.length, end);
+    yield { message: "Write a heading without closing #", span: at, fix: { span: at, text: "" } };
+  }
   if (block.type === "thematic-break" && raw.trim() !== "---") {
     yield { message: "Write a thematic break as ---", span, fix: { span, text: "---" } };
   }
   if (block.type !== "list") return;
   for (const [index, item] of block.items.entries()) {
-    const marker = /^[ \t]*(\d+[.)]|[-*+])/.exec(spanText(source, item.span));
+    const text = spanText(source, item.span);
+    const marker = /^[ \t]*(\d+[.)]|[-*+])([ \t]*)/.exec(text);
     if (marker === null) throw new Error("A list item must start with its marker");
-    const found = marker[1] as string;
-    const expected = block.ordered ? `${index + 1}.` : "-";
-    if (found === expected) continue;
-    const end = item.span.start.offset + marker[0].length;
-    const at = sourceSpan(source, end - found.length, end);
-    if (!block.ordered) {
-      yield { message: "Write a bullet as -", span: at, fix: { span: at, text: "-" } };
-    } else {
+    const [whole, found, space] = marker as unknown as [string, string, string];
+    const spaceEnd = item.span.start.offset + whole.length;
+    const markerEnd = spaceEnd - space.length;
+    const at = sourceSpan(source, markerEnd - found.length, markerEnd);
+    if (block.ordered && found !== `${index + 1}.`) {
       yield { message: "Number list items 1. 2. 3. in order", span: at };
+    }
+    if (!block.ordered && found !== "-") {
+      yield { message: "Write a bullet as -", span: at, fix: { span: at, text: "-" } };
+    }
+    if (whole.length < text.trimEnd().length && /^(?: {2,4}|\t)$/.test(space)) {
+      const gap = sourceSpan(source, markerEnd, spaceEnd);
+      const message = "Put one space after a list marker";
+      yield /[\r\n]/.test(text.trimEnd())
+        ? { message, span: gap }
+        : { message, span: gap, fix: { span: gap, text: " " } };
     }
   }
 }
@@ -78,11 +94,8 @@ function* inlineFindings(source: string, node: InlineNode): Generator<Finding> {
   if ((node.type === "emphasis" || node.type === "strong") && raw.startsWith("_")) {
     yield { message: "Write emphasis with *", span };
   }
-  if (node.type === "code" && raw.startsWith("``")) {
+  if (node.type === "code" && raw.startsWith("``") && !node.value.includes("`")) {
     yield { message: "Write inline code with one backtick", span };
-  }
-  if (node.type === "link" && node.title !== null) {
-    yield { message: "Link titles are not allowed", span };
   }
   if (node.type !== "text") return;
   for (const match of raw.matchAll(HARD_BREAK)) {
@@ -90,7 +103,11 @@ function* inlineFindings(source: string, node: InlineNode): Generator<Finding> {
     if (marker === undefined) continue;
     const start = span.start.offset + match.index;
     const at = sourceSpan(source, start, start + marker.length);
-    yield { message: "Break a line without a marker", span: at, fix: { span: at, text: "" } };
+    const message = "Break a line without a marker";
+    const before = source.slice(start - at.start.column + 1, start);
+    yield EMPTY_LINE.test(before)
+      ? { message, span: at }
+      : { message, span: at, fix: { span: at, text: "" } };
   }
 }
 
