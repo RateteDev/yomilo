@@ -37,6 +37,14 @@ function phraseWrapText(nodes: ElementContent[]): ElementContent[] {
   return nodes;
 }
 
+function taskItem(checked: boolean, children: ElementContent[]): Element {
+  const box = element("input", { type: "checkbox", checked, disabled: true });
+  const [first] = children;
+  const label = first?.type === "element" && first.tagName === "p" ? first.children : children;
+  label.unshift(box, text(" "));
+  return element("li", { className: ["task-item"] }, children);
+}
+
 function buildArticleTree(
   segments: RenderSegment[],
   directives: DirectiveHtmlRenderers,
@@ -53,12 +61,7 @@ function buildArticleTree(
         case "heading": {
           const { id, level } = node;
           const heading = element(level, id === null ? {} : { id }, inlineNodes(node.children));
-          if (level === "h1") {
-            if (seenTitle) return [heading];
-            seenTitle = true;
-            title = extractHeadingText(heading);
-            return [];
-          }
+          if (id === null) return [heading];
           if (seenSections.has(id)) throw new Error(`Repeated section reference: ${id}`);
           seenSections.add(id);
           const depth = level === "h2" ? 2 : 3;
@@ -74,8 +77,13 @@ function buildArticleTree(
           return [
             element(
               node.ordered ? "ol" : "ul",
-              {},
-              node.items.map((item) => element("li", {}, blocks(item.blocks, !node.spread))),
+              node.ordered && node.start !== 1 ? { start: node.start } : {},
+              node.items.map((item) => {
+                const children = blocks(item.blocks, !node.spread);
+                return item.checked === null
+                  ? element("li", {}, children)
+                  : taskItem(item.checked, children);
+              }),
             ),
           ];
         case "quote":
@@ -146,6 +154,11 @@ function buildArticleTree(
         case "frontmatter":
           return [];
         case "block":
+          if (!seenTitle && segment.node.type === "heading" && segment.node.level === "h1") {
+            seenTitle = true;
+            title = extractHeadingText(element("h1", {}, inlineNodes(segment.node.children)));
+            return [];
+          }
           return blocks([segment.node]);
         case "rejected":
           return [element("p", { dataRejected: "" }, [text(segment.source)])];

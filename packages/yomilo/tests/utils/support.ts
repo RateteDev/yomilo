@@ -6,6 +6,7 @@ import { type Segment, segmentSource } from "../../src/segment.ts";
 import type { Syntax } from "../../src/syntax.ts";
 
 export const standard: Syntax = {
+  linkSchemes: [],
   directives: [
     {
       name: "callout",
@@ -68,7 +69,7 @@ export const conformance = readFileSync(
   "utf8",
 );
 
-export const empty: Syntax = { directives: [] };
+export const empty: Syntax = { linkSchemes: [], directives: [] };
 
 export const youtube: Syntax["directives"][number] = {
   name: "youtube",

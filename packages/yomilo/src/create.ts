@@ -5,7 +5,7 @@ import { type PrepareOptions, prepareSegments, type RenderSegment } from "./prep
 import type { FixInput, RulePlugin } from "./rule.ts";
 import { type Segment, segmentSource } from "./segment.ts";
 import { type SourceSpan, spanText } from "./source.ts";
-import type { Syntax } from "./syntax.ts";
+import { type Syntax, validateSyntax } from "./syntax.ts";
 import { wellFormed } from "./text.ts";
 
 export interface CheckOptions {
@@ -54,6 +54,7 @@ export interface Yomilo<N extends string, H = unknown> {
 export interface YomiloOptions<D extends readonly AnyDirectivePlugin[]> {
   readonly directives: D;
   readonly rules: readonly RulePlugin[];
+  readonly linkSchemes?: readonly string[];
 }
 
 const FIX_PASSES = 10;
@@ -82,7 +83,12 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
     "rule",
     options.rules.map((rule) => rule.name),
   );
-  const syntax: Syntax = { directives: options.directives.map((directive) => directive.syntax) };
+  const syntax: Syntax = {
+    linkSchemes: options.linkSchemes ?? [],
+    directives: options.directives.map((directive) => directive.syntax),
+  };
+  const syntaxProblem = validateSyntax(syntax);
+  if (syntaxProblem !== null) throw new Error(syntaxProblem);
   const directives = new Map(options.directives.map((directive) => [directive.name, directive]));
   const fromDiagnostic = (diagnostic: Diagnostic): Problem => ({
     plugin: null,
@@ -140,8 +146,8 @@ export function createYomilo<const D extends readonly AnyDirectivePlugin[]>(
       }
     }
     for (const rule of options.rules) {
-      rule.body?.({ source: text, segments }, (segment, message, fix) =>
-        record(rule.name, segment, segment?.span ?? fix?.span ?? null, message, fix),
+      rule.body?.({ source: text, segments }, (segment, message, fix, at) =>
+        record(rule.name, segment, at ?? segment?.span ?? fix?.span ?? null, message, fix),
       );
     }
     return {

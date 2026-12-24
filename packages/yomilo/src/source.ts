@@ -29,7 +29,6 @@ function partitionPoint(values: readonly number[], predicate: (value: number) =>
 export class Source {
   readonly text: string;
   readonly lineStarts: number[];
-  private readonly spans = new WeakMap<object, SourceSpan>();
 
   constructor(text: string) {
     this.text = text;
@@ -42,15 +41,6 @@ export class Source {
       } else if (code === 10) starts.push(index + 1);
     }
     this.lineStarts = starts;
-  }
-
-  locate<T extends object>(node: T, span: SourceSpan): T {
-    this.spans.set(node, span);
-    return node;
-  }
-
-  spanOf(node: object): SourceSpan {
-    return this.spans.get(node) as SourceSpan;
   }
 
   isCharBoundary(index: number): boolean {

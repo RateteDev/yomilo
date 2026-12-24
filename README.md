@@ -19,7 +19,8 @@
 
 # Yomilo
 
-厳格なMarkdownを検証して構造化し、安全なHTMLへ変換するTypeScriptライブラリです。
+Markdownを検証して構造化し、安全なHTMLへ変換するTypeScriptライブラリです。
+標準では普通のMarkdownを広く受け入れ、禁止したい書き方だけを利用側がルールとして足します。
 
 - 🧱 問題のある行だけを `rejected` として隔離し、残りの要素はそのまま出力する
 - 🩹 自動修正できる記法ミスは `check` のオプションで安全に直せる
@@ -35,7 +36,7 @@ TypeScriptソースで配布しているため、Bunやバンドラー環境で�
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/example-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="assets/example-light.png">
-    <img src="assets/example-light.png" alt="左に厳格Markdownの原稿、右にHTML変換結果。取り消し線の1行だけが rejected として隔離され、見出し・吹き出し・タブ付きコードブロックがテーマ適用済みで描画されている" width="860">
+    <img src="assets/example-light.png" alt="左にMarkdownの原稿、右にHTML変換結果。登録していないディレクティブの1行だけが rejected として隔離され、見出し・吹き出し・タブ付きコードブロックがテーマ適用済みで描画されている" width="860">
   </picture>
 </p>
 
@@ -95,18 +96,19 @@ if (problems.length > 0) console.error(formatProblems("article.md", problems));
 
 | パッケージ | 役割 |
 |---|---|
-| `@yomilo/core` | 厳格Markdownの解析・検証・自動修正・`prepare`・独自定義API |
+| `@yomilo/core` | Markdownの解析・検証・自動修正・`prepare`・独自定義API |
 | `@yomilo/directives` | `callout` や `code-group` やカード類などの組み込みディレクティブ |
 | `@yomilo/html` | 検証済みセグメントからの本文HTML生成（ブラウザでも利用可能） |
 | `@yomilo/highlight` | `prepare` へ渡すシンタックスハイライト関数 `highlight` |
-| `@yomilo/rules` | 空行・和欧スペース・言語名・SVG配色を検査する組み込みルール |
+| `@yomilo/rules` | 見出しの深さ・裸のURL・表記・空行・和欧スペースなどを検査する、1つずつ選べるルール |
 | `@yomilo/theme` | ライトとダークに対応した本文用CSS（`minimal.css`） |
 
 自動修正のモード（`fix`）・UTF-16文字添字の `offset`・`defineDirective`・`defineRule`・`prepare` の詳細は[詳細ガイド](docs/guide.md)にまとめています。
 
 ## 注意点
 
-- 脚注・取り消し線・タスクリスト・参照リンク・裸のURL・アンダースコア強調・Markdown記法の画像・生HTMLは非対応となり、`rejected` セグメントとして原文と診断を返します。
+- 脚注・参照リンクの定義・Markdown記法の画像・閉じていないコードフェンス・登録していないディレクティブ・安全でないリンクは、`rejected` セグメントとして原文と診断を返します。
+- 生HTMLはHTMLとして出力せず、書かれた文字のまま表示します。
 - 段落内の改行はそのまま `<br>` として出力します。
 - パッケージはTypeScriptソースのまま配布しているため、BunやTypeScript対応バンドラーが必要です。
 - 個人プロジェクト向けに公開しているため、安定版より前は破壊的変更が入ることがあります。

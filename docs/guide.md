@@ -9,13 +9,33 @@
 | オプション | 値 / 既定値 | 動作 |
 |---|---|---|
 | `fix` | 未指定（既定） | 指摘のみを返し、`source` は変更せず `fixes` は空配列になる |
-| `fix` | `"safe"` | `* ` 箇条書き・チルダフェンス・ハードブレークと安全フラグ付きのプラグイン修正を適用する |
-| `fix` | `"unsafe"` | コードグループ外のコードメタ情報削除など意味が変わり得る修正も適用する |
+| `fix` | `"safe"` | `unsafe` の付かないルールとディレクティブの修正を適用する |
+| `fix` | `"unsafe"` | `unsafe` の付いた、意味が変わり得る修正も適用する |
 | `idPrefix` | `string`（既定 `""`） | 見出し・コード・テーブル・ディレクティブのHTML IDへ接頭辞を付与する |
 
 1つのページへ複数の記事本文を並べる場合は、`yomilo.check(source, { idPrefix: "p1-" })` のように本文ごとの接頭辞を指定してIDの衝突を防ぎます。
 `fixes` には適用された修正が `before` と `after` の文字列とともに記録されます。
 適用されなかったものの修正可能な指摘には `problems` の各要素の `fix` に修正案が入ります。
+
+## 受け入れる Markdown とリンク
+
+標準では、h1からh6までの見出し・裸のURL・取り消し線・タスクリスト・各種の箇条書きや番号・引用内の見出しや表・列数の揃わない表を受け入れます。
+
+- 裸のURLはリンクになり、直後の日本語の句読点や括弧は含みません。
+- 対にならない `**` と `` ` `` は、文字のまま表示します。
+- 生HTMLはHTMLとして出力せず、文字のまま表示します。
+- 見出しIDと目次は、本文直下のh2とh3だけに付きます。
+
+次の書き方は常に `rejected` になります。
+
+- 脚注・参照リンクの定義・Markdown記法の画像
+- 閉じていないコードフェンス
+- 登録していない、または閉じていないディレクティブ
+- 安全でないリンク
+
+リンクで使えるスキームは `http`・`https`・`mailto` と相対参照です。
+ほかのスキームは `createYomilo({ directives, rules, linkSchemes: ["tel", "vscode"] })` のように足します。
+`javascript`・`data`・`vbscript`・`blob`・`file` は指定できません。
 
 ## セグメントと UTF-16 オフセット
 
@@ -57,6 +77,15 @@
 | `@yomilo/rules/blank-lines` | `blankLines` | 先頭空行の除去・ブロック間空行の正規化・末尾改行の統一 |
 | `@yomilo/rules/cjk-spacing` | `cjkSpacing` | 日本語文字と半角英数字の間の不要な空白を検出して除去 |
 | `@yomilo/rules/code-language` | `codeLanguage` | 言語名のないコードブロックを検出し `text` の補完案を提示 |
+| `@yomilo/rules/heading-depth` | `headingDepth(n)` | hnより深い見出しを禁止する |
+| `@yomilo/rules/no-bare-url` | `noBareUrl` | 裸のURLと `<URL>` を禁止する |
+| `@yomilo/rules/no-strikethrough` | `noStrikethrough` | 取り消し線を禁止する |
+| `@yomilo/rules/no-task-list` | `noTaskList` | タスクリストを禁止する |
+| `@yomilo/rules/no-html` | `noHtml` | 文字のまま表示される生HTMLを検出する |
+| `@yomilo/rules/closed-inline` | `closedInline` | 対にならない `**` と `` ` `` を検出する |
+| `@yomilo/rules/even-table` | `evenTable` | 見出し行と列数の違う行を検出する |
+| `@yomilo/rules/flat-containers` | `flatContainers` | 引用内を段落とリストに限り、ディレクティブ内の見出しを禁止する |
+| `@yomilo/rules/markdown-style` | `markdownStyle` | 見出し・強調・リスト・区切り線・コード・改行の書き方を1つに揃える |
 | `@yomilo/rules/svg-colors` | `svgColors` | `svg` ディレクティブ内の固定色指定を禁止しテーマ変数利用を促す |
 
 ## 独自のディレクティブとルールを定義する
@@ -96,6 +125,8 @@ const yomilo = createYomilo({ directives: [callout, youtube], rules: [singleTitl
 - 属性の修正: `report("type", "Callout type must be note, warning, or caution", { value: "warning" })`
 - テキスト内容の修正: `report(null, "Use one ！", { start, end, text })`
 - ルールによる任意箇所の修正: `report(segment, "Remove space", { span, text: "" })`
+
+ルールは第4引数の範囲で、指摘する位置をセグメントの一部に絞れます。
 
 意味が変わり得る修正には `unsafe: true` を付与します。
 

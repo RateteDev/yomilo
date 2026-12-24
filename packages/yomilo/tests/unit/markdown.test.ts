@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
-import { block, complete, diagnosticsOf, kinds } from "../utils/support.ts";
+import { createYomilo } from "@yomilo/core";
+import type { InlineNode } from "../../src/nodes.ts";
+import { block, complete, diagnosticsOf, kinds, standard } from "../utils/support.ts";
 
 test("paragraph soft breaks keep newlines in every line ending style", () => {
   for (const [input, expected] of [
@@ -34,7 +36,7 @@ test("soft breaks survive inline boundaries and link labels", () => {
     "code",
     "text",
   ]);
-  expect(paragraph.children[7]).toEqual({ type: "code", value: "code span" });
+  expect(paragraph.children[7]).toMatchObject({ type: "code", value: "code span" });
 });
 
 test("independent errors are collected in document order", () => {
@@ -46,38 +48,48 @@ test("independent errors are collected in document order", () => {
   ]);
   const starts = found.map((item) => item.span.start.offset);
   expect(starts).toEqual([...starts].sort((a, b) => a - b));
-  const unclosed = diagnosticsOf("#### 見出し\n\n:::callout{type=note}\n本文\n");
+  const unclosed = diagnosticsOf("![図](a.png)\n\n:::callout{type=note}\n本文\n");
   expect(unclosed.map((item) => item.code)).toEqual(["unsupported-syntax", "unclosed-directive"]);
   expect(unclosed[1]?.related).toEqual([
     {
       message: "Reached end of input",
       span: {
-        start: { offset: 35, line: 5, column: 1 },
-        end: { offset: 35, line: 5, column: 1 },
+        start: { offset: 38, line: 5, column: 1 },
+        end: { offset: 38, line: 5, column: 1 },
       },
     },
   ]);
 });
 
-test("explicit links keep a URL as display text while bare URLs are rejected", () => {
-  const label = complete("[https://astro.build/](https://astro.build/)\n");
-  const paragraph = block(label[0]);
+function inlines(source: string): InlineNode[] {
+  const paragraph = block(complete(source)[0]);
   if (paragraph.type !== "paragraph") throw new Error("Expected a paragraph");
-  expect(paragraph.children).toMatchObject([
-    {
-      type: "link",
-      href: "https://astro.build/",
-      children: [{ type: "text", value: "https://astro.build/" }],
-    },
-  ]);
-  for (const input of [
-    "https://astro.build/ を見る\n",
-    "<https://astro.build/>\n",
-    "参照\nwww.example.com\n",
-  ]) {
-    const found = diagnosticsOf(input);
-    expect(found.length).toBeGreaterThan(0);
-    for (const item of found) expect(item.class).toBe("unsupported");
+  return paragraph.children;
+}
+
+test("bare URLs become links that end before Japanese text and punctuation", () => {
+  const cases: [string, [string, string][]][] = [
+    ["（https://example.com/a）を見る", [["https://example.com/a", "https://example.com/a"]]],
+    ["https://example.comを見る", [["https://example.com", "https://example.com"]]],
+    [
+      "https://ja.wikipedia.org/wiki/日本",
+      [["https://ja.wikipedia.org/wiki/日本", "https://ja.wikipedia.org/wiki/日本"]],
+    ],
+    [
+      "https://a.example/x、https://b.example/y。",
+      [
+        ["https://a.example/x", "https://a.example/x"],
+        ["https://b.example/y", "https://b.example/y"],
+      ],
+    ],
+    ["www.example.com", [["http://www.example.com", "www.example.com"]]],
+    ["<https://example.com/>", [["https://example.com/", "https://example.com/"]]],
+  ];
+  for (const [source, expected] of cases) {
+    const links = inlines(source).flatMap((node) =>
+      node.type === "link" ? [[node.href, (node.children[0] as { value: string }).value]] : [],
+    );
+    expect(links).toEqual(expected);
   }
 });
 
@@ -91,44 +103,83 @@ test("unsafe link destinations are refused", () => {
   }
 });
 
-test("unsupported Markdown constructs are rejected with their reasons", () => {
-  const cases: [string, string][] = [
-    ["Setext\n======\n", "Setext headings are not supported"],
-    ["###### six\n", "Only h1, h2, and h3 headings are supported"],
-    ["text ~~strike~~ text\n", "Strikethrough is not supported"],
-    ["text _under_ text\n", "Underscore emphasis is not supported"],
-    ["line one  \nline two\n", "Hard line breaks are not supported"],
-    ["<div>block</div>\n", "Raw HTML and JSX are not supported"],
-    ["[ref]: https://example.com\n", "Reference link definitions are not supported"],
-    ['[x](https://example.com "title")\n', "Link titles are not supported"],
-    ["* star\n", "Unordered lists must use '- '"],
-    ["- [ ] task\n", "Task lists are not supported"],
-    ["***\n", "Thematic breaks must use '---'"],
-    ["> # heading\n", "Quotes may contain only paragraphs and lists"],
-    ["``double`` code\n", "Inline code must use a single backtick delimiter"],
-    ["~~~rust\nx\n~~~\n", "Code blocks must use backtick fences"],
-  ];
-  for (const [input, message] of cases) {
-    expect(diagnosticsOf(input).map((item) => item.message)).toContain(message);
+test("markup around a bare URL still works", () => {
+  for (const [source, types] of [
+    ["（https://example.com/a）。~~古い~~", ["text", "link", "text", "strikethrough"]],
+    ["**https://example.com/a**です", ["strong", "text"]],
+    ["[表示 https://example.com/a](https://example.com/b)", ["link"]],
+    ["https://example.com/A_(B)_c, x", ["link", "text"]],
+  ] as const) {
+    expect([source, inlines(source).map((node) => node.type)]).toEqual([source, [...types]]);
   }
-  expect(diagnosticsOf("1. a\n3. b\n").map((item) => item.code)).toContain("invalid-list-number");
-  expect(diagnosticsOf("| a | b |\n|---|---|\n| 1 |\n").map((item) => item.code)).toContain(
-    "invalid-table",
+});
+
+test("link schemes given by the host are accepted and dangerous ones are refused", () => {
+  const syntax = { ...standard, linkSchemes: ["tel"] };
+  expect(diagnosticsOf("[電話](tel:0312345678)\n", syntax)).toEqual([]);
+  expect(diagnosticsOf("[x](vscode://file/a)\n", syntax)).toHaveLength(1);
+  expect(() => createYomilo({ directives: [], rules: [], linkSchemes: ["javascript"] })).toThrow(
+    "Link scheme 'javascript' is never safe",
   );
 });
 
-test("code fences must be closed and unadorned, and may omit the language", () => {
-  expect(diagnosticsOf("```rust\nfn main() {\n").map((item) => item.code)).toEqual([
-    "unclosed-code-fence",
+test("ordinary Markdown spellings are accepted", () => {
+  const sources = [
+    "Setext\n======\n",
+    "###### six\n",
+    "text ~~strike~~ text\n",
+    "text _under_ __strong__ text\n",
+    "line one  \nline two\\\nline three\n",
+    '[x](https://example.com "title")\n',
+    "* star\n+ plus\n",
+    "-\ttab\n",
+    "- [ ] task\n- [x] done\n",
+    "3) three\n4) four\n",
+    "1. a\n1. b\n",
+    "***\n",
+    "> # heading\n>\n> ```ts\n> x\n> ```\n>\n> | a |\n> |---|\n",
+    "``double`` code\n",
+    "~~~rust\nx\n~~~\n",
+    "    indented\n",
+    "```rust title=x\nx\n```\n",
+    "```\n\n```\n",
+    "- a\n\n  ```ts\n  x\n  ```\n",
+    "| a | b |\n|---|---|\n| 1 |\n",
+    "これは**重要。**次の`文\n",
+    "配列[0][1]と[^1]\n",
+  ];
+  for (const source of sources) expect([source, diagnosticsOf(source)]).toEqual([source, []]);
+});
+
+test("raw HTML is kept as text", () => {
+  expect(inlines("a<br>Array<string>")).toMatchObject([
+    { type: "text", value: "a<br>Array<string>" },
   ]);
-  expect(kinds(complete("```\nno language\n```\n"))).toEqual(["code"]);
-  expect(diagnosticsOf("```rust extra\nx\n```\n").map((item) => item.code)).toEqual([
-    "unexpected-code-metadata",
+  expect(inlines("<script>alert(1)</script>\n")).toMatchObject([
+    { type: "text", value: "<script>alert(1)</script>" },
   ]);
-  expect(diagnosticsOf("```rüst\nx\n```\n").map((item) => item.code)).toEqual([
-    "invalid-code-fence",
-  ]);
-  expect(kinds(complete("````rust\n```\ninner\n```\n````\n"))).toEqual(["code"]);
+});
+
+test("constructs that need other parts of the document are rejected", () => {
+  for (const [source, message] of [
+    ["[ref]: https://example.com\n", "Reference link definitions are not supported"],
+    ["[^1]: 注\n", "Footnotes are not supported"],
+    ["![図](a.png)\n", "Markdown images are not supported"],
+  ] as const) {
+    expect(diagnosticsOf(source).map((item) => item.message)).toEqual([message]);
+  }
+});
+
+test("a code fence that is never closed is rejected", () => {
+  for (const source of [
+    "```rust\nfn main() {\n",
+    "~~~\nx\n```\n",
+    "- ```\n  x\n",
+    "> ```\n> x\n",
+    "```\n    ```\n",
+  ]) {
+    expect(diagnosticsOf(source).map((item) => item.code)).toEqual(["unclosed-code-fence"]);
+  }
 });
 
 test("a list followed by blank lines keeps the span Markdown assigns to it", () => {

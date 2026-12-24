@@ -1,6 +1,6 @@
 import { diagnostic, Failure } from "./diagnostic.ts";
-import type { BlockNode, ReferenceId } from "./nodes.ts";
-import type { Source, SourceSpan } from "./source.ts";
+import type { BlockNode, Heading, ReferenceId } from "./nodes.ts";
+import type { SourceSpan } from "./source.ts";
 
 export interface IdCounters {
   section: number;
@@ -48,61 +48,52 @@ function next(
   return `${prefix}${kind}-${String(value).padStart(width, "0")}`;
 }
 
-function visit(
-  source: Source,
-  blocks: readonly BlockNode[],
-  counters: IdCounters,
-  prefix: string,
-): void {
+function headingId(heading: Heading, counters: IdCounters, prefix: string): ReferenceId | null {
+  const { level, span } = heading;
+  if (level === "h1") {
+    counters.parent = null;
+    counters.child = 0;
+    return null;
+  }
+  if (level === "h2") {
+    const id = next(counters, "section", prefix, "section", 2, span);
+    counters.parent = counters.section;
+    counters.child = 0;
+    return id;
+  }
+  if (level !== "h3") return null;
+  if (counters.parent === null) return next(counters, "section", prefix, "section", 2, span);
+  const parent = `section-${String(counters.parent).padStart(2, "0")}`;
+  return next(counters, "child", prefix, parent, 2, span);
+}
+
+function visit(blocks: readonly BlockNode[], counters: IdCounters, prefix: string): void {
   for (const block of blocks) {
-    const span = source.spanOf(block);
     switch (block.type) {
-      case "heading": {
-        if (block.level === "h1") {
-          block.id = null;
-          counters.parent = null;
-          counters.child = 0;
-        } else if (block.level === "h2") {
-          block.id = next(counters, "section", prefix, "section", 2, span);
-          counters.parent = counters.section;
-          counters.child = 0;
-        } else if (counters.parent !== null) {
-          block.id = next(
-            counters,
-            "child",
-            prefix,
-            `section-${String(counters.parent).padStart(2, "0")}`,
-            2,
-            span,
-          );
-        } else {
-          block.id = next(counters, "section", prefix, "section", 2, span);
-        }
-        break;
-      }
       case "code":
-        block.id = next(counters, "code", prefix, "code-block", 3, span);
+        block.id = next(counters, "code", prefix, "code-block", 3, block.span);
         break;
       case "table":
-        block.id = next(counters, "table", prefix, "table", 3, span);
+        block.id = next(counters, "table", prefix, "table", 3, block.span);
         break;
       case "list":
-        for (const item of block.items) visit(source, item.blocks, counters, prefix);
+        for (const item of block.items) visit(item.blocks, counters, prefix);
         break;
       case "quote":
-        visit(source, block.blocks, counters, prefix);
+        visit(block.blocks, counters, prefix);
         break;
       case "directive": {
-        block.id = next(counters, { directive: block.name }, prefix, block.name, 3, span);
+        block.id = next(counters, { directive: block.name }, prefix, block.name, 3, block.span);
         if (block.content.type === "markdown") {
-          visit(source, block.content.blocks, counters, prefix);
+          visit(block.content.blocks, counters, prefix);
         } else if (block.content.type === "code-entries") {
-          for (const entry of block.content.entries) {
-            entry.code.id = next(counters, "code", prefix, "code-block", 3, source.spanOf(entry));
+          for (const { code } of block.content.entries) {
+            code.id = next(counters, "code", prefix, "code-block", 3, code.span);
           }
         }
         break;
       }
+      case "heading":
       case "paragraph":
       case "thematic-break":
         break;
@@ -110,11 +101,7 @@ function visit(
   }
 }
 
-export function assignIds(
-  source: Source,
-  block: BlockNode,
-  counters: IdCounters,
-  prefix: string,
-): void {
-  visit(source, [block], counters, prefix);
+export function assignIds(block: BlockNode, counters: IdCounters, prefix: string): void {
+  if (block.type === "heading") block.id = headingId(block, counters, prefix);
+  else visit([block], counters, prefix);
 }

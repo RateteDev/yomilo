@@ -19,7 +19,8 @@
 
 # Yomilo
 
-Validate and structure strict Markdown into safe HTML with TypeScript.
+Validate and structure Markdown into safe HTML with TypeScript.
+Ordinary Markdown is accepted by default, and each project adds rules only for the spellings it wants to refuse.
 
 - 🧱 Isolates invalid lines as `rejected` segments while keeping surrounding blocks rendered
 - 🩹 Fixes mechanical syntax mistakes safely through `check` options
@@ -35,7 +36,7 @@ Distributed as TypeScript source for Bun and TypeScript-capable bundlers.
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../../assets/example-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="../../assets/example-light.png">
-    <img src="../../assets/example-light.png" alt="Strict Markdown input on the left and rendered HTML output on the right, showing a strikethrough line isolated as rejected while the heading, callout, and tabbed code group render cleanly" width="860">
+    <img src="../../assets/example-light.png" alt="Markdown input on the left and rendered HTML output on the right, showing an undeclared directive isolated as rejected while the heading, callout, and tabbed code group render cleanly" width="860">
   </picture>
 </p>
 
@@ -106,7 +107,8 @@ See the [Detailed Guide](../guide.md) (Japanese) for auto-fix modes (`fix`), UTF
 
 ## Caveats
 
-- Footnotes, strikethrough, task lists, reference links, bare URLs/autolinks, underscore emphasis, Markdown images, and raw HTML are rejected into `rejected` segments with diagnostics.
+- Footnotes, reference link definitions, Markdown images, unclosed code fences, undeclared directives, and unsafe links become `rejected` segments with diagnostics.
+- Raw HTML is never emitted as HTML; it is shown as the characters that were written.
 - Soft line breaks inside paragraphs are preserved as `<br>` elements.
 - Packages are shipped as raw TypeScript source and require Bun or a TypeScript-capable bundler.
 - Published primarily for personal downstream projects; breaking changes may occur prior to v1.0.

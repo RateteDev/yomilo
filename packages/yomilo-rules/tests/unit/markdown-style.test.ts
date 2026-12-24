@@ -1,0 +1,34 @@
+import { expect, test } from "bun:test";
+import { createYomilo } from "@yomilo/core";
+import { codeGroup } from "@yomilo/directives/code-group";
+import { markdownStyle } from "@yomilo/rules/markdown-style";
+
+const yomilo = createYomilo({ directives: [codeGroup], rules: [markdownStyle] });
+
+test("safe spellings are fixed to one form", () => {
+  const source =
+    "* 項目\n+ 項目\n\n***\n\n前  \n中\\\n後\n\n~~~ts\nconst a = ```;\n~~~\n\n> - 引用\n> * 引用\n";
+  expect(yomilo.check(source, { fix: "safe" }).source).toBe(
+    "- 項目\n- 項目\n\n---\n\n前\n中\n後\n\n````ts\nconst a = ```;\n````\n\n> - 引用\n> - 引用\n",
+  );
+});
+
+test("code metadata is removed only by unsafe fixes and labels in a code group stay", () => {
+  const group = ":::code-group\n```bash npm\nx\n```\n:::\n";
+  const source = `\`\`\`ts title=a\nx\n\`\`\`\n\n${group}`;
+  expect(yomilo.check(source, { fix: "safe" }).source).toBe(source);
+  expect(yomilo.check(source, { fix: "unsafe" }).source).toBe(`\`\`\`ts\nx\n\`\`\`\n\n${group}`);
+});
+
+test("spellings without a fix are reported where they are", () => {
+  for (const [source, line] of [
+    ["題\n===\n", 1],
+    ["a\n_b_\n", 2],
+    ["1. a\n3. b\n", 2],
+    ["a ``b``\n", 1],
+    ["    code\n", 1],
+    ['[x](https://example.com "t")\n', 1],
+  ] as const) {
+    expect(yomilo.check(source).problems.map((item) => item.span?.start.line)).toEqual([line]);
+  }
+});

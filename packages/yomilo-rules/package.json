@@ -6,7 +6,16 @@
   "exports": {
     "./blank-lines": "./src/blank-lines.ts",
     "./cjk-spacing": "./src/cjk-spacing.ts",
+    "./closed-inline": "./src/closed-inline.ts",
     "./code-language": "./src/code-language.ts",
+    "./even-table": "./src/even-table.ts",
+    "./flat-containers": "./src/flat-containers.ts",
+    "./heading-depth": "./src/heading-depth.ts",
+    "./markdown-style": "./src/markdown-style.ts",
+    "./no-bare-url": "./src/no-bare-url.ts",
+    "./no-html": "./src/no-html.ts",
+    "./no-strikethrough": "./src/no-strikethrough.ts",
+    "./no-task-list": "./src/no-task-list.ts",
     "./svg-colors": "./src/svg-colors.ts"
   },
   "files": [

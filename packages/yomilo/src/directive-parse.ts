@@ -1,5 +1,5 @@
 import { type Diagnostic, type DiagnosticBag, diagnostic, Failure, related } from "./diagnostic.ts";
-import { DIRECTIVE_CONTEXT, parse, tree } from "./markdown.ts";
+import { parse, tree } from "./markdown.ts";
 import type {
   AttributeValue,
   BlockNode,
@@ -276,7 +276,7 @@ function optionalReference(
 ): string | null {
   const value = stringValue(attributes, name);
   if (value === null) return null;
-  const problem = checkReferenceValue(value, valueSpan(attributes, name, header), false, absolute);
+  const problem = checkReferenceValue(value, valueSpan(attributes, name, header), [], absolute);
   if (problem !== null) throw new Failure(problem);
   return value;
 }
@@ -303,7 +303,6 @@ function attributeValue(
 }
 
 function groupEntry(
-  source: Source,
   node: ReturnType<typeof tree>["nodes"][number],
   mapper: ReturnType<typeof tree>["mapper"],
   labels: Map<string, SourceSpan>,
@@ -357,14 +356,14 @@ function groupEntry(
     );
   }
   labels.set(label, span);
-  const entry: CodeEntry = { label, code: mapper.code(node, true, 0) };
-  return source.locate(entry, span);
+  return { label, code: mapper.code(node) };
 }
 
 function content(
   source: Source,
   raw: RawDirective,
   declaration: DirectiveSyntax,
+  syntax: Syntax,
   diagnostics: DiagnosticBag,
 ): DirectiveContent {
   const body = raw.body as { start: number; end: number };
@@ -374,7 +373,13 @@ function content(
     case "markdown":
       return {
         type: "markdown",
-        blocks: parse(source, body.start, body.end, DIRECTIVE_CONTEXT, diagnostics).blocks,
+        blocks: parse(
+          source,
+          body.start,
+          body.end,
+          { directive: true, insideLink: false, syntax },
+          diagnostics,
+        ).blocks,
       };
     case "text": {
       let start = body.start;
@@ -402,7 +407,7 @@ function content(
       const entries: CodeEntry[] = [];
       const labels = new Map<string, SourceSpan>();
       for (const node of nodes) {
-        const entry = diagnostics.capture(() => groupEntry(source, node, mapper, labels));
+        const entry = diagnostics.capture(() => groupEntry(node, mapper, labels));
         if (entry !== null) entries.push(entry.value);
       }
       return { type: "code-entries", entries };
@@ -436,14 +441,16 @@ export function structureDirective(
       values.push({ name, value: parsed.value, span: valueSpan(attributes, name, header) });
     }
   }
-  const parsedContent = diagnostics.capture(() => content(source, raw, declaration, diagnostics));
+  const parsedContent = diagnostics.capture(() =>
+    content(source, raw, declaration, syntax, diagnostics),
+  );
   if (parsedContent === null || !complete) return null;
-  const block: BlockNode = {
+  return {
     type: "directive",
     name: declaration.name,
     id: "",
     attributes: values,
     content: parsedContent.value,
+    span: raw.span,
   };
-  return source.locate(block, raw.span);
 }

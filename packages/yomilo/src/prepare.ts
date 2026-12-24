@@ -9,6 +9,7 @@ import type {
   Directive,
   DirectiveContent,
   Frontmatter,
+  HeadingLevel,
   InlineNode,
   ReferenceId,
   TableRow,
@@ -50,12 +51,16 @@ export type RenderInlineNode =
   | { type: "text"; value: string }
   | { type: "emphasis"; children: RenderInlineNode[] }
   | { type: "strong"; children: RenderInlineNode[] }
+  | { type: "strikethrough"; children: RenderInlineNode[] }
   | { type: "code"; value: string }
-  | { type: "link"; href: string; children: RenderInlineNode[] };
+  | { type: "link"; href: string; title: string | null; children: RenderInlineNode[] };
 
-export type RenderHeading =
-  | { type: "heading"; level: "h1"; id: null; children: RenderInlineNode[] }
-  | { type: "heading"; level: "h2" | "h3"; id: ReferenceId; children: RenderInlineNode[] };
+export interface RenderHeading {
+  type: "heading";
+  level: HeadingLevel;
+  id: ReferenceId | null;
+  children: RenderInlineNode[];
+}
 
 export interface RenderParagraph {
   type: "paragraph";
@@ -63,6 +68,7 @@ export interface RenderParagraph {
 }
 
 export interface RenderListItem {
+  checked: boolean | null;
   spread: boolean;
   blocks: RenderBlockNode[];
 }
@@ -70,6 +76,7 @@ export interface RenderListItem {
 export interface RenderList {
   type: "list";
   ordered: boolean;
+  start: number;
   spread: boolean;
   items: RenderListItem[];
 }
@@ -155,9 +162,15 @@ function inline(node: InlineNode): RenderInlineNode {
     case "code":
       return { type: node.type, value: node.value };
     case "link":
-      return { type: "link", href: node.href, children: inlines(node.children) };
+      return {
+        type: "link",
+        href: node.href,
+        title: node.title,
+        children: inlines(node.children),
+      };
     case "emphasis":
     case "strong":
+    case "strikethrough":
       return { type: node.type, children: inlines(node.children) };
   }
 }
@@ -166,8 +179,10 @@ function inlines(nodes: readonly InlineNode[]): RenderInlineNode[] {
   return nodes.map(inline);
 }
 
-function row(source: TableRow): RenderTableRow {
-  return { cells: source.cells.map((cell) => ({ children: inlines(cell.children) })) };
+function row(source: TableRow, columns: number): RenderTableRow {
+  const cells = source.cells.map((cell) => ({ children: inlines(cell.children) }));
+  while (cells.length < columns) cells.push({ children: [] });
+  return { cells };
 }
 
 function renderCode(code: CodeBlock): RenderCodeBlock {
@@ -216,21 +231,26 @@ function renderDirective(directive: Directive): RenderDirective {
 
 function renderBlock(block: BlockNode): RenderBlockNode {
   switch (block.type) {
-    case "heading": {
-      const { level, id } = block;
-      const children = inlines(block.children);
-      if (level === "h1") return { type: "heading", level, id: null, children };
-      if (id === null) throw new Error(`An ${level} heading must have an ID`);
-      return { type: "heading", level, id, children };
-    }
+    case "heading":
+      return {
+        type: "heading",
+        level: block.level,
+        id: block.id,
+        children: inlines(block.children),
+      };
     case "paragraph":
       return { type: "paragraph", children: inlines(block.children) };
     case "list":
       return {
         type: "list",
         ordered: block.ordered,
+        start: block.start,
         spread: block.spread,
-        items: block.items.map((item) => ({ spread: item.spread, blocks: blocks(item.blocks) })),
+        items: block.items.map((item) => ({
+          checked: item.checked,
+          spread: item.spread,
+          blocks: blocks(item.blocks),
+        })),
       };
     case "quote":
       return { type: "quote", blocks: blocks(block.blocks) };
@@ -241,8 +261,8 @@ function renderBlock(block: BlockNode): RenderBlockNode {
         type: "table",
         id: block.id,
         align: [...block.align],
-        header: row(block.header),
-        rows: block.rows.map(row),
+        header: row(block.header, 0),
+        rows: block.rows.map((item) => row(item, block.header.cells.length)),
       };
     case "thematic-break":
       return { type: "thematic-break" };

@@ -56,8 +56,16 @@ export function inlineNodes(nodes: Inline[]): ElementContent[] {
         return [
           element(node.type === "emphasis" ? "em" : "strong", {}, inlineNodes(node.children)),
         ];
+      case "strikethrough":
+        return [element("del", {}, inlineNodes(node.children))];
       case "link":
-        return [element("a", { href: node.href }, inlineNodes(node.children))];
+        return [
+          element(
+            "a",
+            node.title === null ? { href: node.href } : { href: node.href, title: node.title },
+            inlineNodes(node.children),
+          ),
+        ];
       default:
         return unreachable(node);
     }

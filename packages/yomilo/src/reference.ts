@@ -14,7 +14,7 @@ function unsafeReference(span: SourceSpan): Diagnostic {
   return diagnostic("semantic", "unsafe-reference", span, UNSAFE_REFERENCE);
 }
 
-function referenceProblem(value: string, mailto: boolean, absolute: boolean): boolean {
+function referenceProblem(value: string, schemes: readonly string[], absolute: boolean): boolean {
   if (value === "" || value.startsWith("//")) return true;
   for (const character of value) {
     if (isControl(character) || isWhitespace(character) || character === "\\") return true;
@@ -36,7 +36,7 @@ function referenceProblem(value: string, mailto: boolean, absolute: boolean): bo
       const authority = rest.slice(2);
       const end = authority.search(/[/?#]/);
       if ((end === -1 ? authority : authority.slice(0, end)) === "") return true;
-    } else if (!(mailto && !absolute && lowered === "mailto" && colon + 1 < value.length)) {
+    } else if (!(!absolute && schemes.includes(lowered) && colon + 1 < value.length)) {
       return true;
     }
   } else if (absolute) {
@@ -48,12 +48,12 @@ function referenceProblem(value: string, mailto: boolean, absolute: boolean): bo
 export function checkReferenceValue(
   value: string,
   span: SourceSpan,
-  mailto: boolean,
+  schemes: readonly string[],
   absolute: boolean,
 ): Diagnostic | null {
-  return referenceProblem(value, mailto, absolute) ? unsafeReference(span) : null;
+  return referenceProblem(value, schemes, absolute) ? unsafeReference(span) : null;
 }
 
 export function checkReference(value: string, absolute: boolean): string | null {
-  return referenceProblem(value, false, absolute) ? UNSAFE_REFERENCE : null;
+  return referenceProblem(value, [], absolute) ? UNSAFE_REFERENCE : null;
 }

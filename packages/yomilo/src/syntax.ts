@@ -14,12 +14,15 @@ export interface DirectiveSyntax {
 }
 
 export interface Syntax {
+  linkSchemes: readonly string[];
   directives: DirectiveSyntax[];
 }
 
 const RESERVED_NAMES = ["section", "code-block", "table"];
 const DIRECTIVE_NAME = /^[a-z]+(-[a-z]+)*$/;
 const ATTRIBUTE_NAME = /^[a-z][a-z0-9-]*$/;
+const LINK_SCHEME = /^[a-z][a-z0-9+.-]*$/;
+const DANGEROUS_SCHEMES = ["javascript", "data", "vbscript", "blob", "file"];
 const ID_PREFIX = /^[A-Za-z][A-Za-z0-9_-]*$/;
 
 export function idPrefixIsValid(prefix: string): boolean {
@@ -27,6 +30,12 @@ export function idPrefixIsValid(prefix: string): boolean {
 }
 
 export function validateSyntax(syntax: Syntax): string | null {
+  for (const scheme of syntax.linkSchemes) {
+    if (!LINK_SCHEME.test(scheme)) {
+      return `Link scheme '${scheme}' must be a lowercase URI scheme without ':'`;
+    }
+    if (DANGEROUS_SCHEMES.includes(scheme)) return `Link scheme '${scheme}' is never safe`;
+  }
   const names = new Set<string>();
   for (const directive of syntax.directives) {
     const name = directive.name;

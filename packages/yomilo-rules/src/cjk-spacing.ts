@@ -1,11 +1,11 @@
 import {
-  type BlockNode,
   defineRule,
   type InlineNode,
   type SourcePoint,
   type SourceSpan,
   spanText,
 } from "@yomilo/core";
+import { inlineGroups } from "./walk.ts";
 
 const CJK = /[\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}]/u;
 const SPACE = /^[ \t]$/;
@@ -41,6 +41,7 @@ function characters(source: string, nodes: readonly InlineNode[], result: Charac
         break;
       case "emphasis":
       case "strong":
+      case "strikethrough":
         characters(source, node.children, result);
         break;
       case "link":
@@ -85,44 +86,16 @@ function removableSpaces(source: string, nodes: readonly InlineNode[]): SourceSp
   return spans;
 }
 
-function inlineGroups(blocks: readonly BlockNode[], visit: (nodes: InlineNode[]) => void): void {
-  for (const block of blocks) {
-    switch (block.type) {
-      case "heading":
-      case "paragraph":
-        visit(block.children);
-        break;
-      case "table":
-        for (const row of [block.header, ...block.rows]) {
-          for (const cell of row.cells) visit(cell.children);
-        }
-        break;
-      case "list":
-        for (const item of block.items) inlineGroups(item.blocks, visit);
-        break;
-      case "quote":
-        inlineGroups(block.blocks, visit);
-        break;
-      case "directive":
-        if (block.content.type === "markdown") inlineGroups(block.content.blocks, visit);
-        break;
-      case "code":
-      case "thematic-break":
-        break;
-    }
-  }
-}
-
 export const cjkSpacing = defineRule({
   name: "cjk-spacing",
   body: ({ source, segments }, report) => {
     for (const segment of segments) {
       if (segment.type !== "block") continue;
-      inlineGroups([segment.node], (nodes) => {
+      for (const nodes of inlineGroups([segment.node])) {
         for (const span of removableSpaces(source, nodes)) {
           report(segment, "Remove the space between CJK and Latin text", { span, text: "" });
         }
-      });
+      }
     }
   },
 });

@@ -18,15 +18,10 @@ export type DiagnosticCode =
   | "invalid-attribute-value"
   | "unsupported-node"
   | "unsupported-syntax"
-  | "invalid-inline-syntax"
   | "unclosed-code-fence"
-  | "invalid-code-fence"
-  | "unexpected-code-metadata"
   | "invalid-code-entries"
   | "missing-code-entry-label"
   | "duplicate-code-entry-label"
-  | "invalid-list-number"
-  | "invalid-table"
   | "unsafe-reference"
   | "parser-failure"
   | "missing-position"
@@ -52,9 +47,8 @@ export function diagnostic(
   code: DiagnosticCode,
   span: SourceSpan,
   message: string,
-  fix: Fix | null = null,
 ): Diagnostic {
-  return { class: diagnosticClass, code, message, span, related: [], fix };
+  return { class: diagnosticClass, code, message, span, related: [], fix: null };
 }
 
 export function related(value: Diagnostic, span: SourceSpan, message: string): Diagnostic {

@@ -3,14 +3,14 @@ import type { Segment } from "../../src/segment.ts";
 import { block, complete, empty, kinds, standard } from "../utils/support.ts";
 
 test("a violation rejects only its own segment with its source and position", () => {
-  const source = "## 節\n\n前の段落。\n\nこれは**重要。**次の文。\n\n- 後の項目\n";
+  const source = "## 節\n\n前の段落。\n\nこれは![図](a.png)の文。\n\n- 後の項目\n";
   const segments = complete(source);
   expect(kinds(segments)).toEqual(["heading", "paragraph", "rejected", "list"]);
   const content = segments[2] as Segment;
   if (content.type !== "rejected") throw new Error("Expected a rejected segment");
-  expect(content.source).toBe("これは**重要。**次の文。");
+  expect(content.source).toBe("これは![図](a.png)の文。");
   expect(content.diagnostics).toHaveLength(1);
-  expect(content.diagnostics[0]?.code).toBe("invalid-inline-syntax");
+  expect(content.diagnostics[0]?.code).toBe("unsupported-syntax");
   expect(content.diagnostics[0]?.span.start.line).toBe(5);
 });
 
@@ -31,7 +31,7 @@ test("frontmatter is recognised only at the start of the document", () => {
   const start = complete("---\ntitle: x\n---\n\n# 題\n");
   expect(kinds(start)).toEqual(["frontmatter", "heading"]);
   const later = complete("# 題\n\n---\ntitle: x\n---\n");
-  expect(kinds(later)).toContain("rejected");
+  expect(kinds(later)).not.toContain("frontmatter");
   const toml = complete("+++\ntitle = 'x'\n+++\n");
   expect(toml[0]).toMatchObject({
     type: "frontmatter",

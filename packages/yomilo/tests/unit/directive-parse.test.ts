@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { Syntax } from "../../src/syntax.ts";
+import { type Syntax, validateSyntax } from "../../src/syntax.ts";
 import { block, complete, diagnosticsOf, empty, note, youtube } from "../utils/support.ts";
 
 function attributesOf(source: string) {
@@ -9,16 +9,6 @@ function attributesOf(source: string) {
   return Object.fromEntries(
     directive.attributes.map((attribute) => [attribute.name, attribute.value]),
   );
-}
-
-function declaration(syntax: Syntax): string {
-  try {
-    complete("a\n", syntax);
-  } catch (error) {
-    if (error instanceof Error) return error.message;
-    throw error;
-  }
-  return "";
 }
 
 test("attribute values may be quoted, unquoted, escaped and non-ASCII", () => {
@@ -95,30 +85,24 @@ test("block directives keep their text verbatim and their blocks structured", ()
     throw new Error("Expected block content");
   }
   expect(blocks.content.blocks.map((item) => item.type)).toEqual(["list", "paragraph"]);
-  expect(diagnosticsOf(":::callout\n# heading\n:::\n").map((item) => item.message)).toEqual([
-    "Headings inside directives are not supported",
-  ]);
-  expect(diagnosticsOf(":::callout\n---\na: 1\n---\n:::\n").map((item) => item.code)).not.toEqual(
-    [],
-  );
 });
 
 test("syntax declarations are validated before any source is read", () => {
-  const make = (directives: Syntax["directives"]): Syntax => ({ directives });
+  const make = (directives: Syntax["directives"]): Syntax => ({ linkSchemes: [], directives });
   const base = { content: "none" as const, attributes: [] };
-  expect(declaration(make([{ ...base, name: "Bad" }]))).toBe(
+  expect(validateSyntax(make([{ ...base, name: "Bad" }]))).toBe(
     "Directive name 'Bad' must be lowercase letters joined by single hyphens",
   );
-  expect(declaration(make([{ ...base, name: "table" }]))).toBe(
+  expect(validateSyntax(make([{ ...base, name: "table" }]))).toBe(
     "Directive name 'table' is reserved for reference IDs of Markdown elements",
   );
   expect(
-    declaration(
+    validateSyntax(
       make([{ ...base, name: "a", attributes: [{ name: "B", type: "string", required: false }] }]),
     ),
   ).toBe("Attribute name 'B' of directive 'a' must be lowercase letters, digits and hyphens");
   expect(
-    declaration(
+    validateSyntax(
       make([
         {
           ...base,
@@ -132,15 +116,15 @@ test("syntax declarations are validated before any source is read", () => {
     ),
   ).toBe("Attribute 'b' of directive 'a' is declared twice");
   expect(
-    declaration(
+    validateSyntax(
       make([{ ...base, name: "a", attributes: [{ name: "b", type: "boolean", required: true }] }]),
     ),
   ).toBe("Boolean attribute 'b' of directive 'a' cannot be required");
-  expect(declaration(make([{ ...base, name: "ok-name" }]))).toBe("");
+  expect(validateSyntax(make([{ ...base, name: "ok-name" }]))).toBeNull();
 });
 
 test("a declared directive is read with its attributes in declaration order", () => {
-  const syntax: Syntax = { directives: [youtube, note] };
+  const syntax: Syntax = { linkSchemes: [], directives: [youtube, note] };
   const segments = complete('::youtube{id="dQw4w9WgXcQ" title="Demo"}\n', syntax);
   const directive = block(segments[0]);
   if (directive.type !== "directive") throw new Error("Expected a directive");
@@ -157,7 +141,7 @@ test("a declared directive is read with its attributes in declaration order", ()
 });
 
 test("directive declarations decide what is rejected", () => {
-  const syntax: Syntax = { directives: [youtube, note] };
+  const syntax: Syntax = { linkSchemes: [], directives: [youtube, note] };
   const codes = (source: string) => diagnosticsOf(source, syntax).map((item) => item.code);
   expect(codes('::youtube{id="dQw4w9WgXcQ" title="Demo"}\n')).toEqual([]);
   expect(diagnosticsOf('::youtube{id="x" title="Demo"}\n', empty).map((item) => item.code)).toEqual(

@@ -8,11 +8,11 @@ import {
 } from "./diagnostic.ts";
 import { structureDirective } from "./directive-parse.ts";
 import { assignIds, emptyCounters } from "./ids.ts";
-import { DEFAULT_CONTEXT, parse, tree } from "./markdown.ts";
+import { parse, tree } from "./markdown.ts";
 import type { BlockNode, Frontmatter } from "./nodes.ts";
 import { scan } from "./scan.ts";
 import { Source, type SourceSpan } from "./source.ts";
-import { idPrefixIsValid, type Syntax, validateSyntax } from "./syntax.ts";
+import { idPrefixIsValid, type Syntax } from "./syntax.ts";
 
 interface Located {
   index: number;
@@ -97,7 +97,7 @@ function elements(
         const end = range[1];
         let content: Content | null = null;
         const parsed = diagnostics.capture(() =>
-          parse(text, start, end, DEFAULT_CONTEXT, diagnostics),
+          parse(text, start, end, { directive: false, insideLink: false, syntax }, diagnostics),
         );
         if (parsed !== null) content = single(parsed.value, text.span(start, end));
         result.push({ start, end, content });
@@ -127,8 +127,6 @@ function partitionPoint<T>(values: readonly T[], predicate: (value: T) => boolea
 }
 
 export function segmentSource(source: string, syntax: Syntax, idPrefix: string): Segment[] {
-  const syntaxProblem = validateSyntax(syntax);
-  if (syntaxProblem !== null) throw new Error(syntaxProblem);
   if (!idPrefixIsValid(idPrefix)) {
     throw new Error(
       `ID prefix '${idPrefix}' must start with a letter and hold only letters, digits, '-' and '_'`,
@@ -174,7 +172,7 @@ export function segmentSource(source: string, syntax: Syntax, idPrefix: string):
       if (content.type === "frontmatter")
         return { type: "frontmatter", index, span, ...content.value };
       try {
-        assignIds(text, content.node, ids, idPrefix);
+        assignIds(content.node, ids, idPrefix);
         return { type: "block", index, span, node: content.node };
       } catch (error) {
         if (!(error instanceof Failure)) throw error;

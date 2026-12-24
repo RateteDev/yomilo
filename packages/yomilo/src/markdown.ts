@@ -1,50 +1,23 @@
-import type { Code, Nodes, Root, RootContent } from "mdast";
+import type { Code, TableRow as MdastTableRow, Nodes, Root, RootContent } from "mdast";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { frontmatterFromMarkdown } from "mdast-util-frontmatter";
 import { frontmatter } from "micromark-extension-frontmatter";
 import { gfm } from "micromark-extension-gfm";
+import { bareUrl } from "./bare-url.ts";
 import { type DiagnosticBag, diagnostic, Failure } from "./diagnostic.ts";
-import type { Fix } from "./fix.ts";
-import { textSyntax } from "./markdown-inline.ts";
+import { misplacedDirectives } from "./markdown-inline.ts";
 import { adjustPositions, gfmExtensions } from "./markdown-positions.ts";
-import type {
-  BlockNode,
-  CodeBlock,
-  ColumnAlignment,
-  Frontmatter,
-  HeadingLevel,
-  InlineNode,
-  ListItem,
-  TableRow,
-} from "./nodes.ts";
+import type { BlockNode, CodeBlock, Frontmatter, InlineNode, TableRow } from "./nodes.ts";
 import { checkReferenceValue } from "./reference.ts";
 import type { Line, Source, SourceSpan } from "./source.ts";
-import {
-  countLeading,
-  isAsciiDigit,
-  isAsciiPunctuation,
-  isBlank,
-  normalizeLineEndings,
-  trim,
-  trimEndOf,
-  trimStartOf,
-} from "./text.ts";
+import type { Syntax } from "./syntax.ts";
+import { normalizeLineEndings, trimEndOf } from "./text.ts";
 
 interface Context {
   directive: boolean;
-  quote: boolean;
   insideLink: boolean;
-  containerIndent: number;
+  syntax: Syntax;
 }
-
-export const DEFAULT_CONTEXT: Context = {
-  directive: false,
-  quote: false,
-  insideLink: false,
-  containerIndent: 0,
-};
-
-export const DIRECTIVE_CONTEXT: Context = { ...DEFAULT_CONTEXT, directive: true };
 
 interface Parsed {
   frontmatter: Frontmatter | null;
@@ -119,8 +92,8 @@ export function tree(
   try {
     root = fromMarkdown(parsed, {
       extensions: matter
-        ? [gfm({ singleTilde: false }), frontmatter([...FRONTMATTER_FORMATS])]
-        : [gfm({ singleTilde: false })],
+        ? [gfm({ singleTilde: false }), bareUrl, frontmatter([...FRONTMATTER_FORMATS])]
+        : [gfm({ singleTilde: false }), bareUrl],
       mdastExtensions: matter
         ? [...gfmExtensions(search), frontmatterFromMarkdown([...FRONTMATTER_FORMATS])]
         : gfmExtensions(search),
@@ -189,54 +162,6 @@ export function parse(
   return parsed;
 }
 
-function tableColumns(input: string): number {
-  const raw = trim(input);
-  if (raw === "|") return 1;
-  const pipes: number[] = [];
-  let index = 0;
-  while (index < raw.length) {
-    if (
-      raw.charCodeAt(index) === 92 &&
-      index + 1 < raw.length &&
-      isAsciiPunctuation(raw.charCodeAt(index + 1))
-    ) {
-      index += 2;
-    } else {
-      if (raw.charAt(index) === "|") pipes.push(index);
-      index += 1;
-    }
-  }
-  const leading = pipes[0] === 0;
-  const trailing = pipes.length > 0 && (pipes[pipes.length - 1] as number) + 1 === raw.length;
-  return pipes.length + 1 - Number(leading) - Number(trailing);
-}
-
-function tildeFenceFix(lines: readonly Line[], raw: string, span: SourceSpan): Fix | null {
-  const first = lines[0];
-  const last = lines[lines.length - 1];
-  const tildes = countLeading(raw, "~");
-  if (first === undefined || last === undefined || lines.length < 2 || tildes < 3) return null;
-  const closingIndent = countLeading(last.text, " ");
-  const closing = last.text.slice(closingIndent).trimEnd();
-  if (closing.length < tildes || countLeading(closing, "~") !== closing.length) return null;
-  const body = lines.slice(1, -1).map((line) => line.text);
-  const longest = Math.max(
-    0,
-    ...body.map((line) => Math.max(0, ...(line.match(/`+/g) ?? []).map((run) => run.length))),
-  );
-  const fence = "`".repeat(Math.max(3, longest + 1));
-  const indent = first.text.slice(0, first.text.length - raw.length);
-  return {
-    span,
-    text: [
-      `${indent}${fence}${raw.slice(tildes)}`,
-      ...body,
-      `${" ".repeat(closingIndent)}${fence}`,
-    ].join("\n"),
-    unsafe: false,
-  };
-}
-
 function pushInline(nodes: InlineNode[], node: InlineNode): void {
   const previous = nodes[nodes.length - 1];
   if (previous !== undefined) {
@@ -254,17 +179,12 @@ function pushInline(nodes: InlineNode[], node: InlineNode): void {
       (previous.type === "strong" && node.type === "strong")
     ) {
       for (const child of node.children) pushInline(previous.children, child);
+      previous.span = { start: previous.span.start, end: node.span.end };
       return;
     }
   }
   nodes.push(node);
 }
-
-const ALIGNMENTS: Record<string, ColumnAlignment> = {
-  left: "left",
-  center: "center",
-  right: "right",
-};
 
 class Mapper {
   private readonly source: Source;
@@ -318,11 +238,6 @@ class Mapper {
     return this.source.span(from, to);
   }
 
-  private raw(node: Nodes): string {
-    const [from, to] = this.range(node);
-    return this.source.text.slice(from, to);
-  }
-
   private blocks(
     nodes: readonly Nodes[],
     context: Context,
@@ -338,88 +253,59 @@ class Mapper {
 
   block(node: Nodes, context: Context, diagnostics: DiagnosticBag): BlockNode {
     const span = this.span(node);
-    if (context.quote && node.type !== "paragraph" && node.type !== "list") {
-      throw unsupported(span, "Quotes may contain only paragraphs and lists");
-    }
-    let value: BlockNode;
     switch (node.type) {
-      case "heading": {
-        if (context.directive)
-          throw unsupported(span, "Headings inside directives are not supported");
-        const raw = trimStartOf(this.raw(node), " \t");
-        let level: HeadingLevel;
-        if (node.depth === 1) level = "h1";
-        else if (node.depth === 2) level = "h2";
-        else if (node.depth === 3) level = "h3";
-        else throw unsupported(span, "Only h1, h2, and h3 headings are supported");
-        const count = countLeading(raw, "#");
-        if (count !== node.depth) throw unsupported(span, "Setext headings are not supported");
-        const children = this.inlines(node.children, context, diagnostics);
-        value = { type: "heading", level, id: null, children };
-        break;
-      }
+      case "heading":
+        return {
+          type: "heading",
+          level: `h${node.depth}`,
+          id: null,
+          children: this.inlines(node.children, context, diagnostics),
+          span,
+        };
       case "paragraph":
-        value = { type: "paragraph", children: this.inlines(node.children, context, diagnostics) };
-        break;
-      case "list": {
-        const items: ListItem[] = [];
-        node.children.forEach((item, index) => {
-          const parsed = diagnostics.capture(() =>
-            this.listItem(item, index, node.ordered === true, context, diagnostics),
-          );
-          if (parsed !== null) items.push(parsed.value);
-        });
-        value = {
+        return {
+          type: "paragraph",
+          children: this.inlines(node.children, context, diagnostics),
+          span,
+        };
+      case "list":
+        return {
           type: "list",
           ordered: node.ordered === true,
+          start: node.start ?? 1,
           spread: node.spread === true,
-          items,
+          items: node.children.map((item) => ({
+            checked: item.checked ?? null,
+            spread: item.spread === true,
+            blocks: this.blocks(item.children, context, diagnostics),
+            span: this.span(item),
+          })),
+          span,
         };
-        break;
-      }
       case "blockquote":
-        value = {
-          type: "quote",
-          blocks: this.blocks(node.children, { ...context, quote: true }, diagnostics),
-        };
-        break;
+        return { type: "quote", blocks: this.blocks(node.children, context, diagnostics), span };
       case "code":
-        value = this.code(node, false, context.containerIndent);
-        break;
+        return this.code(node);
       case "table": {
-        if (node.children.length === 0) throw unsupported(span, "A table requires a header row");
-        const rows: TableRow[] = [];
-        let header: TableRow | null = null;
-        let headerError: Failure | null = null;
-        for (const [index, row] of node.children.entries()) {
-          try {
-            const parsed = this.tableRow(row, node.align?.length ?? 0, context, diagnostics);
-            if (index === 0) header = parsed;
-            else rows.push(parsed);
-          } catch (error) {
-            if (!(error instanceof Failure)) throw error;
-            if (index === 0) headerError = error;
-            diagnostics.push(error.diagnostic);
-          }
-        }
-        if (header === null) throw headerError;
-        const align = (node.align ?? []).map(
-          (alignment): ColumnAlignment => ALIGNMENTS[alignment ?? ""] ?? "unspecified",
+        const [header, ...rows] = node.children.map((row) =>
+          this.tableRow(row, context, diagnostics),
         );
-        value = { type: "table", id: "", align, header, rows };
-        break;
+        if (header === undefined) throw unsupported(span, "A table requires a header row");
+        const align = (node.align ?? []).map((alignment) => alignment ?? "unspecified");
+        return { type: "table", id: "", align, header, rows, span };
       }
       case "thematicBreak":
-        if (trim(this.raw(node)) !== "---")
-          throw unsupported(span, "Thematic breaks must use '---'");
-        value = { type: "thematic-break" };
-        break;
+        return { type: "thematic-break", span };
+      case "html":
+        return {
+          type: "paragraph",
+          children: [{ type: "text", value: normalizeLineEndings(node.value), span }],
+          span,
+        };
       case "footnoteDefinition":
         throw unsupported(span, "Footnotes are not supported");
       case "definition":
         throw unsupported(span, "Reference link definitions are not supported");
-      case "html":
-        throw unsupported(span, "Raw HTML and JSX are not supported");
       default:
         throw new Failure(
           diagnostic(
@@ -430,157 +316,41 @@ class Mapper {
           ),
         );
     }
-    return this.source.locate(value, span);
   }
 
-  private listItem(
-    node: Nodes,
-    index: number,
-    ordered: boolean,
-    context: Context,
-    diagnostics: DiagnosticBag,
-  ): ListItem {
-    const span = this.span(node);
-    if (node.type !== "listItem") throw unsupported(span, "Invalid list item");
-    if (typeof node.checked === "boolean") throw unsupported(span, "Task lists are not supported");
-    const raw = this.raw(node);
-    let markerWidth: number;
-    if (ordered) {
-      let count = 0;
-      while (isAsciiDigit(raw.charCodeAt(count))) count += 1;
-      if (Number(raw.slice(0, count)) !== index + 1 || count === 0 || raw.charAt(count) !== ".") {
+  private tableRow(node: MdastTableRow, context: Context, diagnostics: DiagnosticBag): TableRow {
+    const cells = node.children.map((cell) => ({
+      children: this.inlines(cell.children, context, diagnostics),
+    }));
+    return { cells, span: this.span(node) };
+  }
+
+  code(node: Code): CodeBlock {
+    const [from, to] = this.range(node);
+    const span = this.source.span(from, to);
+    const value = normalizeLineEndings(node.value);
+    const fence = /^(?:`{3,}|~{3,})/.exec(this.source.text.slice(from, to))?.[0];
+    if (fence !== undefined) {
+      const lines = this.source.lines(from, to);
+      const [first, last] = [lines[0] as Line, lines[lines.length - 1] as Line];
+      const closing = /(`{3,}|~{3,})[ \t]*$/.exec(last.text)?.[1];
+      if (
+        lines.length < 2 ||
+        closing === undefined ||
+        !closing.startsWith(fence) ||
+        (value !== "" && value.split("\n").length !== lines.length - 2)
+      ) {
         throw new Failure(
           diagnostic(
-            "semantic",
-            "invalid-list-number",
-            span,
-            "Ordered list items must use consecutive numbers starting at 1 with '.'",
+            "invalid-syntax",
+            "unclosed-code-fence",
+            this.source.span(first.start, first.start + first.text.length),
+            "Code fence requires an explicit closing fence",
           ),
         );
       }
-      markerWidth = count + 1;
-    } else if (!raw.startsWith("- ")) {
-      const [from] = this.range(node);
-      const fix = /^[*+] /.test(raw)
-        ? { span: this.source.span(from, from + 1), text: "-", unsafe: false }
-        : null;
-      throw new Failure(
-        diagnostic("unsupported", "unsupported-syntax", span, "Unordered lists must use '- '", fix),
-      );
-    } else {
-      markerWidth = 1;
     }
-    const spaces = countLeading(raw, " ", markerWidth);
-    const padding = spaces > 4 ? 1 : Math.max(spaces, 1);
-    const inner: Context = {
-      ...context,
-      containerIndent: span.start.column - 1 + markerWidth + padding,
-    };
-    const item: ListItem = {
-      spread: node.spread === true,
-      blocks: this.blocks(node.children, inner, diagnostics),
-    };
-    return this.source.locate(item, span);
-  }
-
-  private tableRow(
-    node: Nodes,
-    columns: number,
-    context: Context,
-    diagnostics: DiagnosticBag,
-  ): TableRow {
-    const span = this.span(node);
-    if (node.type !== "tableRow") throw unsupported(span, "Invalid table row");
-    const size = node.children.length;
-    const cells: TableRow["cells"] = [];
-    for (const cell of node.children) {
-      const cellSpan = this.span(cell);
-      if (cell.type !== "tableCell") {
-        diagnostics.push(
-          diagnostic("unsupported", "unsupported-syntax", cellSpan, "Invalid table cell"),
-        );
-        continue;
-      }
-      cells.push({ children: this.inlines(cell.children, context, diagnostics) });
-    }
-    if (size !== columns || tableColumns(this.raw(node)) !== columns) {
-      throw new Failure(
-        diagnostic(
-          "semantic",
-          "invalid-table",
-          span,
-          "Every table row must have the same number of columns",
-        ),
-      );
-    }
-    return this.source.locate({ cells }, span);
-  }
-
-  code(node: Code, metadata: boolean, containerIndent: number): CodeBlock {
-    const [from, to] = this.range(node);
-    const span = this.source.span(from, to);
-    const lines = this.source.lines(from, to);
-    const first = lines[0];
-    const last = lines[lines.length - 1];
-    const raw = first === undefined ? "" : trimStartOf(first.text, " ");
-    const count = countLeading(raw, "`");
-    if (count < 3) {
-      throw new Failure(
-        diagnostic(
-          "unsupported",
-          "invalid-code-fence",
-          span,
-          "Code blocks must use backtick fences",
-          tildeFenceFix(lines, raw, span),
-        ),
-      );
-    }
-    const closingRaw = last === undefined ? "" : last.text;
-    const closingIndent = countLeading(closingRaw, " ");
-    const closing = closingRaw.slice(closingIndent);
-    const closeCount = countLeading(closing, "`");
-    if (
-      lines.length < 2 ||
-      closeCount < count ||
-      closingIndent < containerIndent ||
-      closingIndent > containerIndent + 3 ||
-      !isBlank(closing.slice(closeCount))
-    ) {
-      throw new Failure(
-        diagnostic(
-          "invalid-syntax",
-          "unclosed-code-fence",
-          first === undefined ? span : this.source.span(first.start, first.end),
-          "Code fence requires an explicit closing fence",
-        ),
-      );
-    }
-    const language =
-      node.lang === null || node.lang === undefined || node.lang === "" ? null : node.lang;
-    if (language !== null && !/^[A-Za-z0-9_+.#-]+$/.test(language)) {
-      throw new Failure(
-        diagnostic(
-          "semantic",
-          "invalid-code-fence",
-          span,
-          "Code language must be a single identifier",
-        ),
-      );
-    }
-    if (!metadata && node.meta !== null && node.meta !== undefined) {
-      const info = (first?.start ?? from) + (first?.text.length ?? 0) - raw.length + count;
-      const end = (first?.start ?? from) + (first?.text.length ?? 0);
-      throw new Failure(
-        diagnostic(
-          "unsupported",
-          "unexpected-code-metadata",
-          span,
-          "Code metadata is allowed only inside code entries",
-          { span: this.source.span(info, end), text: language ?? "", unsafe: true },
-        ),
-      );
-    }
-    return { type: "code", id: "", language, value: normalizeLineEndings(node.value), span };
+    return { type: "code", id: "", language: node.lang || null, value, span };
   }
 
   private inlines(
@@ -605,46 +375,44 @@ class Mapper {
   private inline(node: Nodes, context: Context, diagnostics: DiagnosticBag): InlineNode {
     const [from, to] = this.range(node);
     const span = this.source.span(from, to);
-    const raw = this.source.text.slice(from, to);
     switch (node.type) {
       case "text":
-        textSyntax(this.source, from, to, context.insideLink, diagnostics);
+        misplacedDirectives(this.source, from, to, diagnostics);
         return { type: "text", value: normalizeLineEndings(node.value), span };
+      case "html":
+        return { type: "text", value: normalizeLineEndings(node.value), span };
+      case "break":
+        return { type: "text", value: "\n", span };
       case "emphasis":
-        if (!raw.startsWith("*")) throw unsupported(span, "Underscore emphasis is not supported");
-        return { type: "emphasis", children: this.inlines(node.children, context, diagnostics) };
       case "strong":
-        if (!raw.startsWith("**")) throw unsupported(span, "Underscore emphasis is not supported");
-        return { type: "strong", children: this.inlines(node.children, context, diagnostics) };
+        return {
+          type: node.type,
+          children: this.inlines(node.children, context, diagnostics),
+          span,
+        };
+      case "delete":
+        return {
+          type: "strikethrough",
+          children: this.inlines(node.children, context, diagnostics),
+          span,
+        };
       case "inlineCode":
-        if (countLeading(raw, "`") !== 1) {
-          throw unsupported(span, "Inline code must use a single backtick delimiter");
-        }
-        return { type: "code", value: normalizeLineEndings(node.value).replace(/\n/g, " ") };
+        return {
+          type: "code",
+          value: normalizeLineEndings(node.value).replace(/\n/g, " "),
+          span,
+        };
       case "link": {
-        if (!raw.startsWith("[")) {
-          throw unsupported(span, "Bare URLs and autolinks are not supported");
-        }
-        if (node.title !== null && node.title !== undefined) {
-          throw unsupported(span, "Link titles are not supported");
-        }
-        const problem = checkReferenceValue(node.url, span, true, false);
+        const problem = checkReferenceValue(
+          node.url,
+          span,
+          ["mailto", ...context.syntax.linkSchemes],
+          false,
+        );
         const children = this.inlines(node.children, { ...context, insideLink: true }, diagnostics);
         if (problem !== null) throw new Failure(problem);
-        return { type: "link", href: node.url, children };
+        return { type: "link", href: node.url, title: node.title ?? null, children, span };
       }
-      case "break":
-        throw new Failure(
-          diagnostic(
-            "unsupported",
-            "unsupported-syntax",
-            span,
-            "Hard line breaks are not supported",
-            { span: this.source.span(from, to), text: "\n", unsafe: false },
-          ),
-        );
-      case "delete":
-        throw unsupported(span, "Strikethrough is not supported");
       case "footnoteReference":
         throw unsupported(span, "Footnotes are not supported");
       case "linkReference":
@@ -652,8 +420,6 @@ class Mapper {
       case "image":
       case "imageReference":
         throw unsupported(span, "Markdown images are not supported");
-      case "html":
-        throw unsupported(span, "Raw HTML and JSX are not supported");
       default:
         throw new Failure(
           diagnostic(

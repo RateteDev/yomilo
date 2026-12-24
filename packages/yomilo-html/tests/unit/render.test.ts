@@ -79,10 +79,10 @@ ${"line\n".repeat(20)}\`\`\`
 });
 
 test("a rejected segment is shown as its raw source while the surrounding segments still render", async () => {
-  const source = "## 節\n\nこれは**重要。**次の<b>文</b>。\n\n- 後の項目\n";
+  const source = "## 節\n\nこれは![図](a.png)の<b>文</b>。\n\n- 後の項目\n";
   const html = renderHtml(await prepareSource(source, testInputs())).html;
   expect(html).toContain("<h2>節</h2>");
-  expect(html).toContain('<p data-rejected="">これは**重要。**次の&#x3C;b>文&#x3C;/b>。</p>');
+  expect(html).toContain('<p data-rejected="">これは![図](a.png)の&#x3C;b>文&#x3C;/b>。</p>');
   expect(html).toContain("<li>後の項目</li>");
 });
 
@@ -178,4 +178,31 @@ test("an id prefix given to the check reaches every id in the HTML", async () =>
   ).html;
   expect(html).toContain('id="p1-section-01"');
   expect(html).toContain('id="p1-youtube-001"');
+});
+
+test("loosely written Markdown is drawn without losing content or emitting raw HTML", async () => {
+  const source = [
+    "~~旧~~ <script>x</script> https://example.com/",
+    "- [x] 済\n- [ ] 未",
+    "3. 三\n4. 四",
+    "| a | b |\n|---|---|\n| 1 |\n| 1 | 2 | 余り |",
+    "#### 深い見出し",
+    "> # 引用の題",
+  ].join("\n\n");
+  const { html, title } = renderHtml(await prepareSource(source, testInputs()));
+  expect(title).toBe("");
+  for (const part of [
+    "<del>旧</del>",
+    "&#x3C;script>x",
+    '<a href="https://example.com/">',
+    '<input type="checkbox" checked disabled> 済',
+    '<input type="checkbox" disabled> 未',
+    '<ol start="3">',
+    "<tr><td>1</td><td></td></tr>",
+    "<td>余り</td>",
+    "<h4>深い見出し</h4>",
+    "<blockquote><h1>引用の題</h1></blockquote>",
+  ]) {
+    expect(html).toContain(part);
+  }
 });

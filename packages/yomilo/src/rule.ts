@@ -18,7 +18,7 @@ export interface RulePlugin {
   readonly segment?: (segment: Segment, report: (message: string, fix?: FixInput) => void) => void;
   readonly body?: (
     body: Body,
-    report: (segment: Segment | null, message: string, fix?: FixInput) => void,
+    report: (segment: Segment | null, message: string, fix?: FixInput, at?: SourceSpan) => void,
   ) => void;
 }
 

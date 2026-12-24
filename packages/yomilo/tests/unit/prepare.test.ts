@@ -38,7 +38,7 @@ test("preparing keeps directive attributes, nested blocks and code entries", () 
 });
 
 test("preparing passes frontmatter and rejected segments through unchanged", () => {
-  const batch = segment("---\na: 1\n---\n\n**bad\n", standard, "");
+  const batch = segment("---\na: 1\n---\n\n![x](a.png)\n", standard, "");
   const [frontmatter, rejected] = batch.map((item) => prepareSegment(item));
   expect(frontmatter).toEqual({ type: "frontmatter", index: 0, format: "yaml", value: "a: 1" });
   const { span, ...unchanged } = batch[1] as Segment;

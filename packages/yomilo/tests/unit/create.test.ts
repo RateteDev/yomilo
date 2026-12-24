@@ -1,5 +1,12 @@
 import { expect, test } from "bun:test";
-import { createYomilo, defineDirective, defineRule, headingLevel, spanText } from "@yomilo/core";
+import {
+  createYomilo,
+  defineDirective,
+  defineRule,
+  headingLevel,
+  sourceSpan,
+  spanText,
+} from "@yomilo/core";
 
 const youtube = defineDirective({
   name: "youtube",
@@ -68,13 +75,22 @@ test("a lone surrogate in the source is read as a replacement character", () => 
 });
 
 test("fixes that overlap in one segment are all applied and each is listed", () => {
-  const result = yomilo.check("# 題\n\n* 項目！！\n", { fix: "safe" });
-  expect([result.source, result.fixes.map((fix) => [fix.plugin, fix.before, fix.after])]).toEqual([
-    "# 題\n\n- 項目！\n",
-    [
-      [null, "*", "-"],
-      ["single-bang", "- 項目！！", "- 項目！"],
-    ],
+  const noDraft = defineRule({
+    name: "no-draft",
+    body: ({ source, segments }, report) => {
+      const start = source.indexOf("草");
+      if (start === -1) return;
+      report(segments[1] ?? null, "Remove 草", {
+        span: sourceSpan(source, start, start + 1),
+        text: "",
+      });
+    },
+  });
+  const checker = createYomilo({ directives: [], rules: [noDraft, singleBang] });
+  const result = checker.check("# 題\n\n草項目！！\n", { fix: "safe" });
+  expect([result.source, result.fixes.map((fix) => fix.plugin)]).toEqual([
+    "# 題\n\n項目！\n",
+    ["no-draft", "single-bang"],
   ]);
 });
 
@@ -82,26 +98,6 @@ test("a problem without a fix leaves the source as it is", () => {
   const source = '# 回答\n\n::youtube{id="abc" title="設定"}\n';
   const result = yomilo.check(source, { fix: "unsafe" });
   expect([result.source, result.fixes]).toEqual([source, []]);
-});
-
-test("code metadata outside a code group is removed only when unsafe fixes are asked for", () => {
-  const source = "# 題\n\n```ts title=a\nx\n```\n";
-  expect([
-    yomilo.check(source, { fix: "safe" }).source,
-    yomilo.check(source, { fix: "unsafe" }).source,
-  ]).toEqual([source, "# 題\n\n```ts\nx\n```\n"]);
-});
-
-test("a hard line break is fixed to a plain line break", () => {
-  expect(yomilo.check("# 題\n\n前  \n中\\\n後\n", { fix: "safe" }).source).toBe(
-    "# 題\n\n前\n中\n後\n",
-  );
-});
-
-test("a tilde code fence becomes a backtick fence longer than any backtick run inside", () => {
-  expect(yomilo.check("# 題\n\n~~~ts\nconst a = ```;\n~~~\n", { fix: "safe" }).source).toBe(
-    "# 題\n\n````ts\nconst a = ```;\n````\n",
-  );
 });
 
 test("prepare highlights code blocks with the highlighter passed to prepare", async () => {
