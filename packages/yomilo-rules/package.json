@@ -12,6 +12,7 @@
     "./no-directive-heading": "./src/no-directive-heading.ts",
     "./no-fixed-svg-colors": "./src/no-fixed-svg-colors.ts",
     "./no-html": "./src/no-html.ts",
+    "./no-inline-directive": "./src/no-inline-directive.ts",
     "./no-markdown-image": "./src/no-markdown-image.ts",
     "./no-strikethrough": "./src/no-strikethrough.ts",
     "./no-task-list": "./src/no-task-list.ts",

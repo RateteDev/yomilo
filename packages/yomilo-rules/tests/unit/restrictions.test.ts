@@ -7,6 +7,7 @@ import { noBrokenLink } from "@yomilo/rules/no-broken-link";
 import { noComplexQuote } from "@yomilo/rules/no-complex-quote";
 import { noDirectiveHeading } from "@yomilo/rules/no-directive-heading";
 import { noHtml } from "@yomilo/rules/no-html";
+import { noInlineDirective } from "@yomilo/rules/no-inline-directive";
 import { noMarkdownImage } from "@yomilo/rules/no-markdown-image";
 import { noStrikethrough } from "@yomilo/rules/no-strikethrough";
 import { noTaskList } from "@yomilo/rules/no-task-list";
@@ -47,4 +48,12 @@ test("a code fence counts as closed only by its own closing line", () => {
   for (const source of ["```\n```\n", "```\n\n```\n", "    code\n", "- ~~~\n  x\n  ~~~~\n"]) {
     expect(yomilo.check(source).problems).toEqual([]);
   }
+});
+
+test("a directive written inside a sentence is reported while the sentence is still drawn", () => {
+  const yomilo = createYomilo({ directives: [], rules: [noInlineDirective] });
+  expect(yomilo.check("`a ::b` std::vector\n").problems).toEqual([]);
+  const { problems, segments } = yomilo.check("CSSの ::before を使う\n");
+  expect(problems.map((item) => item.span?.start.column)).toEqual([6]);
+  expect(segments[0]?.type).toBe("block");
 });

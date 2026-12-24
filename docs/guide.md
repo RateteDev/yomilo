@@ -33,7 +33,6 @@
 - 脚注・参照リンク
 - 登録していない・閉じていない・入れ子や字下げのある・前後に空行のないディレクティブ
 - 属性やコードブロックの組が宣言と合わないディレクティブ
-- 空白の直後に `::` と英字が続く文（`CSSの ::before` など。バッククォートで囲めば書けます）
 - 64段を超える入れ子を含む要素
 - 安全でないリンク
 
@@ -88,7 +87,7 @@ createYomilo({ directives: [], rules: strict });
 createYomilo({ directives: [], rules: [...strict, maxHeadingLevel(3)] });
 ```
 
-指摘のあった要素は `rejected` になり、原文のまま表示されます。
+`unifyBlankLines` と `noInlineDirective` は指摘だけを返し、ほかのルールで指摘された要素は `rejected` になって原文のまま表示されます。
 `strict` は保存や公開の前に `check(source, { fix: "safe" })` と合わせて使い、残った `problems` を直す用途に向きます。
 
 ルールは働きごとに3つに分かれ、`strict` は「表記揺れの抑制」と「書き間違いの検出」のすべてを並べた配列です。
@@ -112,6 +111,7 @@ createYomilo({ directives: [], rules: [...strict, maxHeadingLevel(3)] });
 | `noUnclosedFence` | 閉じていないコードフェンスを検出する |
 | `noUnevenTable` | 見出し行と列数の違う行を検出する |
 | `noHtml` | 文字のまま表示される生HTMLを検出する |
+| `noInlineDirective` | 文の途中に書かれた `::名前` を検出する。要素は隔離せず、指摘だけを返す |
 | `requireCodeLanguage` | 言語名のないコードブロックを検出し、`text` を補う |
 
 #### 好みによる制限（`strict` に含まない）
@@ -159,6 +159,7 @@ const yomilo = createYomilo({ directives: [callout, youtube], rules: [singleTitl
 ```
 
 `check` やルールから報告されたセグメントは `rejected` セグメントとして原文のまま保持され、`problems` に位置情報が記録されます。
+ルールの `body` で `report(null, …)` とすると、要素を隔離せずに指摘だけを返せます。
 修正方法が確定している場合は、`report` の第3引数へ修正内容を渡せます。
 
 - 属性の修正: `report("type", "Callout type must be note, warning, or caution", { value: "warning" })`

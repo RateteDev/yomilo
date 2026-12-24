@@ -7,7 +7,6 @@ import { frontmatter } from "micromark-extension-frontmatter";
 import { gfm } from "micromark-extension-gfm";
 import { bareUrl } from "./bare-url.ts";
 import { type DiagnosticBag, diagnostic, Failure } from "./diagnostic.ts";
-import { misplacedDirectives } from "./markdown-inline.ts";
 import { adjustPositions, gfmExtensions } from "./markdown-positions.ts";
 import type { BlockNode, CodeBlock, InlineNode, TableRow } from "./nodes.ts";
 import { checkReferenceValue } from "./reference.ts";
@@ -315,11 +314,9 @@ class Mapper {
   }
 
   private inline(node: Nodes, context: Context, diagnostics: DiagnosticBag): InlineNode {
-    const [from, to] = this.range(node);
-    const span = this.source.span(from, to);
+    const span = this.span(node);
     switch (node.type) {
       case "text":
-        misplacedDirectives(this.source, from, to, diagnostics);
         return { type: "text", value: normalizeLineEndings(node.value), span };
       case "html":
         return { type: "text", value: normalizeLineEndings(node.value), span };

@@ -178,6 +178,7 @@ test("ordinary Markdown spellings are accepted", () => {
     "| a | b |\n|---|---|\n| 1 |\n",
     "これは**重要な次の`文\n",
     "配列[0][1]と[^1]\n",
+    "CSSの ::before を使う\n",
   ];
   for (const source of sources) expect([source, diagnosticsOf(source)]).toEqual([source, []]);
 });
